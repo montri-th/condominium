@@ -1,10 +1,12 @@
 # CityMETER Condominium — rules for whoever changes this repository
 
+Release 0.1.1 (2026-12-25): citymeter-shell 0.7.8: the dataset picker lists this demo and the six others that joined with it.
+
 Read `PRODUCT_STATEMENT.md` (who and what), `DATA_METHOD.md` (how each figure is made) and `handoff/VERIFICATION.md` (what was checked and what was not) before a change. Run `npm test` before and after it.
 
 ## What this demo is
 
-A member of the CityMETER demo family (group **Land**, registry `research.TH.condominium`, production dataset `condo`), built from CityMETER · Housing Estate 0.4.2 (`montri-th/housingestate` @ `f7e08ebf`) on `citymeter-shell` 0.7.7. One grain: the **appraisal record id** of the Treasury Department's appraisal price list for condominium units, as CityMETER holds it.
+A member of the CityMETER demo family (group **Land**, registry `research.TH.condominium`, production dataset `condo`), built from CityMETER · Housing Estate 0.4.2 (`montri-th/housingestate` @ `f7e08ebf`) on `citymeter-shell` 0.7.8. One grain: the **appraisal record id** of the Treasury Department's appraisal price list for condominium units, as CityMETER holds it.
 
 ## The rule of this release (shown at the owner's request)
 
@@ -48,3 +50,5 @@ Fix data in the research sheet, export it, and rebuild with `scripts/build-data.
 ## Release
 
 One version in `package.json`, `design-intent.json` and `handoff/product-brief.json`; one cache tag `YYYYMMDD-rN` on every file of `index.html`, equal to `releaseTag`. A release is not called published or verified from local results: the live check is written into `handoff/VERIFICATION.md` after the page is public (`scripts/verify-live.mjs`).
+
+- Since release 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request) the dataset picker of every demo lists this one and the six others that joined with it — Land: Condominium, Shophouse for Rent, Shophouse for Sale; Location: Market and Food Court; Living: Arts and Edutainment, Park, Temple — and the shell carries `js/shell/venue-campus.js` (a mall's whole campus in 3D). This page draws no mall campus: only the shell files change.

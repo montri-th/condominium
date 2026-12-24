@@ -1,4 +1,6 @@
-# Verification record — release 0.1.0 (2026-12-25)
+# Verification record — release 0.1.1 (2026-12-25)
+
+**Release 0.1.1 (2026-12-25, cache tag `20261225-r2`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 201 pass, 0 fail. The data files are those of release 0.1.0; everything below was recorded for that release unless it says otherwise.
 
 Everything below was run on the build machine from the files of this release. Nothing here is a check of a public page: the release has not been published.
 

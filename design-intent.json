@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Condominium — 3D map of the records in the Treasury Department's appraisal price list for condominium units, as CityMETER holds them, by province, district and subdistrict: every record with its status under the research register's count rule, appraisal prices by class of unit with their announcement and effective dates, and reference points drawn as positions that are not verified",
-  "productVersion": "0.1.0",
+  "productVersion": "0.1.1",
   "updatedOn": "2026-12-25",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",

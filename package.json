@@ -1,6 +1,6 @@
 {
   "name": "citymeter-condominium",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "CityMETER · Condominium — 3D map of the records in the Treasury Department's appraisal price list for condominium units, by province, district and subdistrict: every record with its status under the research register's count rule, appraisal prices by announcement date, and reference points whose positions are not verified",
