@@ -1,0 +1,19 @@
+{
+  "name": "citymeter-condominium",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CityMETER · Condominium — 3D map of the records in the Treasury Department's appraisal price list for condominium units, by province, district and subdistrict: every record with its status under the research register's count rule, appraisal prices by announcement date, and reference points whose positions are not verified",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 4173 --bind 127.0.0.1",
+    "build:data": "python3 -I scripts/build-data.py --help",
+    "check:lds": "node scripts/check-lds-parity.mjs",
+    "handoff:manifest": "node scripts/build-handoff.mjs",
+    "handoff:bundle": "node scripts/build-handoff.mjs --zip dist/CityMETER-Condominium-Developer-Handoff.zip",
+    "verify:live": "node scripts/verify-live.mjs"
+  }
+}

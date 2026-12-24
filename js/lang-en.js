@@ -1,0 +1,105 @@
+/**
+ * Condominium · English words (citymeter-shell, js/shell/i18n.js), keyed by the Thai the page shows. A draft translation
+ * from the Thai source, not yet reviewed; the page says so. This dictionary covers the static text of index.html and
+ * the titles of its controls (js/navigation.js): tests/lang-en.test.js reads both and fails on a string without an
+ * entry. The text the page builds from data is written in the page's language where it is built (js/words.js) and is
+ * not here; names without an English source stay Thai (js/lang.js).
+ * Terms: รายการ = record (one record id of the appraisal list — never a project or a surveyed building) · บัญชีราคาประเมิน
+ * = the appraisal list (the Treasury Department's official appraisal prices of condominium units) · ทะเบียนวิจัย = the
+ * research register · ผ่านเกณฑ์นับ = passes the count rule · รอตรวจ = waits for a check · จุดอ้างอิง = reference point ·
+ * ตำแหน่งยังไม่ยืนยัน = position not verified · ราคาประเมิน = appraisal price (never a market price) · เขต / อำเภอ =
+ * district · แขวง / ตำบล = subdistrict · จังหวัด = province.
+ */
+export default {
+  exact: {
+    // Page and header
+    'รายการอาคารชุดในบัญชีราคาประเมินอยู่ที่ไหน และผ่านเกณฑ์นับของทะเบียนวิจัยกี่รายการ': 'Where are the condominium records of the appraisal list, and how many pass the research register’s count rule?',
+    'รายการอาคารชุดในบัญชีราคาประเมินอยู่ที่ไหน และผ่านเกณฑ์นับของทะเบียนวิจัยกี่รายการ — แผนที่ 3 มิติของรายการในบัญชีราคาประเมินห้องชุด': 'Where are the condominium records of the appraisal list, and how many pass the research register’s count rule? A 3D map of the records in the appraisal price list for condominium units',
+    'รายการอาคารชุดในบัญชีราคาประเมินของกรมธนารักษ์อยู่ที่ไหน และผ่านเกณฑ์นับของทะเบียนวิจัยกี่รายการ — แผนที่ 3 มิติของรายการในบัญชีราคาประเมินห้องชุด รายจังหวัด เขตหรืออำเภอ และแขวงหรือตำบล พร้อมสถานะของทุกรายการ ราคาประเมินตามวันประกาศ และจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง': 'Where are the condominium records of the Treasury Department’s appraisal list, and how many pass the research register’s count rule? A 3D map of the records in the appraisal price list for condominium units by province, district and subdistrict, with the status of every record, the appraisal prices by announcement date, and reference points whose positions are not verified',
+    'เว็บ Condominium': 'Condominium site',
+    'กำลังโหลดข้อมูล': 'Loading the data',
+    'กำลังอ่านข้อมูลอาคารชุดและขอบเขตจังหวัด': 'Reading the condominium data and province boundaries',
+    'หน้านี้ต้องใช้ JavaScript เพื่ออ่านข้อมูลและแสดงแผนที่ กรุณาเปิด JavaScript แล้วลองใหม่ หรือเปิดลิงก์เว็บสาธารณะด้านบน': 'This page needs JavaScript to read the data and draw the map. Turn JavaScript on and try again, or open the public link above.',
+    'เปิดวิธีใช้': 'Open help',
+    'ข้อมูล': 'Data',
+    'เปิดแผงข้อมูลและตัวกรอง': 'Open the data panel and filters',
+    'กลับไปแผนที่': 'Back to the map',
+    'กลับไปหน้าก่อน': 'Back to the previous view',
+    'ขยายแผ่นข้อมูล': 'Open the sheet',
+    'กลับ': 'Back',
+    // Map and toolbar
+    'แผนที่รายการอาคารชุดในบัญชีราคาประเมิน ต่อจังหวัดและอำเภอ พร้อมจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง': 'Map of condominium records in the appraisal list per province and district, with reference points whose positions are not verified',
+    'เครื่องมือแผนที่': 'Map tools',
+    'ดูทั้งหมด': 'View all',
+    'ปรับแผนที่ให้เห็นสิ่งที่เลือกหรือจังหวัดที่โฟกัส': 'Fit the map to the selection or the focused provinces',
+    'ทั้งประเทศ': 'Whole country',
+    'ดูทั้งประเทศ ทุกจังหวัดเท่ากัน': 'View the whole country, every province alike',
+    'จังหวัด': 'Provinces',
+    'แสดงหรือซ่อนสีและขอบจังหวัด': 'Show or hide province colours and outlines',
+    'สลับ 3 มิติ / 2 มิติ': 'Switch between 3D and 2D',
+    'ข้อค้นพบแรก': 'First finding',
+    'คำอธิบายแผนที่': 'Map legend',
+    'จังหวัด · รายการในบัญชีราคาประเมิน': 'Provinces · records in the appraisal list',
+    'จุดอ้างอิง · ตำแหน่งยังไม่ยืนยัน': 'Reference point · position not verified',
+    'หลายรายการใช้จุดเดียวกัน': 'Several records share one point',
+    'อาคารจากแผนที่ฐาน': 'Buildings of the basemap',
+    'อาคาร 3 มิติจากแผนที่ฐาน: เข้ม = รอบจุดที่เปิดหรือกลางจอ · จาง = ทั่วเมือง · เป็นบริบท ไม่ได้ชี้ว่าอาคารใดคืออาคารชุดของรายการ': '3D buildings of the basemap: dark = round the open point or the middle of the view · pale = across the city · context only, never a sign of which building a record is',
+    'การใช้': 'Use',
+    // Chart tray and table
+    'เปรียบเทียบ': 'Compare',
+    'เปิดกราฟ': 'Open charts',
+    'เปิดหรือย่อกราฟเปรียบเทียบ': 'Open or close the comparison charts',
+    'รายการ': 'Records',
+    'เปิดตารางรายการตามตัวกรอง': 'Open the table of records under the filters',
+    'มุมมองกราฟ': 'Chart views',
+    'เขต·อำเภอ': 'Districts',
+    'เปรียบเทียบรายการของแต่ละจังหวัด': 'Compare the records of each province',
+    'เปรียบเทียบตามการใช้ที่บัญชีระบุ': 'Compare by the use the list states',
+    'เปรียบเทียบเขตและอำเภอ': 'Compare districts',
+    'รายการตามตัวกรอง': 'Records under the filters',
+    'ปิดตาราง': 'Close the table',
+    'ปิดตารางและกลับไปแผนที่': 'Close the table and go back to the map',
+    'เรียงตามจำนวนชั้น · กดชื่อเพื่อดูรายการ หรือกดเขต·อำเภอ · ราคาประเมินเป็นราคาทางราชการ ไม่ใช่ราคาตลาด': 'Ordered by number of floors · select a name to open the record, or a district · an appraisal price is an official price, not a market price',
+    'รายการ / สถานะ': 'Record / status',
+    'ชั้น': 'Floors',
+    'อาคาร': 'Buildings',
+    'ค่ากลางราคาประเมินห้องชุดพักอาศัย (บาท/ตร.ม.)': 'Median appraisal price of residential units (baht/sq m)',
+    'ประกาศ': 'Announced',
+    'เขต·อำเภอ / จังหวัด': 'District / province',
+    'ก่อนหน้า': 'Previous',
+    'ถัดไป': 'Next',
+    'ดูหน้าก่อนหน้าของตาราง': 'Previous page of the table',
+    'ดูหน้าถัดไปของตาราง': 'Next page of the table',
+    // Panel and filters
+    'เส้นทางพื้นที่: ประเทศไทย › จังหวัด › เขต/อำเภอ': 'Area path: Thailand › province › district',
+    'ค้นหาชื่ออาคารชุด แขวง ตำบล อำเภอ หรือจังหวัด': 'Search a condominium name, a subdistrict, a district or a province',
+    'ตัวกรอง': 'Filters',
+    'สถานะตามทะเบียนวิจัย': 'Status in the research register',
+    'ทุกสถานะ': 'Every status',
+    'ดูเฉพาะรายการสถานะนี้': 'Show the records of this status only',
+    'การใช้ตามบัญชี': 'Use as the list states it',
+    'ทุกการใช้': 'Every use',
+    'ดูเฉพาะรายการที่บัญชีระบุการใช้นี้': 'Show the records the list states this use for',
+    'ทุกจังหวัด': 'Every province',
+    'กรองตามจังหวัด': 'Filter by province',
+    // Help dialog
+    'แผนที่รายการอาคารชุดในบัญชีราคาประเมินของกรมธนารักษ์ ตามจังหวัดและอำเภอ แล้วลงไปดูรายการ ราคาประเมิน และจุดอ้างอิง — กดจังหวัด อำเภอ จุดบนแผนที่ หรือชื่อรายการ': 'A map of the condominium records in the Treasury Department’s appraisal list by province and district, down to a record, its appraisal prices and its reference point — select a province, a district, a point on the map or a record’s name',
+    'ตัวเลขสองตัว': 'Two numbers',
+    'รายการในบัญชีราคาประเมิน และจำนวนที่ผ่านเกณฑ์นับของทะเบียนวิจัย แสดงคู่กันทุกมุมมอง · หน้านี้แสดงทุกรายการ รวมรายการที่รอตรวจ': 'The records in the appraisal list and how many pass the research register’s count rule stand side by side in every view · this page shows every record, including those that wait for a check',
+    'รายการ = ระเบียนหนึ่งรหัสในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์ตามที่ CityMETER เก็บ · หนึ่งโครงการอาจมีหลายรายการ · ไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง': 'A record = one record id in the Treasury Department’s appraisal price list for condominium units, as CityMETER holds it · one project may have several records · not a count of condominiums surveyed on the ground',
+    'สถานะ': 'Status',
+    'ผ่านเกณฑ์นับ = อยู่ในพื้นที่ที่ CityMETER ใช้แสดง และทะเบียนวิจัยยังไม่พบข้อขัดแย้งด้านพื้นที่ (การคัดกรองยังไม่เสร็จ ไม่ได้แปลว่าตรวจยืนยันแล้ว) · รอตรวจ = ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่ หรือยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน · กรองตามสถานะได้': 'Passes the count rule = in the area CityMETER shows it in, with no area conflict found by the research register so far (its screening is not finished; this is not a confirmation) · waits for a check = the research register found an area conflict, or the record is not in the area listings the register read · the status is a filter',
+    'สีจังหวัดและชิปอำเภอ': 'Province colours and district chips',
+    'สีเข้ม = มาก (41 ระดับ) · กรอบไม่มีสี = 0 ในบัญชีนี้ · เลือกจังหวัดแล้วอำเภอขึ้นเป็นชิปพร้อมตัวเลข': 'Darker = more (41 levels) · an empty frame = 0 in this list · choose a province and its districts appear as chips with their numbers',
+    'จุดอ้างอิง': 'Reference points',
+    'วงไม่มีจุดกลาง = จุดที่บัญชีเก็บไว้กับรหัสรายการ ตำแหน่งยังไม่ยืนยัน · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน ไม่ใช่ตำแหน่งของแต่ละอาคาร · รายการที่ไม่มีจุดยังอยู่ในตัวเลขของพื้นที่': 'A ring without a centre dot = the point the list holds for the record id, position not verified · a number in a ring = several records share that point, not the position of each building · a record without a point stays in its area’s numbers',
+    'ราคาประเมิน': 'Appraisal prices',
+    'ราคาประเมินทางราชการของกรมธนารักษ์ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล · ไม่ใช่ราคาตลาดหรือราคาซื้อขาย · ค่ากลางของพื้นที่คือค่ากลางของค่ากลางรายรายการ แสดงเมื่อมีอย่างน้อย 5 รายการ': 'The Treasury Department’s official appraisal in baht per square metre, with its announcement and effective dates · not a market or a transaction price · an area’s median is the median of its records’ medians, shown from 5 records up',
+    'บริบทพื้นที่': 'Area context',
+    'อาคารชุดจดทะเบียนรายปีของกรมที่ดิน และคนในทะเบียนรายเดือน เป็นบริบทของพื้นที่ ไม่ใช่ตัวเลขของรายการในหน้านี้': 'Condominiums registered with the Department of Lands by year and people in the civil register by month are the area’s context, not figures about the records of this page',
+    'ค้นหา เส้นทาง กราฟ ตาราง': 'Search, path, charts, table',
+    'ค้นหาชื่ออาคารชุด แขวง ตำบล อำเภอ หรือจังหวัด · ประเทศไทย › จังหวัด › อำเภอ · “เปิดกราฟ” เทียบจังหวัด การใช้ และอำเภอ · “รายการ” เปิดตาราง': 'Search a condominium name, a subdistrict, a district or a province · Thailand › province › district · “Open charts” compares provinces, uses and districts · “Records” opens the table',
+    'Tab ไปยังปุ่ม · ลูกศรสลับแท็บกราฟและอ่านค่าในกราฟแนวโน้ม · Enter เลือก · Escape ปิด': 'Tab moves between controls · the arrow keys switch chart tabs and read the values of a trend chart · Enter selects · Escape closes',
+  },
+  patterns: [],
+};

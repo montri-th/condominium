@@ -1,0 +1,32 @@
+{
+  "artifact": "CityMETER Condominium — 3D map of the records in the Treasury Department's appraisal price list for condominium units, as CityMETER holds them, by province, district and subdistrict: every record with its status under the research register's count rule, appraisal prices by class of unit with their announcement and effective dates, and reference points drawn as positions that are not verified",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-25",
+  "ldsVersion": "0.9.7",
+  "release": "v0.9.7-owner.1",
+  "revision": "standalone-0.9.7-r1",
+  "colorSetId": "color-srgb-10",
+  "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
+  "locationIntelligenceProfile": "not applied: the measure is a count of records (base count family). The li.supply record travels with the family's scale module and is checked for parity (location-intelligence-profile-lds-0.9.7-r1, sha256 5d4856041709735d3a04d4a510a88b551df86c211fdcab8a0707e8fe7c9efc3b); nothing is drawn with it",
+  "layoutReference": "CityMETER · Housing Estate 0.4.2 (montri-th/housingestate @ f7e08ebf56b3a3b0732e091d70c994db0bc537c0), the land archetype of the family's new-demo guide",
+  "fontRoles": {
+    "body": "Bai Jamjuree 400/600",
+    "thaiHeadings": "IBM Plex Sans Thai Looped 700",
+    "latinHeadings": "Arvo 700",
+    "dataAndMetrics": "JetBrains Mono 400; tabular numerals",
+    "navigation": "Material Symbols Rounded approved nav-7 subset; FILL 0 / wght 300 / GRAD 0 / opsz 24",
+    "pictograms": "Material Symbols Rounded pictogram subset of the family (sha256 0c18b9ac…): meanings in js/navigation.js#PICTOGRAM_CONTRACT; the verified glyph and the star glyph are not used"
+  },
+  "colors": {
+    "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
+    "analytical": "js/scales.js — count for records of the appraisal list per province (scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); the exact 41-sample LUT; identical HEX on both themes; all 41 samples by rank among the provinces with a record; measured zero has its own outline",
+    "categorical": "js/cues.js — use group id → series (residential 1 circle, resort residential 2 square, residential with commercial or office 4 diamond, no residential part 5 cross, use not stated 9 dash); no star",
+    "status": "words and outline, never a colour of its own: a solid chip for a record that passes the count rule, a dashed chip for one that waits",
+    "points": "reference points are neutral rings in foundation tokens (card fill, secondary text stroke): not a data colour, not a category. A ring without a centre dot is the cue of a position that is not verified; the centre dot is reserved for a verified position and no record has one",
+    "parity": "scripts/check-lds-parity.mjs against the LDS base file and the Location Intelligence Profile (handoff/VERIFICATION.md)",
+    "notDistributed": "the full LDS library, the Location Intelligence Profile, other analytical families"
+  },
+  "firstAha": "both numbers as the headline (records of the appraisal list · records that pass the research register's count rule), how many wait and why, then the share of the records held by the provinces with the most of them (at most three; never cutting a tie, never every province holding records) with numerator and denominator, and the provinces where the list holds no record; in a province, the same for its districts; computed per selection",
+  "countingUnit": "appraisal record id (รายการในบัญชีราคาประเมิน); a record is not a project, a building or a unit",
+  "noCaveats": "exactness through names, numerator and denominator, the status on every record, and one provenance line per view"
+}

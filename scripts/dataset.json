@@ -1,0 +1,168 @@
+{
+  "about": "What scripts/build-data.py reads from the research master and from the appraisal export for CityMETER · Condominium. Every vocabulary the page uses is an explicit list here: a value the lists do not name stops the build.",
+  "registryId": "research.TH.condominium",
+  "registryGroup": "Land",
+  "productionDataset": "condo",
+  "masterTitle": "CityMETER Condominium Thailand — Research Master",
+  "tabs": {
+    "records": "07_PRODUCTION",
+    "pointQueue": "19_POINT_QUEUE",
+    "policy": "MCP_SPATIAL_POLICY"
+  },
+  "columns": {
+    "records": {
+      "id": "UUID ใน production",
+      "name": "ชื่อไทยใน production",
+      "province": "จังหวัดของพื้นที่ค้น",
+      "scopeName": "พื้นที่ค้นตามแหล่ง",
+      "scopeType": "หน่วยพื้นที่ค้น",
+      "scopeCode": "รหัสพื้นที่ตามแหล่ง",
+      "pointStatus": "สถานะหมุดตามแหล่ง",
+      "pointRole": "บทบาทหมุด",
+      "areaStatus": "สถานะตรวจพื้นที่",
+      "longitude": "ลองจิจูดตามแหล่ง",
+      "latitude": "ละติจูดตามแหล่ง",
+      "buildings": "จำนวนอาคารตามแหล่ง",
+      "floors": "จำนวนชั้นตามแหล่ง",
+      "checkedOn": "ตรวจเมื่อ",
+      "secondCheck": "ผลตรวจพิกัดรอบ 2"
+    },
+    "pointQueue": {
+      "id": "UUID ใน production",
+      "issue": "ประเด็น",
+      "checkedOn": "ตรวจเมื่อ"
+    }
+  },
+  "count": {
+    "about": "The master's count rule (MCP_SPATIAL_POLICY count_unit and count_eligibility): a distinct appraisal record id, counted in the area CityMETER shows it in, leaving out the ids with an area conflict. At the owner's request the page shows every record of the appraisal export, each labelled with its status; the records that pass this rule are one filter away.",
+    "scopeType": "SUBDISTRICT",
+    "counted": ["provider_scope_claim_only; conflict screening pending"],
+    "waiting": {
+      "held_province_or_scope_label_conflict_against_named_candidate": "area_conflict"
+    },
+    "notInMaster": "no_area"
+  },
+  "status": {
+    "counted": {
+      "th": "ผ่านเกณฑ์นับของทะเบียนวิจัย",
+      "en": "Passes the research register’s count rule",
+      "short": "ผ่านเกณฑ์นับ",
+      "shortEn": "Passes the count rule"
+    },
+    "area_conflict": {
+      "th": "รอตรวจ · ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่",
+      "en": "Waits for a check · the research register found an area conflict",
+      "short": "รอตรวจ · พื้นที่ขัดแย้ง",
+      "shortEn": "Waits · area conflict"
+    },
+    "no_area": {
+      "th": "รอตรวจ · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน",
+      "en": "Waits for a check · not in the area listings the research register read",
+      "short": "รอตรวจ · ไม่อยู่ในรายการรายพื้นที่",
+      "shortEn": "Waits · not in the area listings"
+    }
+  },
+  "area": {
+    "about": "Where the page shows a record. A record that passes the count rule: the subdistrict, district and province CityMETER's appraisal map shows it in (the area of the count rule, 07_PRODUCTION). A record that waits: the district and province the appraisal list itself states for it (the export's own labels, matched to the family's area index by the exact official name, never by a near spelling); the other statement is shown beside it.",
+    "basis": {
+      "map": {"th": "พื้นที่ที่แผนที่ราคาประเมินของ CityMETER แสดงรายการนี้", "en": "The area CityMETER’s appraisal map shows this record in"},
+      "list": {"th": "เขตหรืออำเภอและจังหวัดที่บัญชีราคาประเมินระบุ", "en": "The district and province the appraisal list states"}
+    }
+  },
+  "point": {
+    "about": "The point the appraisal export records for the record id itself (the master's copy from the provider's map tile stands within 50 m of it). At the owner's request it is drawn although the master has selected no point for publication: with the cue of a position that is not verified. Never drawn: a point or an area the master holds, a point whose province checks disagree in the master's queue or second check, a point outside the record's province (the page's and the appraisal list's, 2 km of tolerance at a border). The master's research coordinates from other sources are never read.",
+    "statuses": {
+      "verified": [],
+      "unverified": ["observed_in_provider_tile_not_independent_site_confirmation", "no_unambiguous_source_point"],
+      "held": ["held_source_point_geography_conflict", "held_duplicate_raw_name_or_multiple_candidate_points_or_floor_disagreement"]
+    },
+    "role": {
+      "citymeter_appraisal_map_point_candidate_link": "point",
+      "no_selected_point": "none"
+    },
+    "queueIssues": {
+      "conflict": ["ชี้อีกจังหวัดตรงกัน", "นอกขอบรูปอย่างน้อยหนึ่งชุด", "ผลจังหวัดต่างกัน"],
+      "noPair": ["ไม่มีคู่พิกัด"]
+    },
+    "secondCheck": {
+      "conflict": [
+        "พักตรวจประเภทการใช้ • พบจุดย้อนหลัง • จังหวัดขัดแย้ง",
+        "พบจุดย้อนหลัง • จังหวัดขัดแย้ง",
+        "จุดย้อนหลังแตกต่าง • รอทวนตำแหน่ง",
+        "พักตรวจประเภทการใช้ • จุดโครงการจากเว็บ • ตรวจความต่างจังหวัด",
+        "จุดโครงการจากเว็บ • ตรวจความต่างจังหวัด"
+      ],
+      "none": ["ตรวจต่อ • ยังไม่มีจุดที่ผูกได้"],
+      "open": [
+        "",
+        "พักตรวจประเภทการใช้ • พบจุดย้อนหลังตรงจังหวัด • รอตรวจสถานที่จริง",
+        "พบจุดย้อนหลังตรงจังหวัด • รอตรวจสถานที่จริง",
+        "จุดย้อนหลังสอดคล้องกัน • ตรวจขอบเขต",
+        "คงจุดต้นทาง • ตรวจพื้นที่",
+        "จุดอ้างอิงชื่อเดียวกัน • รอตรวจ UUID",
+        "พักตรวจประเภทการใช้ • จุดอ้างอิงชื่อเดียวกัน • รอตรวจ UUID",
+        "พักตรวจประเภทการใช้ • จุดโครงการจากเว็บ • ตรวจจังหวัดตรง",
+        "จุดโครงการจากเว็บ • ตรวจจังหวัดตรง",
+        "หลักฐานระดับกลุ่มโครงการ • ทวนเฟสและการใช้",
+        "พักตรวจประเภทการใช้ • จุดระดับกลุ่มโครงการ"
+      ]
+    },
+    "words": {
+      "verified": {"th": "ตำแหน่งที่ทะเบียนวิจัยยืนยันแล้ว", "en": "Position the research register has verified"},
+      "unverified": {"th": "ตำแหน่งยังไม่ยืนยัน", "en": "Position not verified"},
+      "held": {"th": "ไม่แสดงจุด · ทะเบียนวิจัยพักจุดหรือพื้นที่ของรายการนี้", "en": "No point shown · the research register holds this record’s point or area"},
+      "conflict": {"th": "ไม่แสดงจุด · ผลตรวจจุดกับแนวเขตจังหวัดขัดกัน", "en": "No point shown · the checks of the point against province outlines disagree"},
+      "outside": {"th": "ไม่แสดงจุด · จุดอยู่นอกจังหวัดของรายการ", "en": "No point shown · the point lies outside the record’s province"},
+      "none": {"th": "ไม่มีจุดในบัญชี", "en": "No point in the list"}
+    },
+    "borderToleranceM": 2000
+  },
+  "groups": [
+    {
+      "id": "residential",
+      "th": "พักอาศัย",
+      "en": "Residential",
+      "uses": ["พักอาศัย", "อาคารชุดพักอาศัย", "อาคารพักอาศัย"]
+    },
+    {
+      "id": "resort",
+      "th": "พักอาศัยตากอากาศ",
+      "en": "Resort residential",
+      "uses": ["ที่พักอาศัยตากอากาศ", "อาคารชุดพักอาศัยตากอากาศ"]
+    },
+    {
+      "id": "mixed",
+      "th": "พักอาศัยร่วมพาณิชยกรรมหรือสำนักงาน",
+      "en": "Residential with commercial or office",
+      "short": "พักอาศัยร่วมการค้า",
+      "shortEn": "Residential mixed",
+      "uses": ["พาณิชยกรรม และ พักอาศัย", "สำนักงาน และ พักอาศัย", "พาณิชยกรรม สำนักงาน พักอาศัย", "พาณิชยกรรม และ ตากอากาศ", "สำนักงาน และตากอากาศ"]
+    },
+    {
+      "id": "nonresidential",
+      "th": "ไม่มีส่วนพักอาศัย",
+      "en": "No residential part",
+      "uses": ["สำนักงาน", "พาณิชยกรรม", "พาณิชยกรรม และ สำนักงาน", "อาคารชุดพาณิชยกรรม", "อาคารชุดสำนักงาน", "ห้องชุดโรงงาน", "พานิชยกรรมและอุตสาหกรรม", "สันทนาการ"]
+    },
+    {
+      "id": "unstated",
+      "th": "ไม่ระบุการใช้",
+      "en": "Use not stated",
+      "uses": [""]
+    }
+  ],
+  "floorClasses": {
+    "about": "The class of one price row, from the tokens of the appraisal base's own floor classification (floor_condo_type), in this order. A row of another class, a row without a price and a row priced 0 enter no range.",
+    "order": ["nonresidential", "residential", "parking"],
+    "nonresidential": {"any": ["COMMERCIAL", "OFFICE", "INDUSTRIAL"], "th": "ห้องชุดพาณิชยกรรม สำนักงาน หรือโรงงาน", "en": "Commercial, office or factory units"},
+    "residential": {"any": ["RESIDENTIAL", "VACATIONAL"], "th": "ห้องชุดพักอาศัย", "en": "Residential units"},
+    "parking": {"exact": ["CAR_PARKING"], "th": "ที่จอดรถส่วนบุคคล", "en": "Private parking"},
+    "tokens": ["RESIDENTIAL", "VACATIONAL", "BALCONY", "COMMERCIAL", "OFFICE", "INDUSTRIAL", "CAR_PARKING", "COMMON_AREA"]
+  },
+  "price": {
+    "about": "A median over several records is shown only when at least `minRecords` of them carry a price for residential units.",
+    "minRecords": 5,
+    "unit": {"th": "บาทต่อตารางเมตร", "en": "baht per square metre", "short": "บาท/ตร.ม.", "shortEn": "baht/sq m"}
+  },
+  "notPublished": ["address", "name_en", "building_name", "floor_name", "district_id", "province_id", "price percentiles of the production tab", "source and tile addresses of the production tab", "research coordinates and review notes of the point queue", "every tab of internal analysis (brand profiles, offers, resident opportunity, resident and retail links, review evidence and samples)"]
+}

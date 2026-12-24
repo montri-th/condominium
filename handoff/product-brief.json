@@ -1,0 +1,428 @@
+{
+  "schemaVersion": "1.3.0",
+  "documentType": "product-brief",
+  "productId": "citymeter-condominium",
+  "productVersion": "0.1.0",
+  "updatedOn": "2026-12-25",
+  "language": "th-TH",
+  "languages": [
+    "th",
+    "en"
+  ],
+  "productName": "CityMETER · Condominium",
+  "repository": "https://github.com/montri-th/condominium",
+  "liveUrl": "https://montri-th.github.io/condominium/",
+  "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
+  "published": false,
+  "releaseTag": "20261225-r1",
+  "delivery": {
+    "cacheTag": "?v=20261225-r1"
+  },
+  "shell": {
+    "name": "citymeter-shell",
+    "version": "0.7.7"
+  },
+  "builtFrom": {
+    "repository": "https://github.com/montri-th/housingestate",
+    "productVersion": "0.4.2",
+    "commit": "f7e08ebf56b3a3b0732e091d70c994db0bc537c0",
+    "recipe": "montri-th/CityMETER docs/new-demo/STARTER.md 1.1.2 (archetype land)"
+  },
+  "registry": {
+    "datasetId": "research.TH.condominium",
+    "datasetGroup": "Land",
+    "productDatasetId": null,
+    "productionDataset": "condo",
+    "note": "the registry row carries no product dataset id yet; the page uses the production dataset code for its deep links"
+  },
+  "request": "At the owner’s request: a demo web for every dataset that has a research master, showing the data as completely as it is held — every record with its status, including records the research register has not finished checking and reference points whose positions are not verified.",
+  "productStatement": "PRODUCT_STATEMENT.md",
+  "job": "รายการอาคารชุดในบัญชีราคาประเมินอยู่ที่ไหน และผ่านเกณฑ์นับของทะเบียนวิจัยกี่รายการ — see where the appraisal list's condominium records concentrate, what the official appraisal of their units is, and how far each record has been checked",
+  "rowScopes": {
+    "unit": "appraisal record id",
+    "default": "every record of the appraisal export, each with its status",
+    "statusFilter": [
+      "",
+      "counted",
+      "waiting",
+      "area_conflict",
+      "no_area"
+    ],
+    "scopeRows": "district rows after the status and use-group filters and before the province: the first finding's denominator, the province colours, the charts",
+    "rows": "the province or district selected: counters, lists, the table"
+  },
+  "firstAha": {
+    "rule": "both numbers, then the share of the records held by the three provinces with the most of them (a tie is never cut), per selection",
+    "fixtures": {
+      "records": 8559,
+      "counted": 8060,
+      "waiting": {
+        "area_conflict": 286,
+        "no_area": 213
+      },
+      "provinces": [
+        "BKK",
+        "CBI",
+        "SPK"
+      ],
+      "value": 5559,
+      "total": 8559,
+      "inBangkok": {
+        "districts": [
+          "1030",
+          "1039",
+          "1006"
+        ],
+        "value": 870,
+        "total": 4010
+      }
+    },
+    "camera": "the country framed on the provinces of the finding; a province framed with its district chips; a record at its reference point or, without one, its district"
+  },
+  "data": {
+    "readOn": "2026-12-24",
+    "master": {
+      "title": "CityMETER Condominium Thailand — Research Master",
+      "tabs": [
+        "07_PRODUCTION",
+        "19_POINT_QUEUE",
+        "MCP_SPATIAL_POLICY"
+      ],
+      "exportSha256": "849d32bde89ae6ea954c0ed987c204ae1352273f23cf27b9f702303e6635aedb",
+      "exportedOn": "2026-12-24",
+      "rows": 8346
+    },
+    "appraisal": {
+      "what": "the appraisal export: the Treasury Department’s official appraisal prices of condominium units, as CityMETER’s condominium dataset holds them",
+      "sha256": "4cb9a6a84010e46bf6caef12b7be5cf83a4798c0ed2bf313495ee7f9526add6a",
+      "rows": 246397,
+      "ids": 8559,
+      "readOn": "2026-12-24",
+      "announced": [
+        "1989-08-28",
+        "2024-05-20"
+      ]
+    },
+    "countRule": {
+      "metricId": "condo_appraisal_record_ids",
+      "th": "นับรหัสรายการไม่ซ้ำตามพื้นที่ที่ CityMETER ใช้แสดงข้อมูลราคาประเมินอาคารชุด โดยคัดรายการที่พบข้อขัดแย้งด้านพื้นที่ออก",
+      "en": "Distinct record ids, counted in the area CityMETER shows the condominium appraisal in, leaving out the ids with an area conflict."
+    },
+    "show": {
+      "rule": "every record of the appraisal export, each with its status; shown at the owner’s request",
+      "ruleTh": "แสดงทุกรายการของบัญชีราคาประเมิน พร้อมสถานะของแต่ละรายการ ตามที่เจ้าของขอ",
+      "records": 8559,
+      "counted": 8060,
+      "waiting": {
+        "area_conflict": 286,
+        "no_area": 213
+      }
+    },
+    "status": {
+      "counted": {
+        "th": "ผ่านเกณฑ์นับของทะเบียนวิจัย",
+        "en": "Passes the research register’s count rule"
+      },
+      "area_conflict": {
+        "th": "รอตรวจ · ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่",
+        "en": "Waits for a check · the research register found an area conflict"
+      },
+      "no_area": {
+        "th": "รอตรวจ · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน",
+        "en": "Waits for a check · not in the area listings the research register read"
+      }
+    },
+    "counts": {
+      "appraisalRows": 246397,
+      "appraisalIds": 8559,
+      "masterIds": 8346,
+      "records": 8559,
+      "counted": 8060,
+      "waiting": {
+        "area_conflict": 286,
+        "no_area": 213
+      },
+      "provinces": 51,
+      "districts": 179,
+      "subdistricts": 532,
+      "countedAreas": {
+        "provinces": 51,
+        "districts": 176,
+        "subdistricts": 532
+      },
+      "groups": {
+        "residential": 5661,
+        "resort": 600,
+        "mixed": 1661,
+        "nonresidential": 127,
+        "unstated": 510
+      },
+      "groupsCounted": {
+        "residential": 5274,
+        "resort": 584,
+        "mixed": 1652,
+        "nonresidential": 124,
+        "unstated": 426
+      },
+      "points": {
+        "drawn": 7950,
+        "verified": 0,
+        "unverified": 7950,
+        "places": 5566,
+        "alone": 4436,
+        "sharedPlaces": 1130,
+        "sharedRecords": 3514,
+        "sharedOneListDistrict": {
+          "places": 1111,
+          "records": 3422
+        },
+        "sharedSeveralListDistricts": {
+          "places": 19,
+          "records": 92
+        },
+        "largestShare": 36,
+        "byStatus": {
+          "counted": {
+            "verified": 0,
+            "unverified": 7932,
+            "held": 42,
+            "conflict": 80,
+            "outside": 3,
+            "none": 3
+          },
+          "area_conflict": {
+            "verified": 0,
+            "unverified": 0,
+            "held": 286,
+            "conflict": 0,
+            "outside": 0,
+            "none": 0
+          },
+          "no_area": {
+            "verified": 0,
+            "unverified": 18,
+            "held": 0,
+            "conflict": 0,
+            "outside": 16,
+            "none": 179
+          }
+        },
+        "why": [
+          {
+            "status": "counted",
+            "point": "unverified",
+            "why": "not verified: observed_in_provider_tile_not_independent_site_confirmation",
+            "records": 7805
+          },
+          {
+            "status": "area_conflict",
+            "point": "held",
+            "why": "the master holds the record for an area conflict",
+            "records": 286
+          },
+          {
+            "status": "no_area",
+            "point": "none",
+            "why": "no point in the appraisal export",
+            "records": 179
+          },
+          {
+            "status": "counted",
+            "point": "unverified",
+            "why": "not verified: no_unambiguous_source_point",
+            "records": 127
+          },
+          {
+            "status": "counted",
+            "point": "held",
+            "why": "the master holds the point: held_duplicate_raw_name_or_multiple_candidate_points_or_floor_disagreement",
+            "records": 42
+          },
+          {
+            "status": "counted",
+            "point": "conflict",
+            "why": "point queue: นอกขอบรูปอย่างน้อยหนึ่งชุด",
+            "records": 37
+          },
+          {
+            "status": "counted",
+            "point": "conflict",
+            "why": "point queue: ชี้อีกจังหวัดตรงกัน",
+            "records": 36
+          },
+          {
+            "status": "no_area",
+            "point": "unverified",
+            "why": "not in the master",
+            "records": 18
+          },
+          {
+            "status": "no_area",
+            "point": "outside",
+            "why": "outside the province the page shows the record in",
+            "records": 16
+          },
+          {
+            "status": "counted",
+            "point": "conflict",
+            "why": "point queue: ผลจังหวัดต่างกัน",
+            "records": 6
+          },
+          {
+            "status": "counted",
+            "point": "none",
+            "why": "second point check: no point can be linked yet",
+            "records": 3
+          },
+          {
+            "status": "counted",
+            "point": "outside",
+            "why": "outside the province the appraisal list states",
+            "records": 3
+          },
+          {
+            "status": "counted",
+            "point": "conflict",
+            "why": "second point check: province conflict or differing point",
+            "records": 1
+          }
+        ]
+      },
+      "master": {
+        "pointRole": {
+          "citymeter_appraisal_map_point_candidate_link": 8163,
+          "no_selected_point": 183
+        },
+        "pointStatus": {
+          "observed_in_provider_tile_not_independent_site_confirmation": 7887,
+          "held_source_point_geography_conflict": 276,
+          "no_unambiguous_source_point": 138,
+          "held_duplicate_raw_name_or_multiple_candidate_points_or_floor_disagreement": 45
+        },
+        "selectedCoordinateFields": 0
+      },
+      "pointQueue": {
+        "ชี้อีกจังหวัดตรงกัน": 47,
+        "นอกขอบรูปอย่างน้อยหนึ่งชุด": 37,
+        "ผลจังหวัดต่างกัน": 6,
+        "ไม่มีคู่พิกัด": 183
+      },
+      "price": {
+        "withResidential": 8423,
+        "countedWithResidential": 7936,
+        "withEarlierSet": 6019,
+        "rows": {
+          "used": 138891,
+          "nonresidential": 7848,
+          "olderSets": 107506,
+          "residential": 117454,
+          "zero": 6727,
+          "parking": 1103,
+          "otherClass": 5752,
+          "noPrice": 7
+        }
+      },
+      "rounds": {
+        "setsPerId": {
+          "1": 2451,
+          "2": 6077,
+          "3": 30,
+          "4": 1
+        },
+        "announcementDatesPerId": 1,
+        "effectiveBeforeAnnounced": 595,
+        "noAnnouncementDate": 539,
+        "noEffectiveDate": 7
+      },
+      "listAreaDiffers": {
+        "district": 187,
+        "province": 17,
+        "areaConflictProvince": 242
+      },
+      "listDistrictUnknown": 0,
+      "namesCleaned": {
+        "spaces": 261
+      }
+    },
+    "points": {
+      "source": "the point the appraisal export records for the record id",
+      "drawn": "at the owner’s request, with the cue of a position that is not verified; the master has selected no point for publication",
+      "cue": "a ring without a centre dot · ตำแหน่งยังไม่ยืนยัน / position not verified",
+      "masterSelectedCoordinateFields": 0,
+      "borderToleranceM": 2000
+    },
+    "price": {
+      "unit": {
+        "th": "บาทต่อตารางเมตร",
+        "en": "baht per square metre",
+        "short": "บาท/ตร.ม.",
+        "shortEn": "baht/sq m"
+      },
+      "rule": "the residential rows of the latest effective date the export holds for the record; a median over records is the median of their medians",
+      "earlier": "the sets of earlier effective dates are listed per record under their own date and are never read as a trend",
+      "minRecords": 5,
+      "never": "a market, asking or transaction price"
+    },
+    "frames": {
+      "repository": "montri-th/housingestate",
+      "commit": "f7e08ebf56b3a3b0732e091d70c994db0bc537c0",
+      "files": {
+        "data/area-index.json": "a2232a51daf9fe35f04cd4146c3b428198875ff5d88a402b59a8b974f636b8be",
+        "data/provinces.geojson": "9f5b57efb0219b7bfe8428f4e32db414e4d2977538010b06e223bd05e6a8ce62"
+      }
+    },
+    "files": {
+      "data/condos.json": "3452e048cfb2afbe21ff90c83c2a56339e4d9434c61f187c49bdcfc0342d50a5",
+      "data/records.json": "61df827a8b9175988a0249f0b24037a79738677c24761f941a6d1c2d5730e36e",
+      "data/record-points.json": "ac4df135fe507b582c65caa3230f180d88d61df887924b04ff1fac12868ed277",
+      "data/area-index.json": "65fddc78616243d9cde4dd3f2f5c4d7d33499c0a61533cdfdda827dc84080f63",
+      "data/provinces.geojson": "137ef0e4ee0a3cb2efe51084a7f9b152ff41472bc052eb6956d75b22c147cedf",
+      "data/build-report.json": "04f9fa24b337c2a18121389c89e63f3f3c5957de4cf1470ef20adb6293b41145"
+    }
+  },
+  "areaContext": [
+    {
+      "measure": "condo-registrations",
+      "kind": "file",
+      "path": "../administrativearea/data/trend/condo-registrations.json",
+      "grain": "year",
+      "level": "country and province (a district reads its province)",
+      "th": "อาคารชุดจดทะเบียนรายปี (กรมที่ดิน)",
+      "en": "Condominiums registered by year (Department of Lands)"
+    },
+    {
+      "measure": "population",
+      "kind": "pack",
+      "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
+      "grain": "month",
+      "level": "country, province and district",
+      "th": "คนในทะเบียนรายเดือน",
+      "en": "People in the civil register by month"
+    },
+    {
+      "rule": "context for the area, another register and another unit than the appraisal records; never added to them; no forecast; where the registrations file shows none in a province the list holds records in, the view says the two sources disagree"
+    }
+  ],
+  "ownSeries": null,
+  "notPublished": [
+    "telephone numbers",
+    "e-mail addresses",
+    "street addresses",
+    "personal names",
+    "researcher notes",
+    "links into the research workspace",
+    "building and floor labels of the appraisal base",
+    "the price percentiles the register copied",
+    "research coordinates and notes of the point queue",
+    "every tab of internal analysis of the research master"
+  ],
+  "limitations": [
+    "A record is an entry of an appraisal price list, not a field-verified building: it does not establish that a building is complete, occupied, on sale or still registered.",
+    "The count is of appraisal record ids, not of projects, buildings or units, and it is not a market size.",
+    "499 records wait for a check by the research register; they are shown with their status at the owner's request.",
+    "A reference point is the point the appraisal list holds for the record id; its position is not verified, and a shared point is not the position of each record.",
+    "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the sets of earlier effective dates are not a price trend.",
+    "Do not infer sales, occupancy, footfall, income or demand from record presence.",
+    "Public access to a record does not establish a redistribution or commercial reuse right; the research register records no licence for redistributing the points."
+  ]
+}
