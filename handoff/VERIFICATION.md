@@ -1,4 +1,6 @@
-# Verification record — release 0.2.0 (2026-12-25)
+# Verification record — release 0.2.1 (2026-12-25)
+
+**Release 0.2.1 (2026-12-25, cache tag `20261225-r6`):** citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living. No page module, data file or asset changes; this demo's own tests pass. The record of release 0.2.0 follows.
 
 **Release 0.2.0 (2026-12-25, cache tag `20261225-r5`):** the price first, the section floor by floor, marks tied to buildings, the floors on the 3D building; then, before its release, the whole of citymeter-shell 0.8.0 (build 2) and the level province → district → subdistrict; then the rule that a counted record whose appraisal list names another district stands in the list's district (187 records). Everything below was run on the build machine from the files of this release. Nothing here is a check of a public page: the release has not been pushed or published.
 
