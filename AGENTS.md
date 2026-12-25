@@ -46,7 +46,7 @@ Telephone numbers, e-mail addresses, street addresses, personal names, researche
 
 ## Other demos this page reads (by relative URL, never copied)
 
-- CityMETER · Administrative Area: condominiums registered by year and by report month, people by month (`js/trend-view.js`). A year that is not over is never compared with a full year. This dataset ships no series of its own; the sets of earlier effective dates are not one.
+- CityMETER · Administrative Area: condominiums registered by year (`condo-registrations.json`), the department's monthly registration reports by the month of the report (`condo-registrations-month.json`, `condo-registrations-month-units.json`) and people by month (`js/trend-view.js`). A year that is not over is never compared with a full year; the plain counts under the chart are read from the files with the files' own definitions, never typed; the yearly segments and the monthly files are never joined into one line. This dataset ships no series of its own; the sets of earlier effective dates are not one.
 - CityMETER · Hospital: the district outlines of a province (`js/districts.js`). Without them the province view keeps its marks and lists.
 
 ## Data changes

@@ -7,10 +7,15 @@
  *                  province on the department's page for each condominium (`condo-registrations.json`, citymeter-trend/1:
  *                  the country and the 77 provinces). One registration is one condominium of the land register — another
  *                  register and another unit than an appraisal record id. A district reads its province's line.
- *                  A year that is still open is never drawn or read beside full years (`openYear`): the yearly reading
- *                  ends at the last full year, the open one is said on its own line — “2569 (ถึง พ.ย.)” — and the
- *                  latest 12 report months are compared with the 12 before them, from the monthly file of the same
- *                  register (`condo-registrations-month.json`) when the site carries it.
+ *                  From 2567 the file's years come from the department's monthly registration reports (its second
+ *                  segment, by registration date): another source than the pages, so the two are never joined.
+ *                  A year that is not over is never drawn or read beside full years (`openYear`). Under the chart
+ *                  stand, from the files and never typed: the plain counts of the last full years and the year that is
+ *                  not over (`recentYearsLine`), and from the two monthly files of the same reports — counted by the
+ *                  month of the report, not of the registration (`condo-registrations-month.json`,
+ *                  `condo-registrations-month-units.json`) — the reports of the year so far and the latest 12 reports
+ *                  against the 12 before them (`monthlyLine`). A site that does not carry the monthly files keeps the
+ *                  yearly reading.
  *   population     people in the civil register by month (`population-pack/<CODE>.json`, citymeter-trend-pack/1: the
  *                  country, the province and its districts); this view takes the measure `population` out of the pack.
  * This dataset has no series of its own: the appraisal export holds one announcement date per record; the price rows it
@@ -18,7 +23,7 @@
  * (DATA_METHOD.md §6). No file is read from production. Shown on the country, a province and a district; the view's one
  * provenance line names the sources.
  */
-import {summaryText, chartHtml, badgeHtml, tableHtml, chipsHtml, chipsOf, direction, dateLabel, periodLabel, spanLabel, numberText, seriesOf, lastMeasured, isMeasured, trendFromPack, TREND_SCHEMA, TREND_PACK_SCHEMA} from './shell/trend.js';
+import {summaryText, chartHtml, badgeHtml, tableHtml, chipsHtml, chipsOf, direction, dateLabel, periodLabel, spanLabel, numberText, seriesOf, lastMeasured, isMeasured, trendFromPack, TREND_SCHEMA} from './shell/trend.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
@@ -28,8 +33,11 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
  */
 export const REGISTRATIONS_FILE = '../administrativearea/data/trend/condo-registrations.json';
 export const REGISTRATIONS_MONTH_FILE = '../administrativearea/data/trend/condo-registrations-month.json';
+export const REGISTRATIONS_MONTH_UNITS_FILE = '../administrativearea/data/trend/condo-registrations-month-units.json';
 export const POPULATION_BASE = '../administrativearea/data/trend/population-pack/';
 export const REGISTRATIONS_ID = 'condo-registrations';
+export const REGISTRATIONS_MONTH_ID = 'condo-registrations-month';
+export const REGISTRATIONS_MONTH_UNITS_ID = 'condo-registrations-month-units';
 export const POPULATION_ID = 'population';
 
 /** The trend address of a place: TH for the country, the province code, or a district `BKK/D/1012`. */
@@ -69,18 +77,17 @@ export function trendBlock(doc, at, {id, chip = '', t = '', nameOf = a => a, lan
     + '</div>';
 }
 
-/* ---------- the year that is still open ---------- */
+/* ---------- the year that is not over ---------- */
 
 /**
- * The monthly registrations out of a fetched file: {count, units} — one citymeter-trend/1 file of counts, or a pack that
- * holds the counts and the units registered as two files. Null when it holds no monthly count.
+ * The department's monthly reports as the page reads them: {count, units} from the two files Administrative Area
+ * publishes, each a citymeter-trend/1 file by month that names its measure. Null without a usable file of counts; the
+ * units are left out when their file is missing or covers other months.
  */
-export function monthlyDocs(json) {
-  const docs = json?.schema === TREND_PACK_SCHEMA ? Object.values(json.docs || {}) : [json];
-  const monthly = docs.filter(d => d?.schema === TREND_SCHEMA && /^condo-registrations/.test(d.measure?.id || '') && d.areas && /^\d{4}-\d{2}$/.test(d.time?.end || ''));
-  const isUnits = d => /unit/.test(d.measure.id) || /ห้อง|หน่วย/.test(d.measure.unit || '');
-  const count = monthly.find(d => !isUnits(d));
-  return count ? {count, units: monthly.find(isUnits) || null} : null;
+export function monthlyDocs(count, units = null) {
+  const monthly = (doc, id) => validTrend(doc, id) && doc.time?.grain === 'month' && /^\d{4}-\d{2}$/.test(doc.time?.end || '');
+  if (!monthly(count, REGISTRATIONS_MONTH_ID)) return null;
+  return {count, units: monthly(units, REGISTRATIONS_MONTH_UNITS_ID) && units.time.start === count.time.start && units.time.end === count.time.end ? units : null};
 }
 
 /**
@@ -104,33 +111,75 @@ export function fullYears(doc, open) {
   return {...doc, areas, time: {...doc.time, preliminaryFrom: null}};
 }
 
+const strong = (v, lang) => `<strong class="data-number">${numberText(v, lang)}</strong>`;
+/** A file's unit word beside a number: the files give English units in the plural (“condominiums”, “homes”); one takes the singular. */
+const unitOf = (doc, value, lang) => (lang === 'en' ? (value === 1 ? String(doc.measure.unitEn || doc.measure.unit).replace(/s$/, '') : doc.measure.unitEn || doc.measure.unit) : doc.measure.unit);
+const NOT_COMPARED = Object.freeze({th: 'ปีที่ยังไม่ครบไม่นำไปเทียบกับปีเต็ม', en: 'a year that is not over is not compared with full years'});
+
 /**
- * The open year in words: “2569 (ถึง พ.ย.): 84 แห่ง”, then the latest 12 report months against the 12 before — the same
- * months of the year on both sides. Without the monthly file the open year stands alone and says it is not compared.
+ * The last years of the yearly file in plain counts, every figure read from the file: the full years of its last segment
+ * (at most the last two) and the year that is not over — with its count only where the file gives one, never a guess —
+ * under the segment's own definition. '' when the file has no year that is not over, or no full year in that segment.
  */
-export function openYearLine(doc, months, at, {nameOf = a => a, lang = 'th'} = {}) {
-  const open = openYear(doc, months), place = provinceAt(at), e = lang === 'en';
-  if (!open) return '';
-  const value = seriesOf(doc, place).find(p => p.period === open.year), unit = e ? doc.measure.unitEn || doc.measure.unit : doc.measure.unit;
-  const month = open.through ? periodLabel(open.through, lang).split(' ')[0] : '';
-  const label = month ? (e ? `${periodLabel(open.year, lang)} (to ${month})` : `${periodLabel(open.year, lang)} (ถึง ${month})`) : e ? `${periodLabel(open.year, lang)} (year not over)` : `${periodLabel(open.year, lang)} (ยังไม่ครบปี)`;
-  const count = value && isMeasured(value.state) ? `${label}: <strong class="data-number">${numberText(value.value, lang)}</strong> ${esc(unit)}` : '';
-  const d = months ? direction(months.count, place, {}) : null;
-  const pair = d && d.grain === 'month' && Number.isFinite(d.delta) ? (e
-    ? `Latest 12 report months (${spanLabel(d.latest.start, d.latest.end, lang)}) <strong class="data-number">${numberText(d.latest.value, lang)}</strong>, against <strong class="data-number">${numberText(d.base.value, lang)}</strong> in the 12 months before`
-    : `12 เดือนล่าสุด (${spanLabel(d.latest.start, d.latest.end, lang)}) <strong class="data-number">${numberText(d.latest.value, lang)}</strong> แห่ง เทียบ <strong class="data-number">${numberText(d.base.value, lang)}</strong> แห่งใน 12 เดือนก่อนหน้า`) : '';
-  const units = pair && months.units ? direction(months.units, place, {}) : null;
-  const rooms = units && Number.isFinite(units.delta) ? (e ? ` · ${numberText(units.latest.value, lang)} units, against ${numberText(units.base.value, lang)}` : ` · ${numberText(units.latest.value, lang)} ห้องชุด เทียบ ${numberText(units.base.value, lang)}`) : '';
-  if (!count && !pair) return '';
-  return `<p class="trend-open" data-open-year="${esc(open.year)}">${[count, pair ? `${pair}${rooms}` : ''].filter(Boolean).join('<br>')}<span class="hint"> · ${e ? 'a year that is not over is not compared with full years' : 'ปีที่ยังไม่ครบไม่นำไปเทียบกับปีเต็ม'}</span></p>`;
+export function recentYearsLine(doc, months, at, {lang = 'th'} = {}) {
+  if (!validTrend(doc, REGISTRATIONS_ID)) return '';
+  const place = provinceAt(at), e = lang === 'en', open = openYear(doc, months), segment = (doc.segments || []).at(-1);
+  const unit = v => esc(unitOf(doc, v, lang));
+  const points = seriesOf(doc, place).filter(p => !segment || (p.period >= segment.from && p.period <= segment.to));
+  const over = p => !(open && p.period >= open.year) && p.state !== 'not_yet';
+  const full = points.filter(p => over(p) && isMeasured(p.state)).slice(-2), pending = points.filter(p => !over(p));
+  if (!full.length || !pending.length) return '';
+  const year = p => (e ? periodLabel(p.period, lang) : `ปี ${periodLabel(p.period, lang)}`);
+  const parts = full.map(p => `${year(p)}${e ? ':' : ''} ${strong(p.value, lang)} ${unit(p.value)}`);
+  for (const p of pending) {
+    const month = open?.through && open.year === p.period ? periodLabel(open.through, lang).split(' ')[0] : '';
+    parts.push(isMeasured(p.state)
+      ? `${year(p)}${month ? (e ? ` to ${month}` : ` ถึง ${month}`) : ''}${e ? ':' : ''} ${strong(p.value, lang)} ${unit(p.value)} ${e ? '(year not over)' : '(ยังไม่ครบปี)'}`
+      : `${year(p)} ${e ? 'is not over: no yearly figure yet' : 'ยังไม่ครบปี จึงยังไม่มีตัวเลขรายปี'}`);
+  }
+  const definition = segment ? (e ? segment.definitionEn || segment.definition : segment.definition) : '';
+  return `<p class="trend-open" data-open-year="${esc(pending[0].period)}">${parts.join(' · ')}<span class="hint"> · ${esc(NOT_COMPARED[e ? 'en' : 'th'])}${definition ? ` · ${esc(definition)}` : ''}</span></p>`;
+}
+
+/**
+ * The monthly reports of the same register, every figure read from the two monthly files: the reports of the year so far
+ * (a year that is not over, said so), then the latest 12 reports against the 12 before — the same months of the year on
+ * both sides, by the files' own rule (js/shell/trend.js#direction) — with the units where their file is there. The files
+ * count by the month of the report, not of the registration: their own definition stands under the figures. '' without
+ * the file of counts, or where the place has no report in either span.
+ */
+export function monthlyLine(months, at, {lang = 'th'} = {}) {
+  const doc = months?.count;
+  if (!doc) return '';
+  const place = provinceAt(at), e = lang === 'en', series = seriesOf(doc, place), last = lastMeasured(series);
+  if (!last) return '';
+  const word = (d, v) => esc(unitOf(d, v, lang));
+  const sum = (d, from, to) => seriesOf(d, place).filter(p => p.period >= from && p.period <= to && isMeasured(p.state)).reduce((n, p) => n + p.value, 0);
+  const parts = [];
+  if (!last.period.endsWith('-12')) {
+    const first = series.find(p => p.period.startsWith(last.period.slice(0, 4)) && isMeasured(p.state));
+    const n = sum(doc, first.period, last.period), homes = months.units ? sum(months.units, first.period, last.period) : null;
+    parts.push(`${e ? `Monthly reports, ${spanLabel(first.period, last.period, lang)}` : `รายงานรายเดือน ${spanLabel(first.period, last.period, lang)}`}: ${strong(n, lang)} ${word(doc, n)}`
+      + `${homes === null ? '' : ` · ${numberText(homes, lang)} ${word(months.units, homes)}`} ${e ? '(year not over)' : '(ยังไม่ครบปี)'}`);
+  }
+  const d = direction(doc, place, {});
+  if (d?.grain === 'month' && d.base && d.latest && (d.base.value || d.latest.value)) {
+    const u = months.units ? direction(months.units, place, {}) : null;
+    const homes = u?.grain === 'month' && u.base && u.latest ? (e ? ` · ${numberText(u.latest.value, lang)} ${word(months.units, u.latest.value)}, against ${numberText(u.base.value, lang)}` : ` · ${numberText(u.latest.value, lang)} ${word(months.units)} เทียบ ${numberText(u.base.value, lang)}`) : '';
+    parts.push(e ? `The reports of the latest 12 months (${spanLabel(d.latest.start, d.latest.end, lang)}): ${strong(d.latest.value, lang)} ${word(doc, d.latest.value)}, against ${strong(d.base.value, lang)} in the 12 months before${homes}`
+      : `รายงาน 12 เดือนล่าสุด (${spanLabel(d.latest.start, d.latest.end, lang)}) ${strong(d.latest.value, lang)} ${word(doc)} เทียบ ${strong(d.base.value, lang)} ${word(doc)}ในรายงาน 12 เดือนก่อนหน้า${homes}`);
+  }
+  if (!parts.length || !(sum(doc, series[0].period, last.period) > 0)) return '';
+  const segment = (doc.segments || []).at(-1), definition = segment ? (e ? segment.definitionEn || segment.definition : segment.definition) : '';
+  return `<p class="trend-open trend-months" data-through="${esc(last.period)}">${parts.join('<br>')}${definition ? `<span class="hint"> · ${esc(definition)}</span>` : ''}</p>`;
 }
 
 /** Condominiums registered by year: the province of the place (a district reads its province), or the country — where
- * the file's question, written for a province, is left out. */
+ * the file's question, written for a province, is left out. Then the plain counts of the last years and the monthly reports. */
 export function registrationsBlock(doc, at, {months = null, ...opts} = {}) {
   if (!validTrend(doc, REGISTRATIONS_ID)) return '';
   const block = trendBlock(fullYears(doc, openYear(doc, months)), provinceAt(at), {...opts, id: REGISTRATIONS_ID, ask: provinceAt(at) !== 'TH'});
-  return block ? block + openYearLine(doc, months, at, opts) : '';
+  return block ? block + recentYearsLine(doc, months, at, opts) + monthlyLine(months, at, opts) : '';
 }
 /** People in the register by month: the place itself (country, province or district). */
 export const populationBlock = (doc, at, opts = {}) => trendBlock(doc, at, {...opts, id: POPULATION_ID});
@@ -154,7 +203,8 @@ export function trendSources({registrations = null, months = null, population = 
       : `อาคารชุดจดทะเบียนรายปี: กรมที่ดิน ผ่าน CityMETER Administrative Area อ่าน ${dateLabel(registrations.source.retrievedAt, lang)}`);
   }
   if (months?.count) {
-    out.push(e ? `by month: the department’s monthly lists, read ${dateLabel(months.count.source?.retrievedAt, lang)}` : `รายเดือน: บัญชีรายเดือนของกรมที่ดิน อ่าน ${dateLabel(months.count.source?.retrievedAt, lang)}`);
+    out.push(e ? `by month: the department’s monthly registration reports, via CityMETER Administrative Area, read ${dateLabel(months.count.source?.retrievedAt, lang)}`
+      : `รายเดือน: รายงานการจดทะเบียนอาคารชุดรายเดือนของกรมที่ดิน ผ่าน CityMETER Administrative Area อ่าน ${dateLabel(months.count.source?.retrievedAt, lang)}`);
   }
   if (population) {
     out.push(e ? `people by month: civil register (CityMETER production) via CityMETER Administrative Area, read ${dateLabel(population.source.retrievedAt, lang)}`

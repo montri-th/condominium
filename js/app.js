@@ -59,7 +59,7 @@ import {rampLegendHTML, priceLegendHTML, inkFor, needsPlate} from './scales.js';
 import {cueMarkup, seriesOf} from './cues.js';
 import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
-import {REGISTRATIONS_FILE, REGISTRATIONS_MONTH_FILE, REGISTRATIONS_ID, POPULATION_ID, trendAt, provinceAt as trendProvince, populationFile, populationDoc, monthlyDocs, registrationsBlock, populationBlock, trendSources, validTrend, registrationsAllZero} from './trend-view.js';
+import {REGISTRATIONS_FILE, REGISTRATIONS_MONTH_FILE, REGISTRATIONS_MONTH_UNITS_FILE, REGISTRATIONS_ID, REGISTRATIONS_MONTH_ID, REGISTRATIONS_MONTH_UNITS_ID, POPULATION_ID, trendAt, provinceAt as trendProvince, populationFile, populationDoc, monthlyDocs, registrationsBlock, populationBlock, trendSources, validTrend, registrationsAllZero} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
 import {decodeRecordPoints, installRecordPoints, marksOf, markCollection, markText, recordsAtPoint, OPEN_ZOOM, MARK_ZOOM} from './record-points.js';
 
@@ -489,9 +489,11 @@ function trendCtx(area) {
   const population = state.trend.docs.get(popFile) || null;
   if (!registrations) loadTrend(REGISTRATIONS_FILE, REGISTRATIONS_ID);
   if (!population) loadTrend(popFile, POPULATION_ID);
-  // The department's monthly lists: what the year still open is compared by. A site without them keeps the yearly reading.
-  const months = state.trend.docs.get(REGISTRATIONS_MONTH_FILE) || null;
-  if (!months) loadTrend(REGISTRATIONS_MONTH_FILE, 'months');
+  // The department's monthly reports, counts and units: what the year that is not over is read by. A site without them keeps the yearly reading.
+  const monthCount = state.trend.docs.get(REGISTRATIONS_MONTH_FILE) || null, monthUnits = state.trend.docs.get(REGISTRATIONS_MONTH_UNITS_FILE) || null;
+  if (!monthCount) loadTrend(REGISTRATIONS_MONTH_FILE, REGISTRATIONS_MONTH_ID);
+  if (!monthUnits) loadTrend(REGISTRATIONS_MONTH_UNITS_FILE, REGISTRATIONS_MONTH_UNITS_ID);
+  const months = monthlyDocs(monthCount, monthUnits);
   const opts = {t: state.t, nameOf: trendName, lang: LANG};
   const reg = registrations ? registrationsBlock(registrations, at, {...opts, months, chip: state.trendChips[REGISTRATIONS_ID] || ''}) : '';
   const people = population ? populationBlock(population, at, {...opts, chip: state.trendChips[POPULATION_ID] || ''}) : '';
@@ -509,8 +511,8 @@ function loadTrend(file, id) {
   tr.loading.add(file);
   fetchJSON(file, {timeout: 90000})
     .then(json => {
-      const doc = id === POPULATION_ID ? populationDoc(json) : id === 'months' ? monthlyDocs(json) : json;   // the population pack of the place holds five measures
-      if (id === 'months' ? !doc : !validTrend(doc, id)) throw new Error(`Invalid trend file ${file}`);
+      const doc = id === POPULATION_ID ? populationDoc(json) : json;   // the population pack of the place holds five measures
+      if (!validTrend(doc, id)) throw new Error(`Invalid trend file ${file}`);
       tr.docs.set(file, doc);
       if (state.data) renderPanel();
     })

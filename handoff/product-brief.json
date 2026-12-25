@@ -662,13 +662,23 @@
     },
     {
       "measure": "condo-registrations-month",
-      "kind": "file or pack, optional",
+      "kind": "file, optional",
       "path": "../administrativearea/data/trend/condo-registrations-month.json",
       "grain": "month",
       "level": "country and province",
-      "th": "อาคารชุดจดทะเบียนรายเดือนตามเดือนรายงาน",
-      "en": "Condominiums registered by report month",
-      "use": "tells the year that is not over and gives the latest 12 report months against the 12 before; a year that is not over is never compared with a full year"
+      "th": "อาคารชุดในรายงานจดทะเบียนรายเดือน นับตามเดือนของรายงาน",
+      "en": "Condominiums in the department's monthly registration reports, by the month of the report",
+      "use": "tells the year that is not over; the reports of the year so far and the latest 12 reports against the 12 before; a year that is not over is never compared with a full year"
+    },
+    {
+      "measure": "condo-registrations-month-units",
+      "kind": "file, optional",
+      "path": "../administrativearea/data/trend/condo-registrations-month-units.json",
+      "grain": "month",
+      "level": "country and province",
+      "th": "ห้องชุดของอาคารชุดในรายงานจดทะเบียนรายเดือน",
+      "en": "Homes of the condominiums in the monthly registration reports",
+      "use": "the units beside the monthly counts, read only when it covers the same months"
     },
     {
       "measure": "population",

@@ -4,7 +4,7 @@
 
 ## Automated
 
-- `npm test`: 258 tests, 258 pass, 0 fail (run 2026-12-25 on this tree, after the last change).
+- `npm test`: 263 tests, 263 pass, 0 fail (run 2026-12-25 on this tree, after the last change).
 - `check-new-demo.mjs` of the demo hub (with CityMETER · Hotel as the family for comparison): **10 of 11 checks pass** — files, discovery, languages, versions (0.2.0 three times, one cache tag), identity, trend, trend-files, hygiene, campus, budget (166 files on the portal of a budget of 250). **The shell check fails, as expected for now:** this tree carries citymeter-shell 0.8.0 (25 files, with the final `js/shell/venue-campus.js`), while the family repository and the hub's starter still name 0.7.8. It passes once the family carries 0.8.0.
 - LDS parity (`scripts/check-lds-parity.mjs` against the approved LDS 0.9.7 base file, SHA-256 `d3085cbc…5432d96`, and the Location Intelligence Profile, SHA-256 `5d485604…c9efc3b`): 139 values equal, 0 different. The `price` scale is among them, sample by sample.
 - Data rebuild (`scripts/build-data.py … --check`): the builder was run again into a scratch folder from the same inputs; the 70 files of `data/` (six files and the 64 floor files) came out byte for byte the same as those of this tree.
@@ -19,7 +19,7 @@ Rendered on 2026-12-25 in headless Chrome (Playwright, software rendering) from 
 Two stand-ins, because the real things were out of reach of the build machine:
 
 - **The base map.** Its tile host cannot be reached, so the map's own layers and the OpenStreetMap buildings did not load. The 3D buildings in these renders come from cached CityMETER building tiles, fed to the page in the place of the base map's building layer. The page's code path is the real one; the footprints and heights are not those a reader will see.
-- **The registrations by year and by month.** The two files of Administrative Area were being rebuilt on the same day; the renders used files of the same shape made from the Department of Lands' monthly list as the research register holds it (by registration date: 2567 148, 2568 129, 2569 to November 84).
+- **The registrations by year and by month.** Administrative Area's three files (`condo-registrations.json` with its second segment, `condo-registrations-month.json`, `condo-registrations-month-units.json`) were built on the same day on a branch of that repository and are not published yet. The first twenty views were rendered with files of the same shape made here; the registrations block was then rendered again with copies of the three branch files (Thai 1440 × 900, the country and Bangkok; English 393 × 740). The page read them without a change on their side. Its figures move with the files: the branch still counts one repeated entry twice (2568: 129, to become 128).
 
 Twenty views, each with no console error, no failed request for a file of its own, no sideways scroll, no text beyond its panel, and — on the English ones — no Thai outside the names the sources give in Thai only:
 
@@ -41,7 +41,7 @@ Twenty views, each with no console error, no failed request for a file of its ow
 ## Not covered by this local render
 
 - **The real base map**: OpenStreetMap footprints, heights and labels through OpenFreeMap. The links were made on the real tiles (the building study), but the page drawing those buildings by floor has not been seen. It needs a check in a browser that reaches the tile host: a record tied by name, one tied by size, one with several buildings, one whose map height is the default.
-- The monthly registrations file and the two-segment yearly file as Administrative Area publishes them (the contract is tested with fixtures, `tests/trend-view.test.js`).
+- The three registration files once Administrative Area has published them: read here from copies of its branch; the contract is tested with fixtures of the same shape (`tests/trend-view.test.js`).
 - The district outlines on the portal (`../hospital/data/frames/`): read locally from the Hospital demo beside this one.
 - Touch gestures, a screen reader, and browsers other than headless Chrome.
 - The public page, the family's dataset menu and the hub entry.
