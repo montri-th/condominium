@@ -1,4 +1,6 @@
-# Verification record — release 0.2.4 (2026-12-25)
+# Verification record — release 0.2.5 (2026-12-25)
+
+**Release 0.2.5 (2026-12-25, cache tag `20261225-r10`):** citymeter-shell 0.10.0: See the price level of an area from official appraisals, the number of condominium homes in each price range and asking rents, beside the people it gains or loses by 2030; every price says whether it is an appraisal, an asking price or a recorded one; a flat first map uses the room beside the key, so the area is drawn larger; when a source is waiting for its next round the page says so under its sources, with the date its data reaches; when the main source of an answer is two rounds late, the page keeps the figures and stops giving the answer and the ranking. The whole test suite passes on this release. The data files are those of release 0.2.4; everything below was recorded for that release unless it says otherwise.
 
 **Release 0.2.4 (2026-12-25, cache tag `20261225-r9`):** no link to GitHub on the page or in the documents it opens. No data file changes; this demo's own tests pass. The record of release 0.2.3 follows.
 
