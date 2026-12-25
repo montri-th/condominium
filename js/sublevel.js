@@ -8,9 +8,11 @@
  * such point, so no record is placed by a point — and never one by a name. A record without a subdistrict stays counted
  * in its district and is named apart (“ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”): it is never dropped.
  *
- * One rule more at this level: a subdistrict with fewer than `scale.fewBelow` condominiums that carry a price has no
- * median. Nothing is summed up from one to four prices: its records are read one by one, the map gives it no price
- * colour (a dashed outline says so) and the n is stated. A count (`top`, `records`) stays a count.
+ * A figure from few prices follows the one rule of the page, as for a province and a district (js/measure.js): a
+ * subdistrict with one priced condominium or more is coloured by its median on the national scale and says “จาก N แห่ง”;
+ * below `scale.fewBelow` (5) its outline is dashed and it takes no rank — no subdistrict with a price stays without a
+ * colour. Two things alone wait for five prices at this level: the block of price tiers and the line of an upper group a
+ * low median hides. Below five the panel lists the records one by one instead, each with its own price.
  */
 import {assignSubareas} from './shell/subareas.js';
 import {priceSummary, filterRecords, priceOrder, subdistrictsOf} from './model.js';
@@ -53,29 +55,29 @@ export function subdistrictLevel(district, {store, placement, records, scale, st
   return {district, province: areas[0].province, areas, rows, byId: new Map(rows.map(x => [x.id, x])), lost: lost.sort(priceOrder), total: list.length};
 }
 
-/** Whether a price summary is too thin for a median at this level: some prices, fewer than `scale.fewBelow`. */
+/** Whether a price summary is thin: some prices, fewer than `scale.fewBelow` — a dashed outline, no rank, and at this level no tiers. */
 export const tooFew = (price, scale) => Boolean(price?.n) && price.n < scale.fewBelow;
 
 /**
- * What each subdistrict shows under the measure in use (js/measure.js#buildMeasure, the rule of provinces and districts)
- * with the two states of this level: `few` — a price from fewer than five condominiums: no value, no colour — and
- * `unknown` — no record placed here while records of the district have no subdistrict: not a known zero.
+ * What each subdistrict shows under the measure in use: js/measure.js#buildMeasure as it is, the rule of provinces and
+ * districts — a price keeps its colour whatever its n, and `few` marks one from fewer than five condominiums (the dashed
+ * outline, “จาก N แห่ง”, no rank). One state is this level's own: `unknown` — no record placed here while records of the
+ * district have no subdistrict: not a known zero.
  */
 export function subMeasure(level, {metric = 'median', scale, unit = ''} = {}) {
   const m = buildMeasure(level.rows, {metric, scale, unit}), byId = new Map();
   for (const x of level.rows) {
-    const c = m.byId.get(x.id), bare = {fill: null, ink: null, plate: false, outline: null, value: null};
-    if (m.price && c.few) byId.set(x.id, {...c, ...bare, state: 'few'});
-    else if (!x.records && level.lost.length) byId.set(x.id, {...c, ...bare, state: 'unknown', few: false});
-    else byId.set(x.id, c);
+    const c = m.byId.get(x.id);
+    byId.set(x.id, !x.records && level.lost.length ? {...c, fill: null, ink: null, plate: false, outline: null, value: null, state: 'unknown', few: false} : c);
   }
-  const count = state => [...byId.values()].filter(x => x.state === state).length;
-  return {...m, byId, zeroCount: count('measured_zero'), noDataCount: count('no_data'), fewCount: count('few'), unknownCount: count('unknown')};
+  const count = test => [...byId.values()].filter(test).length;
+  return {...m, byId, zeroCount: count(x => x.state === 'measured_zero'), noDataCount: count(x => x.state === 'no_data'), fewCount: count(x => x.few), unknownCount: count(x => x.state === 'unknown')};
 }
 
 /**
  * A subdistrict: its price reading and its place among the subdistricts of its district, and its records one by one.
- * `few`: fewer than five prices — no median, no tiers, no place; `unknown`: no record placed here, not a known zero.
+ * `few`: one to four prices — the median still stands with its n, but there are no tiers, no line of a hidden upper group
+ * and no place among the peers: the records are read one by one; `unknown`: no record placed here, not a known zero.
  */
 export function buildSubProfile(code, level, {scale} = {}) {
   const row = level?.byId.get(code);
@@ -89,9 +91,9 @@ export function buildSubProfile(code, level, {scale} = {}) {
 }
 
 /**
- * The subdistricts of a district as the district's panel lists them: those with a median (five prices or more, the
- * highest first), those read one by one (fewer than five prices, or records without a price), how many hold no record,
- * and the records no subdistrict is known for.
+ * The subdistricts of a district as the district's panel lists them: those ranked by their median (five prices or more,
+ * the highest first), those that take no rank (one to four prices: the median with its n, the highest first; then records
+ * without a price), how many hold no record, and the records no subdistrict is known for.
  */
 export function subdistrictList(level, scale) {
   const held = level.rows.filter(x => x.records > 0);
@@ -99,7 +101,7 @@ export function subdistrictList(level, scale) {
 }
 const split = (held, scale) => ({
   ranked: held.filter(x => x.price.n >= scale.fewBelow).sort((a, b) => b.price.median - a.price.median || b.records - a.records || (a.id < b.id ? -1 : 1)),
-  thin: held.filter(x => x.price.n < scale.fewBelow).sort((a, b) => b.price.n - a.price.n || b.records - a.records || (a.id < b.id ? -1 : 1)),
+  thin: held.filter(x => x.price.n < scale.fewBelow).sort((a, b) => (b.price.median ?? -1) - (a.price.median ?? -1) || b.records - a.records || (a.id < b.id ? -1 : 1)),
 });
 /**
  * The same list on a site that does not carry the outlines: by the records' own subdistrict codes (js/model.js

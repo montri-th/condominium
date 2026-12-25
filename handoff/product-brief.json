@@ -42,14 +42,15 @@
       "subdistrictOutlinesInThoseDistricts": 1699,
       "subdistrictsWithRecords": 532,
       "subdistrictsWithPrice": 531,
-      "subdistrictsWithMedian": 273,
-      "subdistrictsBelowFivePrices": 258,
+      "subdistrictsColouredByMedian": 531,
+      "subdistrictsSolidOutlineFivePricesOrMore": 273,
+      "subdistrictsDashedOutlineBelowFivePrices": 258,
       "subdistrictsWithRecordsAndNoPrice": 1,
       "subdistrictsWhoseMedianHidesAnUpperGroup": 25,
       "districtsWithUnplacedRecords": 90,
       "checked": "worked out with the shell's own assignment against the outline files of Administrative Area's branch subdistricts-20261225 (commit e8f72c4) on 2026-12-25: every one of the 532 codes of the records is in those files; counts of outlines change when that demo changes its files"
     },
-    "belowFive": "a subdistrict with fewer than 5 priced condominiums has no median: the n is stated, its records are listed one by one, the map gives it no price colour; a count (condominiums with top-tier units, records) stays a count",
+    "belowFive": "the one rule of the page at every level: an area with one priced condominium or more is coloured by its median on the national scale with “จาก N แห่ง” beside the value; below 5 its outline is dashed and it takes no rank; from 5 the outline is solid. At the subdistrict level the block of price tiers and the line of an upper group a low median hides wait for 5 prices: below 5 the panel gives the median with its n and lists the records one by one with their own prices",
     "unplaced": "a record without a subdistrict stays counted in its district and is named in one line (ยังระบุแขวง/ตำบลไม่ได้ N แห่ง); a subdistrict no record is placed in while such records exist is not a known zero",
     "withoutOutlines": "a site that does not carry Administrative Area's outline files says so once, keeps the province's own colour, the district chips and every list, and does not open the subdistrict level"
   },

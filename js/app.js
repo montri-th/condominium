@@ -873,7 +873,7 @@ function renderLegend() {
   const bare = areas && price && (code ? Boolean(lv) && lv.areas.some(a => (m?.byId.get(a.code)?.state || 'no_record') === 'no_record') : state.provinceModel?.provinces.some(p => p.state === 'no_record'));
   const item = (cls, text, title = '') => `<span${title ? ` title="${esc(title)}"` : ''}><i class="${cls}" aria-hidden="true"></i>${esc(text)}</span>`;
   $('legend-marks').innerHTML = [
-    areas && m?.fewCount ? item('legend-few', subs && isPrice(state.metric) ? t('น้อยกว่า 5 แห่ง ไม่สรุปค่ากลาง', 'fewer than 5: no median') : t('น้อยกว่า 5 แห่ง', 'fewer than 5'), subs && isPrice(state.metric) ? t('มีราคาน้อยกว่า 5 แห่ง จึงไม่สรุปเป็นค่ากลางและไม่ระบายสี ให้อ่านรายแห่ง', 'Fewer than five condominiums carry a price: no median and no colour; read them one by one') : '') : '',
+    areas && m?.fewCount ? item('legend-few', t('น้อยกว่า 5 แห่ง', 'fewer than 5')) : '',
     areas && subs && m?.unknownCount ? item('legend-nodata', t('ยังไม่ทราบ', 'not known'), t(`ไม่มีรายการที่ระบุ${subdistrictWord(code)}นี้ แต่ยังมีรายการของ${districtWord(code)}ที่ระบุ${subdistrictWord(code)}ไม่ได้`, 'No record is placed here, yet some records of the district have no subdistrict')) : '',
     areas && m?.noDataCount && isPrice(state.metric) ? item('legend-nodata', t('ไม่มีราคา', 'no price'), t('มีรายการ แต่ไม่มีราคาห้องพักอาศัย', 'records without a residential price')) : '',
     bare ? item('legend-bare', t('ไม่มีรายการในบัญชี', 'no record in the list')) : '',
@@ -1101,23 +1101,21 @@ function provinceLabelItems() {
     .map(p => areaChip(p, nameOf(p.code), pm.byId.get(p.code), {quiet: Boolean(code) && p.code !== code, selected: p.code === code, center: p.label}));
 }
 
-/** The figure of a subdistrict under the measure in use, as {value, note}: a price from fewer than five condominiums has none — its n alone. */
+/** The figure of a subdistrict under the measure in use, as {value, note}: as a district's (“จาก N แห่ง” below five), or “not known”. */
 function subFigure(x, m) {
-  if (m?.state === 'few') return {value: placesText(x.price.n, LANG), note: t('อ่านรายแห่ง', 'read one by one')};
   if (m?.state === 'unknown') return {value: '—', note: t('ยังไม่ทราบ', 'not known')};
   return figureText(x, state.metric, LANG, {short: true, fewBelow: state.data.scale.fewBelow});
 }
 /** The whole reading of a subdistrict in one line (titles and labels for screen readers). */
 function subTitle(name, x, m, lost = 0) {
   const p = x.area.province;
-  if (m?.state === 'few') return t(`${name} · มีราคา ${placesText(x.price.n, LANG)} น้อยกว่า 5 แห่งจึงไม่สรุปค่ากลาง ให้อ่านรายแห่ง`, `${name} · ${placesText(x.price.n, LANG)} with a price, fewer than five: no median, read them one by one`);
   if (m?.state === 'unknown') return t(`${name} · ยังไม่ทราบ: ไม่มีรายการที่ระบุ${subdistrictWord(p)}นี้ แต่ยังระบุ${subdistrictWord(p)}ไม่ได้ ${placesText(lost, LANG)}ใน${districtWord(p)}เดียวกัน`, `${name} · not known: no record is placed here, yet ${num(lost, LANG)} of the same district have no subdistrict`);
   return areaTitle(name, x, state.metric, unitText(), LANG);
 }
-/** A subdistrict's chip at its label point (js/shell/subareas.js gives the point): the name, the figure and the n behind it. */
+/** A subdistrict's chip at its label point (js/shell/subareas.js gives the point): the name, the figure and the n behind it; dashed below five prices, as a district's. */
 function subChip(x, m, more) {
   const name = areaName(x.area, LANG), f = subFigure(x, m);
-  return {id: x.id, name, value: f.value, note: f.note, state: m?.state === 'few' || m?.state === 'unknown' ? 'measured' : m?.state || 'measured', few: Boolean(m?.few), swatch: m?.fill || '', title: subTitle(name, x, m, state.level?.sub?.lost.length || 0), center: x.area.label, tries: SUB_CHIP_TRIES, ...more};
+  return {id: x.id, name, value: f.value, note: f.note, state: m?.state === 'unknown' ? 'no_data' : m?.state || 'measured', few: Boolean(m?.few), swatch: m?.fill || '', title: subTitle(name, x, m, state.level?.sub?.lost.length || 0), center: x.area.label, tries: SUB_CHIP_TRIES, ...more};
 }
 
 /**
@@ -1222,8 +1220,10 @@ function syncAreaLayers() {
   const lv = state.showAreas ? state.level : null, filled = fillsOn(), m = lv?.measure?.byId || null, scale = state.data.scale;
   syncAreaLayers.filled = filled;
   // The areas whose median hides an upper group: below the country's median, yet with units of the country's top tier.
+  // A subdistrict needs five prices for it (js/sublevel.js); provinces and districts keep their rule.
   const rows = !lv ? [] : lv.kind === 'S' ? lv.sub?.rows || [] : state.unitScope;
-  state.hiddenIds = new Set(state.metric === 'median' ? rows.filter(x => m?.get(x.id)?.state === 'measured' && x.price.median < scale.median && x.price.holding > 0).map(x => x.id) : []);
+  const least = lv?.kind === 'S' ? scale.fewBelow : 1;
+  state.hiddenIds = new Set(state.metric === 'median' ? rows.filter(x => m?.get(x.id)?.state === 'measured' && x.price.n >= least && x.price.median < scale.median && x.price.holding > 0).map(x => x.id) : []);
   if (!state.subLayers) return;
   if (!lv) { state.areaCues?.update(); state.subLayers.update({areas: []}); return; }
   state.subLayers.update({areas: lv.areas, frame: lv.kind === 'S', selected: lv.kind === 'S' ? openSub() : '',

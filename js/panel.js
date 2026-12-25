@@ -397,23 +397,23 @@ function lostLine(n, province, ctx, {where = ''} = {}) {
 }
 
 /**
- * The subdistricts of a district (js/sublevel.js#subdistrictList): those with a median, the highest first; those with
- * fewer than five prices, read one by one and without a median; the records no subdistrict is known for; and how many
- * subdistricts hold no record. A row opens its subdistrict where the outlines are read.
+ * The subdistricts of a district (js/sublevel.js#subdistrictList): those ranked by their median, the highest first; those
+ * with fewer than five prices — the median in its colour with “จาก N แห่ง”, a dashed swatch and no rank, as an area of any
+ * level; the records no subdistrict is known for; and how many subdistricts hold no record. A row opens its subdistrict
+ * where the outlines are read.
  */
 function subdistrictSection(list, province, ctx) {
   if (!list || !(list.ranked.length + list.thin.length + list.lost)) return '';
   const lang = ctx.lang, t = pick(lang), word = subdistrictWord(province, lang), scale = ctx.scale, unit = unitOfPrice(ctx.meta, lang);
   const nameOf = x => (lang === 'en' ? x.nameEn || x.name : x.name);
   const row = (x, i) => {
-    const p = x.price, full = p.n >= scale.fewBelow, few = p.n > 0 && !full;
-    const figure = full ? `<b class="data-number">${baht(p.median, lang)}</b><small>${esc(fromText(p.n, lang))}</small>`
-      : few ? `<b class="data-number">${esc(placesText(p.n, lang))}</b><small>${t('อ่านรายแห่ง', 'read one by one')}</small>`
-        : `<b class="data-number">—</b><small>${esc(t(`${recordsText(x.records, lang)} ไม่มีราคา`, `${recordsText(x.records, lang)}, no price`))}</small>`;
+    const p = x.price, priced = p.n > 0, full = p.n >= scale.fewBelow, few = priced && !full;
+    const figure = priced ? `<b class="data-number">${baht(p.median, lang)}</b><small>${esc(fromText(p.n, lang))}</small>`
+      : `<b class="data-number">—</b><small>${esc(t(`${recordsText(x.records, lang)} ไม่มีราคา`, `${recordsText(x.records, lang)}, no price`))}</small>`;
     const label = full ? t(`อันดับ ${i + 1} ${nameOf(x)} ค่ากลาง ${baht(p.median, lang)} ${unit} ${fromText(p.n, lang)}`, `Rank ${i + 1}, ${nameOf(x)}: median ${baht(p.median, lang)} ${unit} ${fromText(p.n, lang)}`)
-      : few ? t(`${nameOf(x)} มีราคา ${placesText(p.n, lang)} น้อยกว่า 5 แห่งจึงไม่สรุปค่ากลาง`, `${nameOf(x)}: ${placesText(p.n, lang)} with a price, fewer than five, no median`)
+      : few ? t(`${nameOf(x)} ค่ากลาง ${baht(p.median, lang)} ${unit} ${fromText(p.n, lang)} น้อยกว่า 5 แห่ง ไม่จัดอันดับ`, `${nameOf(x)}: median ${baht(p.median, lang)} ${unit} ${fromText(p.n, lang)}, fewer than five, not ranked`)
         : t(`${nameOf(x)} ${recordsText(x.records, lang)} ไม่มีราคาห้องพักอาศัย`, `${nameOf(x)}: ${recordsText(x.records, lang)}, no residential price`);
-    const inner = `${list.clickable ? `<span class="rank-index data-number" aria-hidden="true">${full ? i + 1 : ''}</span>` : ''}<i class="price-swatch" style="background:${esc(full ? scale.fillOf(p.median) : 'transparent')}" aria-hidden="true"></i>
+    const inner = `${list.clickable ? `<span class="rank-index data-number" aria-hidden="true">${full ? i + 1 : ''}</span>` : ''}<i class="price-swatch" style="background:${esc(priced ? scale.fillOf(p.median) : 'transparent')}" aria-hidden="true"></i>
       <span class="area-name">${keep(nameOf(x), lang)}${p.holding ? `<small>${t(`มีห้องระดับบนสุด ${placesText(p.holding, lang)}`, `${num(p.holding, lang)} with top-tier units`)}</small>` : ''}</span><span class="area-figure">${figure}</span>`;
     return list.clickable ? `<li><button type="button" class="area-row${few ? ' is-few' : ''}" data-action="select-sub" data-id="${esc(x.id)}" aria-label="${esc(label)}">${inner}</button></li>`
       : `<li class="area-row is-static${few ? ' is-few' : ''}">${inner}</li>`;
@@ -425,16 +425,22 @@ function subdistrictSection(list, province, ctx) {
   return `<section class="panel-section" id="subdistricts"><div class="section-heading">${heading('area', t(`${word}เรียงตามค่ากลางราคาประเมิน`, 'Subdistricts by median appraisal price'))}<span class="hint">${esc(unit)}</span></div>
     ${shown.length ? rows(shown) : ''}
     ${rest.length ? `<details class="more-records"><summary>${t(`อีก ${num(rest.length, lang)} ${word}`, `${num(rest.length, lang)} more subdistricts`)}</summary><ol class="area-list subdistrict-list" start="11">${rest.map((x, i) => row(x, i + 10)).join('')}</ol></details>` : ''}
-    ${list.thin.length ? `<h4>${t(`${word}ที่มีราคาน้อยกว่า 5 แห่ง ไม่สรุปค่ากลาง`, 'Subdistricts with fewer than five prices: no median')}</h4>${rows(list.thin)}` : ''}
+    ${list.thin.length ? `<h4>${t(`${word}ที่มีราคาน้อยกว่า 5 แห่ง ไม่จัดอันดับ`, 'Subdistricts with fewer than five prices: not ranked')}</h4>${rows(list.thin)}` : ''}
     ${lostLine(list.lost, province, ctx)}${none}</section>`;
+}
+
+/** A median beside the country's: “สูงเป็น 2.3 เท่าของค่ากลางประเทศ” · “ต่ำกว่าค่ากลางประเทศ 30%”. */
+function besideCountry(price, scale, lang) {
+  const t = pick(lang), ratio = price.median / scale.median;
+  return ratio >= 1.95 ? t(`สูงเป็น ${ratio.toFixed(1)} เท่าของค่ากลางประเทศ`, `${ratio.toFixed(1)} times the country’s median`) : ratio >= 1.05 ? t(`สูงกว่าค่ากลางประเทศ ${Math.round((ratio - 1) * 100)}%`, `${Math.round((ratio - 1) * 100)}% above the country’s median`)
+    : ratio > 0.95 ? t('ใกล้เคียงค่ากลางประเทศ', 'about the country’s median') : t(`ต่ำกว่าค่ากลางประเทศ ${Math.round((1 - ratio) * 100)}%`, `${Math.round((1 - ratio) * 100)}% below the country’s median`);
 }
 
 /** The finding of a district: its middle against the country's, and the upper group a low middle hides. */
 function districtFinding(p, name, ctx) {
   const lang = ctx.lang, t = pick(lang), price = p.price, scale = ctx.scale, unit = unitOfPrice(ctx.meta, lang);
   if (!price?.n) return `<p class="aha-copy">${p.recordsLoaded ? t('ไม่มีราคาห้องพักอาศัยในพื้นที่นี้ตามตัวกรอง', 'No residential price here under the filters') : t('กำลังโหลดราคาของรายการ', 'Loading the prices of the records')}</p>`;
-  const ratio = price.median / scale.median, times = ratio >= 1.95 ? t(`สูงเป็น ${ratio.toFixed(1)} เท่าของค่ากลางประเทศ`, `${ratio.toFixed(1)} times the country’s median`) : ratio >= 1.05 ? t(`สูงกว่าค่ากลางประเทศ ${Math.round((ratio - 1) * 100)}%`, `${Math.round((ratio - 1) * 100)}% above the country’s median`)
-    : ratio > 0.95 ? t('ใกล้เคียงค่ากลางประเทศ', 'about the country’s median') : t(`ต่ำกว่าค่ากลางประเทศ ${Math.round((1 - ratio) * 100)}%`, `${Math.round((1 - ratio) * 100)}% below the country’s median`);
+  const times = besideCountry(price, scale, lang);
   const own = price.tiers[4], some = price.holding - own;
   const upper = own ? t(`${p.hidden ? 'แต่' : ''}มีคอนโดระดับบนสุดของประเทศ <strong class="data-number">${num(own, lang)}</strong> แห่ง${some ? ` อีก ${placesText(some, lang)}มีบางห้อง` : ''}`, `${p.hidden ? 'yet it holds' : 'It holds'} <strong class="data-number">${num(own, lang)}</strong> ${own === 1 ? 'condominium' : 'condominiums'} of the country’s top tier${some ? ` and ${num(some, lang)} more with some top-tier units` : ''}`)
     : some ? t(`${p.hidden ? 'แต่' : ''}มี <strong class="data-number">${num(some, lang)}</strong> แห่งที่บางห้องถึงระดับบนสุดของประเทศ`, `${p.hidden ? 'yet' : ''} <strong class="data-number">${num(some, lang)}</strong> ${some === 1 ? 'condominium has' : 'condominiums have'} some units in the country’s top tier`) : t('บัญชีไม่มีห้องระดับบนสุดของประเทศที่นี่', 'The list holds no top-tier unit here');
@@ -473,15 +479,16 @@ export function renderDistrict(p, ctx = {}) {
 
 /**
  * The finding of a subdistrict: its middle against the country's and the upper group a low middle hides, as a district's.
- * From fewer than five prices there is no middle: the n is said and the records are read one by one below.
+ * From fewer than five prices the middle still stands with its n (“จาก N แห่ง”), but the line of an upper group and the
+ * tiers wait for five: the records are read one by one below.
  */
 function subFinding(p, ctx, {district = ''} = {}) {
   const lang = ctx.lang, t = pick(lang), price = p.price, word = subdistrictWord(p.province), few = ctx.scale.fewBelow;
   if (p.unknown) return `<p class="aha-copy">${t(`ยังไม่ทราบ: ไม่มีรายการที่ระบุ${word}นี้ แต่ใน${esc(district)}ยังมี ${placesText(p.lost, lang)}ที่ระบุ${word}ไม่ได้`, `Not known: no record is placed here, yet ${num(p.lost, lang)} ${p.lost === 1 ? 'record' : 'records'} of ${esc(district)} ${p.lost === 1 ? 'has' : 'have'} no subdistrict`)}</p>`;
   if (!p.row.records) return `<p class="aha-copy">${t(`บัญชีไม่มีรายการใน${word}นี้ตามตัวกรอง`, 'The list holds no record in this subdistrict under the filters')}</p>`;
   if (!price.n) return `<p class="aha-copy">${t(`มี ${recordsText(p.row.records, lang)} แต่ไม่มีราคาห้องพักอาศัย`, `${recordsText(p.row.records, lang)} here, none with a residential price`)}</p>`;
-  if (p.few) return `<p class="price-line"><strong class="data-number">${num(price.n, lang)}</strong> <span class="price-unit">${t('แห่งที่มีราคา', price.n === 1 ? 'condominium with a price' : 'condominiums with a price')}</span></p>
-    <p class="aha-copy">${t(`น้อยกว่า ${num(few, lang)} แห่ง จึงไม่สรุปเป็นค่ากลาง ให้อ่านราคารายแห่งด้านล่าง`, `Fewer than ${num(few, lang)}: no median is made of them. Read each price below.`)}</p>`;
+  if (p.few) return `<p class="price-line"><strong class="data-number">${baht(price.median, lang)}</strong> <span class="price-unit">${esc(unitOfPrice(ctx.meta, lang))}</span> <span class="hint">${t('ค่ากลาง', 'median')} ${esc(fromText(price.n, lang))}</span></p>
+    <p class="aha-copy"><span>${besideCountry(price, ctx.scale, lang)}</span> · <span>${t(`น้อยกว่า ${num(few, lang)} แห่ง จึงไม่จัดอันดับและไม่แจกแจงระดับราคา ให้อ่านราคารายแห่งด้านล่าง`, `fewer than ${num(few, lang)} condominiums: no rank and no breakdown by price tier; read each price below`)}</span></p>`;
   return districtFinding({price, hidden: p.hidden, recordsLoaded: true}, '', ctx);
 }
 
@@ -496,9 +503,9 @@ function subRecordsSection(p, ctx, {district = ''} = {}) {
 }
 
 /**
- * A subdistrict (แขวง/ตำบล): the same reading as its district, one level down — the middle, the five tiers, the upper
- * group a low middle hides, every value with its n. `p`: js/sublevel.js#buildSubProfile; ctx.districtArea: its district
- * in the outlines (for the boundary words).
+ * A subdistrict (แขวง/ตำบล): the same reading as its district, one level down — the middle with its n, whatever the n;
+ * from five prices the five tiers and the upper group a low middle hides; below five its records one by one instead.
+ * `p`: js/sublevel.js#buildSubProfile; ctx.districtArea: its district in the outlines (for the boundary words).
  */
 export function renderSubdistrict(p, ctx = {}) {
   if (!p) return '';

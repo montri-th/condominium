@@ -4,11 +4,11 @@
 
 ## Automated
 
-- `npm test`: 282 tests, 282 pass, 0 fail (run 2026-12-25 on this tree, after the last change; `tests/shell.test.js` is the family's file of shell 0.8.0 build 2).
+- `npm test`: 284 tests, 284 pass, 0 fail (run 2026-12-25 on this tree, after the last change; `tests/shell.test.js` is the family's file of shell 0.8.0 build 2).
 - `check-new-demo.mjs` of the demo hub, in the copy whose starter names citymeter-shell 0.8.0 (with CityMETER · Bank 0.3.0 as the family for comparison): **all 11 checks pass** — files, shell (27 files of citymeter-shell 0.8.0), discovery, languages, versions (0.2.0 three times, one cache tag), identity, trend, trend-files, hygiene, campus, budget (170 files on the portal of a budget of 250).
 - The shell, byte for byte: every one of the 23 files of `js/shell/` (22 modules and the manifest), `subareas.css` and `tests/shell.test.js` has the SHA-256 of the shell's own folder of build 2 (manifest `babbbedb…4389584`, `subareas.js` `353eb7dd…7c4dfb0`, `venue-campus.js` `c94cf765…875af1`).
 - LDS parity (`scripts/check-lds-parity.mjs` against the approved LDS 0.9.7 base file, SHA-256 `d3085cbc…5432d96`, and the Location Intelligence Profile, SHA-256 `5d485604…c9efc3b`): 139 values equal, 0 different. The `price` scale is among them, sample by sample.
-- Where the records stand (`js/sublevel.js` over the shell's `assignSubareas`, run for the 51 provinces against Administrative Area's outline files of its branch `subdistricts-20261225`, commit `e8f72c4`): 8,559 records in a district; 8,060 in a subdistrict, every one by the register's code, each of the 532 codes present in the outlines and inside the record's district; 499 in no subdistrict (286 area conflict, 213 not in the area listings), all of them waiting records. The 179 districts with records hold 1,699 subdistricts in the outlines: 532 with records, 531 with a price — 273 with a median, 258 with fewer than five prices — 1 with a record and no residential price, 456 not known, 711 without a record; 25 subdistricts have a median that hides an upper group.
+- Where the records stand (`js/sublevel.js` over the shell's `assignSubareas`, run for the 51 provinces against Administrative Area's outline files of its branch `subdistricts-20261225`, commit `e8f72c4`): 8,559 records in a district; 8,060 in a subdistrict, every one by the register's code, each of the 532 codes present in the outlines and inside the record's district; 499 in no subdistrict (286 area conflict, 213 not in the area listings), all of them waiting records. The 179 districts with records hold 1,699 subdistricts in the outlines: 532 with records; 531 with a price, every one coloured by its median on the national scale — 273 with a solid outline (five prices or more) and 258 with a dashed one (fewer than five) — 1 with a record and no residential price, 456 not known, 711 without a record; 25 subdistricts have a median that hides an upper group.
 - Data rebuild (`scripts/build-data.py … --check`): the builder was run again into a scratch folder from the same inputs; the 70 files of `data/` (six files and the 64 floor files) came out byte for byte the same as those of this tree. The data files and the builder have not changed since that proof (no difference in `data/` or `scripts/` against that commit).
 - Floor names (`python3 -I scripts/floor_labels.py`): 44 worked cases, none wrong.
 - The browser's section model against the builder (`tests/section.test.js`): for every one of the 8,559 records, the floors with a residential price and the top floor computed from `data/floors/` equal the record's row in `data/records.json`.
@@ -35,15 +35,16 @@ Twenty views, each with no console error, no failed request for a file of its ow
 | 185 ราชดำริ: the section, the floors on the 3D building, a floor read in both | Thai 1440 × 900 light and dark · English 393 × 740 · the whole panel |
 | A record with two buildings drawn by floor; a record with three buildings in the colour of its median | Thai 1440 × 900 light |
 
-Sixteen more views for the subdistrict level and the whole shell (2026-12-25, the tree of build 2), under the same checks:
+Eighteen more views for the subdistrict level and the whole shell (2026-12-25, the tree of build 2; the views a figure from few prices shows in were rendered again after that rule was made the same at all three levels), under the same checks:
 
 | View | Size and theme |
 |---|---|
 | Bangkok: districts by price, drawn by the shared module from Administrative Area's outlines | Thai 1440 × 900 light and dark |
 | Watthana opened to its three subdistricts (`at=BKK/D/1039`) | Thai 1440 × 900 light and dark · English 393 × 740 |
 | Khlong Tan Nuea subdistrict (`at=BKK/S/103902`): the median, the five tiers, the place among its peers, every value with its n | Thai 1440 × 900 light and dark · English 393 × 1180 |
-| Pathum Wan subdistrict (`at=BKK/S/100703`): two prices, no median, each record with its own price | Thai 1440 × 900 light and dark |
-| Chatuchak opened to its five subdistricts, one of them with a median that hides an upper group; Pathum Wan district with two subdistricts below five prices | Thai 1440 × 900 light |
+| Pathum Wan subdistrict (`at=BKK/S/100703`), two prices: the median with “จาก 2 แห่ง”, then each record with its own price; no tiers, no rank | Thai 1440 × 900 light and dark · English 393 × 1180 |
+| Chatuchak opened to its five subdistricts, one of them with a median that hides an upper group | Thai 1440 × 900 light |
+| Pathum Wan district opened to its four subdistricts, two of them below five prices: coloured by their median under a dashed outline, “จาก N แห่ง” on their chips | Thai 1440 × 900 light · English 393 × 740 |
 | 185 ราชดำริ: the section and the floors on the 3D building | Thai 1440 × 900 light and dark |
 | The registrations block with the three real files: the country and Bangkok | Thai 1440 × 1500 light and dark |
 
@@ -54,6 +55,7 @@ Walked in the browser as well, without a picture kept: a chip, a row of the dist
 - Every view ends with the sentence of what the figures mean for a decision, under the chip “อนุมาน / Inference”, and then the one provenance line.
 - 185 ราชดำริ again after the floors of another round were added to the section: floors 35 and 34 read “ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง”, grey like the two top slabs of the building on the map.
 - The pictures were looked at one by one. Three things were corrected after looking at the first twenty: the counter of condominiums on screen left out the open record whose building is drawn; a Thai name on a map tag of an English page carried no language mark; the comparison chart gave a rank to provinces with fewer than five prices. Five after looking at the views of the subdistrict level: the camera called for context buildings over the filled subdistricts (they now wait until the base map draws its own buildings, from zoom 13); a narrow subdistrict lost its chip to its neighbours' (a subdistrict's chip has more places to stand); a chip near the right edge of a phone was squeezed and cut its name (a chip keeps the width of its own words); the line of records without a subdistrict wrapped under its icon; an address of a district the page does not know opened the country instead of its province.
+- After the rule for a figure from few prices was made the same at all three levels, the views it shows in were rendered and looked at again. Two things were corrected: a line of the page's code had been lost in that change and stopped the page (the tests do not run the page's own script; the render showed it); the dashed outline of a subdistrict was covered by the frame of the open district (the cues now stand over the frame). One thing is left as it is: on the 393 px map of Pathum Wan district in English the chip of the subdistrict with two prices finds no room between its neighbours' chips — its colour and its dashed outline show, and a press opens it.
 
 ## Not covered by this local render
 

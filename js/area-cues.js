@@ -5,7 +5,7 @@
  * outlines and holds no geometry of its own:
  *
  *   zero     a count of 0 that was measured (LDS EVID-05 measured zero): the zero outline over the lowest fill
- *   few      a figure from fewer than five condominiums: a dashed outline (“จาก N แห่ง”; at the subdistrict level no median at all)
+ *   few      a figure from fewer than five condominiums: a dashed outline over its colour (“จาก N แห่ง”, no rank), at every level
  *   hidden   a median below the country's that hides units of the country's top tier: the focus stroke
  *
  * The lines live on the shell's outline source, found through the shell's own layer (`SUBAREA_LAYERS.outline`), and go
@@ -21,8 +21,11 @@ function cssVar(name, fallback) {
   return value || fallback;
 }
 
-/** `beforeId`: the cues go under it (the shell's selection outline, so the selected area keeps the last word). */
-export function installAreaCues(map, {beforeId = SUBAREA_LAYERS.frame, maxZoom = SUBAREA_FILL_MAX_ZOOM} = {}) {
+/**
+ * `beforeId`: the cues go under it — by default the shell's hover line, so they stand over the frame of the open district
+ * (a dashed outline reads all the way round its subdistrict) and under the hover and the selection, which keep the last word.
+ */
+export function installAreaCues(map, {beforeId = SUBAREA_LAYERS.hover, maxZoom = SUBAREA_FILL_MAX_ZOOM} = {}) {
   const source = map.getLayer(SUBAREA_LAYERS.outline)?.source;
   if (!source) return null;
   const on = key => ['case', ['boolean', ['feature-state', key], false], 1, 0], before = map.getLayer(beforeId) ? beforeId : undefined;
@@ -52,9 +55,9 @@ export function installAreaCues(map, {beforeId = SUBAREA_LAYERS.frame, maxZoom =
  * ground bare where `fill` says no. Pure: `stateOf(code)` is the EVID-05 state of the measure in use (js/measure.js,
  * js/sublevel.js) and `fillOf(code)` its colour.
  *
- *   measured · measured_zero   the measure's colour (the zero outline is this module's cue)
+ *   measured · measured_zero   the measure's colour, also from fewer than five condominiums (the dashed and the zero outline are this module's cues)
  *   no_data · unknown          the hatch of “not known”: records without a price, or no record placed while some are unplaced
- *   no_record · few            bare ground: no record in the list here, or a price too thin for a median (the dashed cue)
+ *   no_record                  bare ground: no record in the list here
  */
 export function shellReading({stateOf, fillOf, filled = true} = {}) {
   const painted = code => ['measured', 'measured_zero'].includes(stateOf(code)), hatched = code => ['no_data', 'unknown'].includes(stateOf(code));
