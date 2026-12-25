@@ -59,6 +59,8 @@ Walked in the browser as well, without a picture kept: a chip, a row of the dist
 - The pictures were looked at one by one. Three things were corrected after looking at the first twenty: the counter of condominiums on screen left out the open record whose building is drawn; a Thai name on a map tag of an English page carried no language mark; the comparison chart gave a rank to provinces with fewer than five prices. Five after looking at the views of the subdistrict level: the camera called for context buildings over the filled subdistricts (they now wait until the base map draws its own buildings, from zoom 13); a narrow subdistrict lost its chip to its neighbours' (a subdistrict's chip has more places to stand); a chip near the right edge of a phone was squeezed and cut its name (a chip keeps the width of its own words); the line of records without a subdistrict wrapped under its icon; an address of a district the page does not know opened the country instead of its province.
 - After the rule for a figure from few prices was made the same at all three levels, the views it shows in were rendered and looked at again. Two things were corrected: a line of the page's code had been lost in that change and stopped the page (the tests do not run the page's own script; the render showed it); the dashed outline of a subdistrict was covered by the frame of the open district (the cues now stand over the frame). One thing is left as it is: on the 393 px map of Pathum Wan district in English the chip of the subdistrict with two prices finds no room between its neighbours' chips — its colour and its dashed outline show, and a press opens it.
 
+After the names of the national extract and the drawing order (2026-12-25, 14:10): เดอะ ไพรเวซี่ จตุจักร and ไนท์บริดจ์ สเปซ พระราม 9 on the building of their name, 185 ราชดำริ with its lower floors visible through the building in front of it. No console error, no failed request.
+
 ## Not covered by this local render
 
 - **The real base map**: OpenStreetMap footprints, heights and labels through OpenFreeMap. The links were made on the real tiles (the building study), but the page drawing those buildings by floor has not been seen. It needs a check in a browser that reaches the tile host: a record tied by name, one tied by size, one with several buildings, one whose map height is the default.
@@ -75,7 +77,7 @@ Not recorded here yet: the byte check against the live page (`scripts/verify-liv
 ## Not checked
 
 - Whether a record's building exists, is complete or is still registered (no field visit).
-- Each link of a record to a building: the rule was measured on 371 records whose building is known by name (91.6% right at probability 0.5 or more); no link was checked on site.
+- Each link of a record to a building: a link by size was checked against 80 records whose building carries exactly their name in the national OpenStreetMap extract: 67 on the same building, 84% (95% range 74 to 90%); no link was checked on site.
 - The number of units of a record beyond the rule of the join (exact name and district).
 - The position of any reference point: every ring is shown as “position not verified”.
 - Whether a record's subdistrict is right beyond the register's own code: the page checks the code against the record's district and the outlines, nothing more. For 187 of the 8,060 placed records the appraisal list itself names another district; they stand where the code puts them and the record's panel shows both statements.

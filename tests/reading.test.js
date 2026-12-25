@@ -105,9 +105,9 @@ test('round a building: the condominiums within 1 km of where the page draws it,
   assert.equal(drawnAt(records.records.find(r => !r.at)), null);
   assert.ok(Math.abs(metresBetween([100.5, 13.7], [100.5, 13.709]) - 995) < 2);
   const a = aroundRecord(check, records.records, data.scale);
-  assert.deepEqual([a.radiusM, a.list.length, a.price.n, a.price.median, a.top], [1000, 28, 28, 117450, 22]);
+  assert.deepEqual([a.radiusM, a.list.length, a.price.n, a.price.median, a.top], [1000, 27, 27, 120000, 22]);
   assert.ok(a.list.every((x, i) => x.metres <= 1000 && x.record !== check && (!i || a.list[i - 1].metres <= x.metres)), 'nearest first, itself left out');
-  assert.deepEqual([a.nearestTop.record.tier, Math.round(a.nearestTop.metres)], [4, 88]);
+  assert.deepEqual([a.nearestTop.record.tier, Math.round(a.nearestTop.metres)], [4, 40]);
   assert.equal(aroundRecord(records.records.find(r => !r.at), records.records, data.scale), null, 'no point: nothing is said about its surroundings');
 });
 
@@ -132,7 +132,7 @@ test('a building: one sentence by its figures — one real record of every rule'
   // Every record of the list gets exactly one rule.
   const count = new Map();
   for (const r of records.records) { const rule = recordDecision({record: r, around: aroundRecord(r, records.records, scale), scale}).rule; count.set(rule, (count.get(rule) || 0) + 1); }
-  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2441, level: 5076, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
+  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2440, level: 5077, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
 });
 
 test('the country: where a premium business looks first and what a screen by averages would pass over', () => {

@@ -359,8 +359,8 @@ test('floor files agree with the record: the lowest and the highest residential 
 test('buildings: a link is published by the same name or from probability 0.5; one that several records match is nobody’s own', () => {
   const {raw, records} = load();
   const c = raw.meta.counts.links;
-  assert.deepEqual([c.own, c.shared, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [3003, 2441, 6, 1756, 568, 785]);
-  assert.deepEqual([c.byName, c.bySize, c.severalBuildings], [366, 5078, 677]);
+  assert.deepEqual([c.own, c.shared, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [3045, 2416, 8, 1738, 567, 785]);
+  assert.deepEqual([c.byName, c.bySize, c.severalBuildings], [465, 4996, 674]);
   assert.equal(c.own + c.shared + c.named_as_another_record + c.below_threshold + c.no_building_near + c.no_point, N, 'every record has one link status');
   const owners = new Map();
   let own = 0, shared = 0;
@@ -372,7 +372,7 @@ test('buildings: a link is published by the same name or from probability 0.5; o
     if (r.link.own) { own++; assert.deepEqual(ownBuildings(r), r.link.points); for (const p of r.link.points) { const k = p.join(); assert.ok(!owners.has(k), `${r.id}: the building at ${k} is another record's own`); owners.set(k, r.id); } }
     else { shared++; assert.ok(r.link.shared >= 2, r.id); assert.equal(ownBuildings(r), null, 'a shared building is not the record’s own'); }
   }
-  assert.deepEqual([own, shared], [3003, 2441]);
+  assert.deepEqual([own, shared], [3045, 2416]);
   const check = records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e');
   assert.deepEqual([check.link.how, check.link.own, check.link.points.length, check.topFloor, check.units, check.tier], ['size', true, 1, 33, 266, 4]);
   // The study's map names stay out of the public files: a link holds numbers only, the words of meta.building name no building.

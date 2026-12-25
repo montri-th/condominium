@@ -57,7 +57,7 @@ import {buildOverview, buildDistrictProfile, buildRecordProfile, buildSearch} fr
 import {renderOverview, renderDistrict, renderSubdistrict, renderRecord, renderFilterChips, statusLabels, statusChip, provinceName, bothNumbers} from './panel.js';
 import {esc, num, pct, pick, yearText, keep, recordsText, placesText, fromText, districtText, districtWord, subdistrictWord} from './words.js';
 import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE} from './shell/map-style.js';
-import {installMassing, FOCUS_MIN_ZOOM, CITY_MIN_ZOOM} from './massing.js';
+import {installMassing, FOCUS_MIN_ZOOM, CITY_MIN_ZOOM, CITY_LAYER} from './massing.js';
 import {squareAround, cameraSquare, SITE_CONTEXT_MIN_M} from './regions.js';
 import {presetFor, applyPreset, fitPitched, fitBuilding, framePoint, projectPoint, twoPointBearing, screenBounds, BUILDING_MAX_ZOOM} from './shell/camera.js';
 import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
@@ -1444,13 +1444,15 @@ function installSpatialLayers() {
     budget: state.budget.level === 'full' ? null : state.budget,
     onResult: result => { $('map-status').dataset.massing = `${result.features || 0}`; },
   });
-  // The buildings of the condominiums, then the floors of the open one over them; the marks above every building.
+  // The buildings of the condominiums, then the floors of the open one over them; the marks above every building. Both stand
+  // BEFORE the grey context in the drawing order: a see-through building writes its depth, so whatever is drawn after it and
+  // stands behind it is lost. Drawn first, the open building shows through every building that stands in front of it.
   try {
-    state.places = installPlaceBuildings(map, {fetchJSON, beforeId: MASSING_BEFORE, locateSites: false, reachM: 0,
+    state.places = installPlaceBuildings(map, {fetchJSON, beforeId: CITY_LAYER, locateSites: false, reachM: 0,
       colors: () => ({fill: cssVar('--data-no-data', '#D5DAD6'), near: cssVar('--map-selected-stroke', '#176B82')}), onChange: onPlaces, onError: e => console.warn('Building', e)});
     // Every building here comes from the data's own list, so the shell's sign for “listed” on the ground would tell nothing apart.
     if (map.getLayer(PLACE_GROUND_LAYER)) map.setLayoutProperty(PLACE_GROUND_LAYER, 'visibility', 'none');
-    state.floorStack = installFloorStack(map, {beforeId: MASSING_BEFORE});
+    state.floorStack = installFloorStack(map, {beforeId: CITY_LAYER});
   } catch (e) { state.places = null; state.floorStack = null; console.warn('Buildings unavailable', e); }
   try { state.recordLayer = installRecordPoints(map); }
   catch (e) { state.recordLayer = null; console.warn('Record marks unavailable', e); }

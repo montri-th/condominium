@@ -7,6 +7,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {load, readJSON} from './helpers.js';
 import {sectionsOf, shardOf, readClass, buildSection, otherRounds} from '../js/section.js';
 import {FLOOR_M, FLOOR_RANGE, APART, FLOOR_LAYER, slabPrice, stackPlan, stackFeatures, stackPoints, installFloorStack} from '../js/floor-stack.js';
@@ -164,4 +165,14 @@ test('the layer: solid extrusions from the features’ own base, top and colour;
   assert.equal(stack.drawn(), false);
   stack.dispose();
   assert.equal(layers.length, 0);
+});
+
+test('drawing order: the page puts the linked buildings and the floors before every see-through context building, so nothing in front hides the open one', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), massing = readFileSync(new URL('../js/massing.js', import.meta.url), 'utf8');
+  assert.match(app, /installPlaceBuildings\(map, \{fetchJSON, beforeId: CITY_LAYER,/);
+  assert.match(app, /installFloorStack\(map, \{beforeId: CITY_LAYER\}\)/);
+  assert.ok(app.indexOf('installMassing(map') < app.indexOf('installPlaceBuildings(map'), 'the slot exists when the buildings ask for it');
+  const order = [...massing.slice(massing.indexOf('export function installMassing')).matchAll(/map\.addLayer\(\{\s*id: ([A-Z_]+)/g)].map(m => m[1]).filter(id => id !== 'CM_CREDIT_LAYER');
+  assert.equal(order[0], 'CITY_LAYER', 'the first building layer of the context');
+  assert.ok(order.includes('OCCLUDER_LAYER'));
 });

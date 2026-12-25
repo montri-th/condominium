@@ -4,7 +4,7 @@
  *
  * Where a mark stands, told by its shape and in words (legend, the mark's label, the record's panel), never by colour alone:
  *   disc   on its own building: the study in the data tied the record to a building no other record matches (the same name
- *          in OpenStreetMap, or position, size and floors — right in about 9 of 10; DATA_METHOD.md §4)
+ *          in OpenStreetMap, or position, size and floors — right in about 8 of 10; DATA_METHOD.md §4)
  *   ring   at the reference point the appraisal list holds for the record id: a position nobody has verified, no building
  *          matched well enough, or one that several records match
  * The builder leaves out a point the research register holds or finds in conflict and a point outside the record's province

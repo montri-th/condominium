@@ -177,7 +177,7 @@ test('a record: its price and tier, its place in the country, every floor with i
   const r = load().records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e'), html = recordView(r, 'th'), t = textOf(html);
   assert.match(t, /185 ราชดำริ 297,800 บาท\/ตร\.ม\. ค่ากลางห้องพักอาศัย ต่ำสุด 257,900 – สูงสุด 319,100 · บัญชีที่มีผลปี 2563 · ไม่ใช่ราคาตลาด กลุ่มบนสุด 10% ของประเทศ · อันดับ 6 จาก 8,423 แห่ง · 2\.8 เท่าของค่ากลางเขต/);
   assert.match(t, /33 ชั้นบนสุด .*266 ห้องชุด/);
-  assert.match(t, /อาคารบนแผนที่: จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 9 ใน 10 แห่ง\)/);
+  assert.match(t, /อาคารบนแผนที่: จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 8 ใน 10 แห่ง\)/);
   assert.match(t, /ราคาทีละชั้น .*สูงสุด 319,100 ชั้น 33 ต่ำสุด 257,900 ชั้น 7 ชั้นสูงขึ้น 1 ชั้น แพงขึ้นราว 2,300 บาท\/ตร\.ม\. คำนวณจากบัญชี 27 ชั้น/);
   assert.equal((html.match(/class="slab is-priced/g) || []).length, 38, '27 residential floors, 9 units of two floors, an office, a parking floor');
   assert.match(t, /35 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 34 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 33 /, 'the floors the 2019 round names above the top floor of this one');

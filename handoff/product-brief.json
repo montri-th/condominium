@@ -415,16 +415,16 @@
         }
       },
       "links": {
-        "own": 3003,
-        "shared": 2441,
-        "named_as_another_record": 6,
-        "below_threshold": 1756,
-        "no_building_near": 568,
+        "own": 3045,
+        "shared": 2416,
+        "named_as_another_record": 8,
+        "below_threshold": 1738,
+        "no_building_near": 567,
         "no_point": 785,
-        "byName": 366,
-        "bySize": 5078,
-        "buildings": 4728,
-        "severalBuildings": 677
+        "byName": 465,
+        "bySize": 4996,
+        "buildings": 4755,
+        "severalBuildings": 674
       },
       "units": {
         "registrations": 7181,
@@ -560,28 +560,32 @@
     },
     "building": {
       "readOn": "2026-12-25",
-      "studySha256": "dea1f268f34e955a329398ff8d18f9b4409b588a80d0416ea21b54d6d3d50e61",
+      "studySha256": "f06ad347cbfc537da31df4fe6ed2f9536e55812dd02cb5649e25ff632a6aeeba",
       "minProbability": 0.5,
       "checked": {
-        "records": 371,
-        "right": 0.916,
-        "how": "cross-validated on the records whose building is known by name"
+        "records": 80,
+        "right": 0.84,
+        "range95": [
+          0.74,
+          0.9
+        ],
+        "how": "links by position, size and floors at a probability of 0.5 or more against the building that carries exactly the record's name in the national OpenStreetMap extract, read after the links were made; the fit itself gave 0.916 on the 371 records of its own sample"
       },
       "sources": {
         "th": "OpenStreetMap ผ่าน OpenFreeMap และ CityMETER Building V4",
         "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"
       },
       "counts": {
-        "own": 3003,
-        "shared": 2441,
-        "named_as_another_record": 6,
-        "below_threshold": 1756,
-        "no_building_near": 568,
+        "own": 3045,
+        "shared": 2416,
+        "named_as_another_record": 8,
+        "below_threshold": 1738,
+        "no_building_near": 567,
         "no_point": 785,
-        "byName": 366,
-        "bySize": 5078,
-        "buildings": 4728,
-        "severalBuildings": 677
+        "byName": 465,
+        "bySize": 4996,
+        "buildings": 4755,
+        "severalBuildings": 674
       },
       "rule": "a record is drawn on a building only when the link is by the same name or its probability is at least the threshold AND no other record matches the same building; otherwise the ring stays at the reference point"
     },
@@ -611,12 +615,12 @@
       }
     },
     "files": {
-      "data/condos.json": "a22f8c90695424816ccd107e74d5e7973b163c16cff2056f3ce81e8a95bf3bc8",
-      "data/records.json": "d99904c19beb3749390b317444c97aa8df4130af05297df7e7f8e6aabfd91f74",
+      "data/condos.json": "fc4b06854d0243811bde83efde2613c84c35657789720b6d48bd9753bf4cd661",
+      "data/records.json": "504d999dfe73cd825b29da0b25deb958e279d224ddffb926e438eec1cdf7741b",
       "data/record-points.json": "444ea6462a46d26b54582d57703326f7b5746a22997d12cb1ab1c29b3d954932",
       "data/area-index.json": "65fddc78616243d9cde4dd3f2f5c4d7d33499c0a61533cdfdda827dc84080f63",
       "data/provinces.geojson": "137ef0e4ee0a3cb2efe51084a7f9b152ff41472bc052eb6956d75b22c147cedf",
-      "data/build-report.json": "f44956e7cba54863830e6126d16e7ab8ed0b4aad9dd0176e43699a167d2e5365",
+      "data/build-report.json": "7b03a26d71c26a9bfb9f5e4adf8bdd378c4d859b8dbc36e171525d51d92a02cb",
       "data/floors/00.json": "5a1ac648ce230dee28aab10b08a28231077ae2188dbb2b6da498db080d7759d5",
       "data/floors/01.json": "dea742e8cdd5c15d663c2ec56402f168d3871c3704535c785f9f89e86a3514b9",
       "data/floors/02.json": "e9364062cc50cc22103c2befb492ece72d4ff1dc0f8fb44f04892d0291fbd1fd",
@@ -751,7 +755,7 @@
     "A record is an entry of an appraisal price list, not a field-verified building: it does not establish that a building is complete, occupied, on sale or still registered.",
     "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the rounds differ by record (the latest effective year runs from 2001 to 2024) and the sets of earlier effective dates are not a price trend.",
     "Reading purchasing power from the price of the units is an inference from a proxy: the price level of the homes, not the income of the people who live in them, and not their spending.",
-    "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 9 of 10 on the 371 records whose building is known). 2,441 records match a building another record matches too and keep the ring.",
+    "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 8 of 10: 67 of 80 records whose building carries exactly their name). 2,416 records match a building another record matches too and keep the ring.",
     "The height of a 3D building is the base map's; where the map has none, the floors are drawn at 3.2 m each and the page says the height is estimated from the number of floors.",
     "A count of units comes from the Department of Lands' register by exact name and district; it is stated only where the join is sure and reads “at least” where it is partial.",
     "499 records wait for a check by the research register; they are shown with their status at the owner's request. None of them has a subdistrict: each is counted in its district and in no subdistrict. The same holds for the 187 counted records whose list names another district.",

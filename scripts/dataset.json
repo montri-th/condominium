@@ -218,10 +218,10 @@
   "building": {
     "about": "The building of a record: a declared exception to the rule “join by id only” (DATA_METHOD.md §4). The study compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and CityMETER Building V4: the same name in OpenStreetMap, or a score of distance, footprint against units, floors and neighbours. A link is published when the name is the same or the probability is `minProbability` or more. A building OpenStreetMap names as one record's is taken from every other record; a building several records match stays with all of them and says so.",
     "minProbability": 0.5,
-    "checked": {"records": 371, "right": 0.916, "how": "cross-validated on the records whose building is known by name"},
+    "checked": {"records": 80, "right": 0.84, "range95": [0.74, 0.90], "how": "links by position, size and floors at a probability of 0.5 or more against the building that carries exactly the record's name in the national OpenStreetMap extract, read after the links were made; the fit itself gave 0.916 on the 371 records of its own sample"},
     "methods": {
       "name": {"th": "อาคารชื่อเดียวกันใน OpenStreetMap", "en": "The building of the same name in OpenStreetMap"},
-      "size": {"th": "จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 9 ใน 10 แห่ง)", "en": "Matched by position, size and number of floors (right in about 9 of 10)"},
+      "size": {"th": "จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)", "en": "Matched by position, size and number of floors (right in about 8 of 10)"},
       "none": {"th": "ยังไม่พบอาคารที่ตรงพอ", "en": "No building matches well enough yet"}
     },
     "sources": {"th": "OpenStreetMap ผ่าน OpenFreeMap และ CityMETER Building V4", "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"}

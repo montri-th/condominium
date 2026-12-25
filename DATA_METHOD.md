@@ -13,7 +13,7 @@ Release 0.2.0 · 2026-12-25 · data read 2026-12-24 (buildings on the base map r
 | Research master “CityMETER Condominium Thailand — Research Master” (dataset registry `research.TH.condominium`, group Land) | Three tabs: `07_PRODUCTION` (8,346 rows: one per appraisal record id the register read from CityMETER's area listings, with its area, its area status, its point status and its second point check), `19_POINT_QUEUE` (273 rows: the ids whose point is under review), `MCP_SPATIAL_POLICY` (the count rule). No tab of internal analysis is read. | 2026-12-24 | one export, SHA-256 `849d32bde89ae6ea954c0ed987c204ae1352273f23cf27b9f702303e6635aedb` |
 | The appraisal export: the Treasury Department's official appraisal prices of condominium units, as CityMETER's condominium dataset holds them | 246,397 rows (one per record × building × floor × effective date) of 8,559 record ids: name, the list's own district and province, use, building and floor counts, announcement and effective dates, prices, and the point the list holds for the record id | 2026-12-24 | SHA-256 `4cb9a6a84010e46bf6caef12b7be5cf83a4798c0ed2bf313495ee7f9526add6a` |
 | The same master, tab `16_PLACE_HISTORY_DOL_CONDO` | 21,536 rows of the Department of Lands' pages of registered condominiums: name, district, province, units. Used for the number of units of a record only (§8) | 2026-12-17 (the tab's own read date) | the same export |
-| The building study | one row per record it matched to a building of the base map (7,366 rows): the method, the probability, one interior point per building, the distance from the list's point. Base map: OpenStreetMap through OpenFreeMap, and CityMETER Building V4 (§4) | 2026-12-25 | SHA-256 `dea1f268f34e955a329398ff8d18f9b4409b588a80d0416ea21b54d6d3d50e61` |
+| The building study | one row per record it matched to a building of the base map (7,367 rows): the method, the probability, one interior point per building, the distance from the list's point. Base map: OpenStreetMap through OpenFreeMap and the national extract of 24 December 2026 (names), and CityMETER Building V4 (§4) | 2026-12-25 | SHA-256 `f06ad347cbfc537da31df4fe6ed2f9536e55812dd02cb5649e25ff632a6aeeba` |
 | The family's frames (`data/area-index.json`, `data/provinces.geojson`) | province and district codes, Thai and English names, province outlines for the country view | as the family carries them | taken from `montri-th/housingestate` at commit `f7e08ebf56b3a3b0732e091d70c994db0bc537c0` (`meta.frames`) |
 | CityMETER · Administrative Area (read by the page at run time, by relative URL) | condominiums registered by year and by report month (Department of Lands) and people in the civil register by month | the dates each file states | §13 |
 | CityMETER · Administrative Area, outlines (read by the page at run time, by relative URL) | the outlines of a province's districts and subdistricts (`../administrativearea/data/subdistricts/<CODE>.json`, format `citymeter-subdistricts/1`), through the family's shared module `js/shell/subareas.js` | as that demo carries them (its files name their own source and date) | §3 Subdistricts, §11 |
@@ -83,23 +83,25 @@ A record without a drawn point stays in its area totals and lists.
 
 ### The building of a record (since 0.2.0)
 
-A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,206 of the 7,774 drawn records):
+A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,207 of the 7,774 drawn records):
 
-- **by name** — the building in OpenStreetMap carries the record's name (368 rows);
-- **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,998 rows).
+- **by name** — the building in OpenStreetMap carries the record's name (467 rows: 368 from the map tiles, and 99 from the national extract of 24 December 2026, where one building within 450 m of the list's point carries exactly the same name with the same numbers in it, in the record's own district);
+- **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,900 rows).
 
-Measured on the 371 records whose building is known by name, a link at probability 0.5 or more is right in 91.6% of cases (cross-validated). **Published:** a link by name, or at probability ≥ 0.5 — 5,450 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (6 records lose their link this way), and a building that several records match stays with all of them and says so.
+**How often a link by size is right.** The names of the national extract were read after the size links were made, so they check them from outside: of 80 records with a size link at probability 0.5 or more and a building of exactly their name, the link stood on that building (within 40 m of it) in 67 cases, 84% (95% range 74 to 90%); 76 (95%) stood within 120 m, mostly on another building of the same project. The fit's own figure on its sample of 371 records was 91.6%; it is too high, because that sample holds no record whose point lies far from its building. The page therefore says “about 8 of 10”. The 99 records are now linked by the name: 67 links confirmed, 13 moved to the named building, 19 new.
+
+**Published:** a link by name, or at probability ≥ 0.5 — 5,469 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (8 records lose their link this way), and a building that several records match stays with all of them and says so.
 
 | Link status | Records | On the page |
 |---|---|---|
-| own — a building no other record matches | 3,003 | a solid disc on the building; the 3D building is drawn (§12) |
-| shared — a building other records match too | 2,441 | the ring stays at the list's point; the panel says how many records match the building |
-| named as another record's in OpenStreetMap | 6 | ring |
-| below the threshold | 1,756 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
-| no building near the point | 568 | ring |
+| own — a building no other record matches | 3,045 | a solid disc on the building; the 3D building is drawn (§12) |
+| shared — a building other records match too | 2,416 | the ring stays at the list's point; the panel says how many records match the building |
+| named as another record's in OpenStreetMap | 8 | ring |
+| below the threshold | 1,738 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
+| no building near the point | 567 | ring |
 | no drawn point | 785 | no mark |
 
-The 5,444 published links (366 by name, 5,078 by size) name 4,728 buildings; 677 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 9 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
+The 5,461 published links (465 by name, 4,996 by size) name 4,755 buildings; 674 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -159,7 +161,7 @@ LDS 0.9.7. **Price**: the `price` scale, all 41 samples, the same HEX in the lig
 
 ## 12. The 3D building by floor
 
-For a record tied to a building of its own, the shared module `installPlaceBuildings` (citymeter-shell 0.8.0, `js/shell/venue-campus.js`) finds the footprint and the height from the interior points in `records.json` `lk`. The page then draws one slab per floor of the section in the colour of its price, grey where the list prices nothing (`js/floor-stack.js`). The height is the base map's, divided evenly by the floors the section lists — those of the open round and those another round names (grey, like every floor without a price) — so a slab is a floor of the list, not a surveyed floor. Where the map has only a default height, or one that would give less than 2.2 m or more than 6.5 m a floor, the floors are drawn at 3.2 m each and the page says “ความสูงโดยประมาณจากจำนวนชั้น”. Several buildings: each takes its own floors only when their floor counts differ by 15% or more and agree with the heights on the map, or when every list is the same; otherwise the buildings stay in the colour of the record's median and the page says so. A building that several records match is never drawn by floor. Pressing a slab on the building reads the same floor in the section, and the other way round.
+For a record tied to a building of its own, the shared module `installPlaceBuildings` (citymeter-shell 0.8.0, `js/shell/venue-campus.js`) finds the footprint and the height from the interior points in `records.json` `lk`. The page then draws one slab per floor of the section in the colour of its price, grey where the list prices nothing (`js/floor-stack.js`). The height is the base map's, divided evenly by the floors the section lists — those of the open round and those another round names (grey, like every floor without a price) — so a slab is a floor of the list, not a surveyed floor. Where the map has only a default height, or one that would give less than 2.2 m or more than 6.5 m a floor, the floors are drawn at 3.2 m each and the page says “ความสูงโดยประมาณจากจำนวนชั้น”. Several buildings: each takes its own floors only when their floor counts differ by 15% or more and agree with the heights on the map, or when every list is the same; otherwise the buildings stay in the colour of the record's median and the page says so. A building that several records match is never drawn by floor. Pressing a slab on the building reads the same floor in the section, and the other way round. The linked buildings and the floors are drawn before the grey context, so a building standing in front of the open one lies over it as a thin veil and never hides it.
 
 ## 13. The area's context over time
 

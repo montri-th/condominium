@@ -40,7 +40,7 @@ test('the decoder attaches a point only to a record with a drawn point, groups t
 test('the marks: a disc on the building of a record tied to its own, a ring at the reference point for every other record', () => {
   const {data, records, points} = load();
   const marks = marksOf(points), tied = marks.filter(m => m.tied), loose = marks.filter(m => !m.tied);
-  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5498, 3003, 2495, 1076]);
+  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5504, 3045, 2459, 1071]);
   assert.equal(marks.reduce((n, m) => n + m.records.length, 0), 7774, 'every record with a drawn point has one mark');
   assert.equal(new Set(marks.map(m => m.key)).size, marks.length);
   for (const m of tied) {
@@ -53,7 +53,7 @@ test('the marks: a disc on the building of a record tied to its own, a ring at t
     for (const r of m.records) assert.equal(ownBuildings(r), null, 'no record of a ring has a building of its own');
   }
   const all = markCollection(marks, {scale: data.scale});
-  assert.equal(all.features.length, 5498);
+  assert.equal(all.features.length, 5504);
   assert.equal(all.features.reduce((n, f) => n + f.properties.n, 0), 7774);
   assert.ok(all.features.every(f => f.properties.focus === 1), 'no focus given: every mark full size');
   // Colour = the national scale at the record's own median; a mark without a residential price is neutral and has no value.
@@ -129,7 +129,7 @@ test('the legend and the help say what a disc and a ring are, in Thai and in Eng
   assert.match(app, /item\('legend-mark is-tied', t\('อยู่บนอาคารที่จับคู่ได้', 'on its matched building'\)\)/);
   assert.match(app, /item\('legend-mark is-loose', t\('จุดอ้างอิง ตำแหน่งยังไม่ยืนยัน', 'reference point, not verified'\)/);
   assert.match(app, /const marks = Boolean\(state\.marks\) && zoom >= \(state\.recordLayer\?\.minZoom\(\) \?\? MARK_ZOOM\)/, 'only the marks the map draws now are explained');
-  assert.match(html, /จุดทึบ = อยู่บนอาคารที่จับคู่ได้จากชื่อ หรือจากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 9 ใน 10 แห่ง\) · วงกลวง = จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน/);
+  assert.match(html, /จุดทึบ = อยู่บนอาคารที่จับคู่ได้จากชื่อ หรือจากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 8 ใน 10 แห่ง\) · วงกลวง = จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน/);
   const {default: EN} = await import('../js/lang-en.js');
   assert.match(Object.values(EN.exact).join(' · '), /A solid mark = on the building matched by name, .* an open ring = the list’s reference point, position not verified · a number in the ring = several records share the point/);
   const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
