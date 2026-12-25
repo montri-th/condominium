@@ -13,13 +13,13 @@ export {NAV_GLYPHS, NAV_ICON_CONTRACT};
  * every demo since; the subset of CityMETER · School 0.6.0, built from the same source font with
  * scripts/build-pictogram-font.py and copied unchanged; to be registered in LDS if it proves itself). Same family and
  * axes as nav-7, a separate subset so the approved nav-7 bytes stay unchanged. Glyph → meaning in Condominium:
- * dataset (database) = รายการในบัญชีราคาประเมิน and the dataset of the provenance line · programme (menu_book) = ผ่านเกณฑ์นับ
- * ของทะเบียนวิจัย and the status of a record · tutor (edit_note) = รอตรวจ · area (map) = เขต/อำเภอ, แขวง/ตำบล and the boundary
- * of the provenance line · province (location_city) = จังหวัด · segment (category) = การใช้ตามบัญชี · building (apartment)
- * = รายการ and จำนวนอาคาร · level (stairs) = จำนวนชั้น · fee (payments) = ราคาประเมิน · date (event) = วันประกาศ วันที่มีผล and
- * the yearly context · maps (location_on) = จุดอ้างอิง · ai (auto_awesome) = ผลค้นหา and ถาม Google AI · compare
- * (compare_arrows) = สัดส่วน · rank (leaderboard) = อันดับ. The other glyphs of the subset are not used. The `quality`
- * glyph (verified) is never used: nothing on this page is verified. No star glyph: it would read as a rating.
+ * fee (payments) = ราคาประเมิน and the reading of purchasing power · level (stairs) = ชั้น and the section drawing · compare
+ * (compare_arrows) = พื้นที่ที่ค่ากลางซ่อนกลุ่มบน · rank (leaderboard) = อันดับ · building (apartment) = คอนโด, จำนวนอาคาร and the
+ * building on the map · segment (category) = ห้องชุด and การใช้ตามบัญชี · area (map) = เขต/อำเภอ, แขวง/ตำบล and the boundary of
+ * the provenance line · province (location_city) = จังหวัด · dataset (database) = รายการในบัญชีราคาประเมิน and the dataset of the
+ * provenance line · programme (menu_book) = สถานะของรายการ · date (event) = วันประกาศ วันที่มีผล and the yearly context · maps
+ * (location_on) = ตำแหน่งบนแผนที่ · ai (auto_awesome) = ความหมายต่อการตัดสินใจ, ผลค้นหา and ถาม Google AI. The other glyphs of the subset are not used. The `quality`
+ * glyph (verified) is never used: no position on this page is verified. No star glyph: it would read as a rating.
  */
 export const PICTOGRAM_CONTRACT = Object.freeze({
   family: 'LDS Material Symbols Rounded Pictogram',
@@ -37,7 +37,7 @@ export const PICTOGRAM_CONTRACT = Object.freeze({
   fallback: 'Text labels carry the meaning; pictograms stay hidden until the font has loaded.',
 });
 const TITLES = {
-  'fit-map': 'ปรับแผนที่ให้เห็นสิ่งที่เลือกหรือจังหวัดที่โฟกัส',
+  'fit-map': 'ปรับแผนที่ให้เห็นสิ่งที่เลือกทั้งหมด',
   'country-map': 'ดูทั้งประเทศ ทุกจังหวัดเท่ากัน',
   'toggle-3d': 'สลับ 3 มิติ / 2 มิติ',
   'toggle-neighborhoods': 'แสดงหรือซ่อนสีและขอบจังหวัด',
@@ -55,9 +55,10 @@ const TITLES = {
   'province': 'กรองตามจังหวัด',
   'prev-page': 'ดูหน้าก่อนหน้าของตาราง',
   'next-page': 'ดูหน้าถัดไปของตาราง',
-  'tab-provinces': 'เปรียบเทียบรายการของแต่ละจังหวัด',
+  'tab-provinces': 'เปรียบเทียบจังหวัดตามสิ่งที่แผนที่แสดง',
+  'tab-tiers': 'ดูว่าคอนโดของแต่ละพื้นที่อยู่ระดับราคาใดของประเทศ',
+  'tab-districts': 'เปรียบเทียบเขตและอำเภอตามสิ่งที่แผนที่แสดง',
   'tab-types': 'เปรียบเทียบตามการใช้ที่บัญชีระบุ',
-  'tab-districts': 'เปรียบเทียบเขตและอำเภอ',
 };
 
 if (typeof document !== 'undefined') {

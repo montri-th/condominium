@@ -45,6 +45,21 @@ export const recordsWord = (n, lang = 'th') => (lang === 'en' ? (Number(n) === 1
 /** "1,234 รายการ" · "1,234 records". */
 export const recordsText = (n, lang = 'th') => `${num(n, lang)} ${recordsWord(n, lang)}`;
 
+/** "แห่ง" · "condominium(s)": one condominium of the page is one record of the appraisal list that has a price. */
+export const placesWord = (n, lang = 'th') => (lang === 'en' ? (Number(n) === 1 ? 'condominium' : 'condominiums') : 'แห่ง');
+/** "1,234 แห่ง" · "1,234 condominiums". */
+export const placesText = (n, lang = 'th') => `${num(n, lang)} ${placesWord(n, lang)}`;
+/** "จาก 12 แห่ง" · "from 12 condominiums": the n beside a figure. */
+export const fromText = (n, lang = 'th') => (lang === 'en' ? `from ${placesText(n, lang)}` : `จาก ${placesText(n, lang)}`);
+/** "วัฒนา คลองเตย และปทุมวัน" · "Watthana, Khlong Toei and Pathum Wan". */
+export const nameList = (names, lang = 'th') => {
+  const list = names.filter(Boolean);
+  if (list.length < 2) return list[0] || '';
+  return lang === 'en' ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : `${list.slice(0, -1).join(' ')} และ${list.at(-1)}`;
+};
+/** The year of an effective date: "ปี 2563" · "2020". */
+export const yearText = (iso, lang = 'th') => { const y = Number(String(iso || '').slice(0, 4)); return !y ? '' : lang === 'en' ? String(y) : `ปี ${y + 543}`; };
+
 /** The district word of a province: เขต in Bangkok, อำเภอ elsewhere; “district” in English. */
 export const districtWord = (province, lang = 'th') => (lang === 'en' ? 'district' : province === 'BKK' ? 'เขต' : 'อำเภอ');
 /** The subdistrict word of a province: แขวง in Bangkok, ตำบล elsewhere; “subdistrict” in English. */

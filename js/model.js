@@ -11,26 +11,37 @@
  *            — subdistrict). An id is an appraisal record, never a project: some projects have several ids. Records
  *            load after the first paint (data/records.json); the district rows of data/condos.json are their totals
  *            (`unit` below: one row per district).
- * One measure (a contract, DATA_METHOD.md §1): records — the appraisal records the filters keep (“รายการ”, LDS `count`).
+ * Four measures (a contract, DATA_METHOD.md §1), the first is the page's own reading:
+ *   median  — the median of the area's condominiums' own median appraisal prices for residential units (baht per sq m)
+ *   upper   — the area's upper level: the 90th percentile of its condominiums' highest residential price
+ *   top     — how many of its condominiums hold a residential unit priced in the country's top 10 %
+ *   records — the appraisal records the filters keep (“รายการ”, LDS `count`)
+ * Prices read on one national scale (js/scales.js#createPriceScale); `top` and `records` are totals (LDS `count`). A price
+ * is the Treasury Department's official appraisal: it stands for the price level of the homes, never for what the people
+ * who live there earn. One “แห่ง” of the page is one record of the list; a large project may have several.
  * At the owner's request the page shows EVERY record, each with its status (js/model.js#COHORTS): `counted` passes the
- * research register's count rule; `area_conflict` and `no_area` wait for a check. The status filter narrows the measure
+ * research register's count rule; `area_conflict` and `no_area` wait for a check. The status filter narrows every measure
  * to one of them; every total says how many of its records pass the count rule.
- * A use group (from the explicit lists of scripts/dataset.json) narrows the measure to the records of that group.
+ * A use group (from the explicit lists of scripts/dataset.json) narrows the measures to the records of that group.
  * Nothing here merges, moves or mutates a record.
  */
 import {productionHref} from './shell/area-path.js';
+import {createPriceScale} from './scales.js';
 
 export const METRICS = Object.freeze({
-  records: Object.freeze({id: 'records', one: 'รายการ', oneEn: 'records', label: 'รายการในบัญชีราคาประเมิน', labelEn: 'Records in the appraisal list',
-    subject: 'รายการในบัญชีราคาประเมิน', subjectEn: 'records in the appraisal list', per: 'รายการ'}),
+  median: Object.freeze({id: 'median', kind: 'price', label: 'ค่ากลาง', labelEn: 'Median', title: 'ราคาประเมินค่ากลางของคอนโดในพื้นที่', titleEn: 'Median appraisal price of the area’s condominiums'}),
+  upper: Object.freeze({id: 'upper', kind: 'price', label: 'ระดับบน', labelEn: 'Upper level', title: 'ราคาประเมินระดับบน: คอนโด 9 ใน 10 แห่งของพื้นที่มีราคาสูงสุดไม่เกินนี้', titleEn: 'Upper level: the highest price in 9 of 10 condominiums of the area is at or below this'}),
+  top: Object.freeze({id: 'top', kind: 'count', label: 'คอนโดระดับบน', labelEn: 'Top condominiums', title: 'จำนวนคอนโดที่มีห้องราคาอยู่ใน 10% บนสุดของประเทศ', titleEn: 'Condominiums that hold a unit priced in the country’s top 10%'}),
+  records: Object.freeze({id: 'records', kind: 'count', label: 'จำนวนรายการ', labelEn: 'Records', title: 'จำนวนรายการในบัญชีราคาประเมิน', titleEn: 'Records in the appraisal list'}),
 });
-export const metricOf = () => METRICS.records;
-/** Unit words of the measure. */
-export const unitWords = () => ({...METRICS.records, mode: 'records'});
-/** The value a district row adds to the measure: its records under the filters. */
+export const DEFAULT_METRIC = 'median';
+export const metricOf = id => METRICS[id] || METRICS[DEFAULT_METRIC];
+/** Whether a measure is a price (its missing value is “no price”, never 0). */
+export const isPrice = id => metricOf(id).kind === 'price';
+/** The records a district row holds under the filters. */
 export const unitValue = u => u?.records || 0;
-/** The value of an aggregate ({records}) under the measure. */
-export const valueOf = a => a?.records || 0;
+/** The value of an area ({records, price}) under a measure: null where it has no price to read. */
+export const valueOf = (a, metric = DEFAULT_METRIC) => (metric === 'records' ? a?.records || 0 : !a?.price?.n ? null : metric === 'top' ? a.price.holding : a.price[metric] ?? null);
 
 /** The status of a record (scripts/dataset.json `status`; the words come with the data, meta.status). */
 export const COHORTS = Object.freeze(['counted', 'area_conflict', 'no_area']);
@@ -41,8 +52,6 @@ export const cohortRows = status => (status === 'counted' ? [0] : status === 'wa
 /** What stands for a record's point (scripts/build-data.py POINT_CODES): only the first two are drawn. */
 export const POINT_CODES = Object.freeze(['verified', 'unverified', 'held', 'conflict', 'outside', 'none']);
 export const isDrawn = code => code === 'verified' || code === 'unverified';
-/** A median over several records is shown from this many records up (the data file says the same, meta.price.minRecords). */
-export const MIN_PRICE_RECORDS = 5;
 
 /** Every province of the area index, keyed by the production route code (/v3/citymeter/{code}). */
 let PROVINCE_LIST = [];
@@ -60,8 +69,14 @@ const lower = v => String(v || '').toLocaleLowerCase('th-TH');
 const COLLATOR = new Intl.Collator('th');
 const sum = list => list.reduce((n, v) => n + (v || 0), 0);
 
-/** A price summary of an area as the data file writes it → {n, median, from, to, undated}; median is null below the minimum. */
-export const priceOf = p => (Array.isArray(p) ? {n: p[0] || 0, median: p[1] ?? null, from: p[2] || '', to: p[3] || '', undated: p[4] || 0} : {n: 0, median: null, from: '', to: '', undated: 0});
+const NO_PRICE = Object.freeze({n: 0, median: null, from: '', to: '', undated: 0, upper: null, holding: 0, tiers: Object.freeze([0, 0, 0, 0, 0]), topUnits: 0, topKnown: 0});
+/**
+ * A price summary of an area as the data file writes it (meta.price.summary) → an object: n records with a residential
+ * price, their median, the range of announcement dates and how many state none, the upper level, how many hold a unit in
+ * the country's top tier, the records per national tier (by their own median), and the units of the top-tier records
+ * with how many of them the units are known for. No price → n = 0 and nulls, never a price of 0.
+ */
+export const priceOf = p => (Array.isArray(p) && p.length ? {n: p[0], median: p[1], from: p[2] || '', to: p[3] || '', undated: p[4] || 0, upper: p[5], holding: p[6], tiers: p.slice(7, 12), topUnits: p[12], topKnown: p[13]} : NO_PRICE);
 
 /** Records of a status × group table under a status filter and a use group (index −1 for every group). */
 export function tableCount(m, status = '', k = -1) {
@@ -78,7 +93,7 @@ export const tableGroups = (m, status = '') => (m?.[0] || []).map((_, k) => tabl
  */
 function areaPrice(row, status, k) {
   const list = status === '' ? row.pa : status === 'counted' ? row.pc : null;
-  return list ? list[k + 1] || null : null;
+  return list ? priceOf(list[k + 1]) : null;
 }
 
 /**
@@ -101,14 +116,14 @@ export function decodeDataset(json, index = null) {
     const m = D.m[i];
     const u = {id, kind: 'unit', name: area?.name || id, nameEn: area?.nameEn || '', province, m, pa: D.pa[i], pc: D.pc[i],
       records: tableCount(m), counted: tableCount(m, 'counted'), waiting: tableCount(m, 'waiting'), groups: tableGroups(m),
-      price: D.pa[i]?.[0] || null, count: 1, base: null};
+      price: priceOf(D.pa[i]?.[0]), count: 1, base: null};
     u.search = lower([u.name, u.nameEn, provinceName(province), provinceEn(province)].join(' '));
     return u;
   });
   const A = json.areas;
   const areaTotals = new Map(codes.map((c, i) => [c, {code: c, m: A.m[i], pa: A.pa[i], pc: A.pc[i], records: tableCount(A.m[i]), counted: tableCount(A.m[i], 'counted')}]));
   const country = {m: json.country.m, pa: json.country.pa, pc: json.country.pc, records: tableCount(json.country.m), counted: tableCount(json.country.m, 'counted')};
-  return {meta, groups, groupById: new Map(groups.map(g => [g.id, g])), units, provinces: codes, areaTotals, country};
+  return {meta, scale: createPriceScale(meta.price), groups, groupById: new Map(groups.map(g => [g.id, g])), units, provinces: codes, areaTotals, country};
 }
 
 const groupIndex = (groups, id) => groups.findIndex(g => g.id === id);
@@ -116,7 +131,8 @@ const groupIndex = (groups, id) => groups.findIndex(g => g.id === id);
 /**
  * District rows under the filters: the status and the use group (`type`) narrow every row to the records they keep (a
  * row without any leaves the scope); province; search over the district and its province. Each row carries `records`
- * (the measure), `counted` and `waiting` of those records, `groups` (per use group, under the status) and `price`.
+ * (the measure), `counted` and `waiting` of those records, `groups` (per use group, under the status) and `price` (null for
+ * a waiting status, whose summaries the file does not carry: `withRecordPrices` reads them from the records).
  */
 export function filterUnits(units, f = {}, groups = []) {
   const q = lower(f.search).trim();
@@ -136,6 +152,12 @@ export function filterUnits(units, f = {}, groups = []) {
       groups: tableGroups(u.m, status), price: areaPrice(u, status, k), base: u});
   }
   return out;
+}
+
+/** District rows whose price summary the file does not carry (a waiting status), read from the records once they are in. */
+export function withRecordPrices(units, records, scale, {status = '', type = ''} = {}) {
+  if (!records || !units.some(u => u.price === null)) return units;
+  return units.map(u => (u.price !== null ? u : {...u, price: priceSummary((records.byDistrict.get(u.id) || []).filter(r => inStatus(r, status) && (!type || r.group?.id === type)), scale)}));
 }
 
 /** Totals of a set of district rows. */
@@ -162,7 +184,7 @@ export function statusMixOf(units, groups = [], type = '') {
   return COHORTS.map(id => ({id, records: units.reduce((n, u) => n + tableCount((u.base || u).m, id, k), 0)}));
 }
 
-/** Per-province totals of a set of district rows: Map(code → {code, value, count, records, counted}). */
+/** Per-province totals of a set of district rows: Map(code → {code, value, count, records, counted}), `value` = records. */
 export function provinceTotals(units) {
   const by = new Map();
   for (const u of units) {
@@ -173,13 +195,43 @@ export function provinceTotals(units) {
   return by;
 }
 
-/** District rows ranked by the measure (the province finding and the district chart): {id, name, value, records, …}. */
-export function districtsOf(units) {
-  return units.map(u => ({unit: u, id: u.id, name: u.name, nameEn: u.nameEn, province: u.province, value: unitValue(u), records: u.records, counted: u.counted, count: u.records, price: u.price}))
-    .sort((a, b) => b.value - a.value || COLLATOR.compare(a.name, b.name));
+/**
+ * The provinces of a set of district rows with their own price summary (a median is never made from medians of districts):
+ * [{code, id, records, counted, count, price}]. `data` carries the summaries under the filters; under a waiting status they
+ * are read from the records (null until those are in).
+ */
+export function provinceRows(units, {data, records = null, status = '', type = ''} = {}) {
+  const k = type ? groupIndex(data.groups, type) : -1;
+  return [...provinceTotals(units).values()].map(p => {
+    const row = data.areaTotals.get(p.code);
+    let price = row ? areaPrice(row, status, k) : null;
+    if (price === null && records) price = priceSummary(records.records.filter(r => r.province === p.code && inStatus(r, status) && (!type || r.group?.id === type)), data.scale);
+    return {...p, id: p.code, price};
+  });
 }
 
-/** District rows ranked by the measure (ties by name). */
+/** Areas ranked by a measure (those without a value under it leave the list), ties by name; `value` is the measure's. */
+export function rankAreas(rows, metric = DEFAULT_METRIC, nameOf = x => x.name) {
+  return rows.map(x => ({...x, value: valueOf(x, metric)})).filter(x => x.value !== null && (isPrice(metric) || x.value > 0))
+    .sort((a, b) => b.value - a.value || COLLATOR.compare(nameOf(a), nameOf(b)));
+}
+
+/** District rows ranked by a measure: {id, name, value, records, price, …}. */
+export function districtsOf(units, metric = 'records') {
+  return rankAreas(units.map(u => ({unit: u, id: u.id, name: u.name, nameEn: u.nameEn, province: u.province, records: u.records, counted: u.counted, count: u.records, price: u.price})), metric);
+}
+
+/**
+ * Areas whose median hides an upper group: the area's median stands below the country's median, and at least one of its
+ * condominiums holds a unit priced in the country's top 10 %. Ranked by the condominiums that are of the top tier by their
+ * own median, then by those that hold a top-tier unit, then by the upper level — never by the area's median.
+ */
+export function hiddenTop(rows, scale) {
+  return rows.filter(x => x.price?.n && x.price.median < scale.median && x.price.holding > 0)
+    .sort((a, b) => b.price.tiers[4] - a.price.tiers[4] || b.price.holding - a.price.holding || b.price.upper - a.price.upper || COLLATOR.compare(a.name || '', b.name || ''));
+}
+
+/** District rows by their records (ties by name). */
 export const unitOrder = (a, b) => b.records - a.records || COLLATOR.compare(a.name, b.name);
 
 export const safeURL = value => {
@@ -210,7 +262,8 @@ export function decodeRecords(json, data) {
   const C = json.cols, provinceCodes = json.provinces || [], districts = json.districts || [], subs = json.subdistricts || {code: [], name: []};
   const uses = json.uses || [], dates = json.dates || [], others = json.otherAreas || [];
   const unitById = new Map((data?.units || []).map(u => [u.id, u]));
-  const groups = data?.groups || [];
+  const groups = data?.groups || [], scale = data?.scale || null;
+  const atLeast = new Set(json.unitsAtLeast || []);
   const records = C.id.map((id, i) => {
     const cohort = COHORTS[C.c[i]] || 'no_area';
     const other = C.oa[i] >= 0 ? String(others[C.oa[i]] || '').split('|') : null;
@@ -226,16 +279,44 @@ export function decodeRecords(json, data) {
       old: (C.old[i] || []).map(e => ({effective: dates[e[0]] || '', min: e[1], max: e[2], median: e[3], n: e[4]})),
       // The other area statement: the appraisal list's (a counted record) or the appraisal map's (an area conflict).
       other: other ? {sub: other[0] || '', district: other[1] || '', province: other[2] || '', from: cohort === 'counted' ? 'list' : 'map'} : null,
-      point: POINT_CODES[C.pt[i]] || 'none'};
+      point: POINT_CODES[C.pt[i]] || 'none',
+      // The section of the latest set (data/floors): building floors with a residential price, and the top floor.
+      pricedFloors: C.pf?.[i] || 0, topFloor: C.tf?.[i] ?? null,
+      // Units in the Department of Lands' register, when the name joins one registration for sure; `unitsAtLeast`: more may belong to it.
+      units: C.un?.[i] ?? null, unitsAtLeast: atLeast.has(i),
+      link: linkOf(C.lk?.[i])};
+    // National tiers (0–4) of the record's own median and of its highest price; null without a residential price.
+    r.tier = r.res && scale ? scale.tierOf(r.res.median) : null;
+    r.maxTier = r.res && scale ? scale.tierOf(r.res.max) : null;
     r.unit = unitById.get(r.district) || null;
     r.search = lower([r.name, r.sub?.name, r.use, id].join(' '));
     return r;
   });
+  // The place of a record's median among every record with a price (1 = the highest; equal medians share a place).
+  const medians = records.filter(r => r.res).map(r => r.res.median).sort((a, b) => b - a), place = new Map();
+  medians.forEach((m, i) => { if (!place.has(m)) place.set(m, i + 1); });
+  for (const r of records) r.rank = r.res ? {rank: place.get(r.res.median), of: medians.length} : null;
   const byId = new Map(records.map(r => [r.id, r]));
   const byDistrict = new Map();
   for (const r of records) { let l = byDistrict.get(r.district); if (!l) byDistrict.set(r.district, l = []); l.push(r); }
   return {meta: json.meta || {}, records, byId, byDistrict, counted: records.filter(r => r.counted), waiting: records.filter(r => !r.counted)};
 }
+
+/** How a building was tied to a record (scripts/build-data.py LINK_METHODS): its name in OpenStreetMap, or its position, size and floors. */
+export const LINK_METHODS = Object.freeze(['name', 'size']);
+/**
+ * The 3D building(s) of a record from the data's study: {how, metres (from the list's point), p (0–1), shared (how many records
+ * the same building answers to, 0 for this record alone), points ([lon, lat] inside each building)}; null when none matches well
+ * enough. Only a building no other record matches is the record's own (`own`).
+ */
+function linkOf(v) {
+  if (!Array.isArray(v)) return null;
+  const points = [];
+  for (let i = 4; i + 1 < v.length; i += 2) points.push([v[i] / 1e5, v[i + 1] / 1e5]);
+  return {how: LINK_METHODS[v[0]] || 'size', metres: v[1], p: v[2] / 100, shared: v[3] || 0, own: !v[3], points};
+}
+/** The one building (or the buildings) that stand for the record on the map, or null: a shared one is not the record's own. */
+export const ownBuildings = r => (r?.link?.own ? r.link.points : null);
 
 /** Whether a record is kept by a status filter. */
 export const inStatus = (r, status = '') => (!status ? true : status === 'counted' ? r.counted : status === 'waiting' ? !r.counted : r.cohort === status);
@@ -249,26 +330,37 @@ export function filterRecords(records, f = {}) {
 /** Records in reading order: the most floors first (a record without a floor count last), then the name, then the id. */
 export const recordOrder = (a, b) => (b.floors ?? -1) - (a.floors ?? -1) || COLLATOR.compare(a.name || '~', b.name || '~') || (a.id < b.id ? -1 : 1);
 
-/**
- * The price summary of a set of records, as scripts/build-data.py makes it for an area: n records with a price for
- * residential units, the median of their medians from MIN_PRICE_RECORDS up, and the range of their announcement dates.
- */
-export function priceSummary(records, min = MIN_PRICE_RECORDS) {
+/** Records by price: the highest median first (a record without a residential price last), then the highest price, the name, the id. */
+export const priceOrder = (a, b) => (b.res?.median ?? -1) - (a.res?.median ?? -1) || (b.res?.max ?? -1) - (a.res?.max ?? -1) || COLLATOR.compare(a.name || '~', b.name || '~') || (a.id < b.id ? -1 : 1);
+
+/** The p-th percentile (0–100) of an ascending list by nearest rank: always a value of the list. */
+export const percentileOf = (ordered, p) => (ordered.length ? ordered[Math.max(0, Math.ceil((p / 100) * ordered.length) - 1)] : null);
+
+/** The price summary of a set of records, as scripts/build-data.py makes it for an area (see priceOf). */
+export function priceSummary(records, scale) {
   const priced = records.filter(r => r.res);
+  if (!priced.length) return NO_PRICE;
   const medians = priced.map(r => r.res.median).sort((a, b) => a - b), n = medians.length;
-  const mid = !n ? null : n % 2 ? medians[(n - 1) / 2] : Math.floor((medians[n / 2 - 1] + medians[n / 2]) / 2 + 0.5);
   const dates = priced.map(r => r.announced).filter(Boolean).sort();
-  return {n, median: n >= min ? mid : null, from: dates[0] || '', to: dates.at(-1) || '', undated: priced.filter(r => !r.announced).length};
+  const tiers = [0, 0, 0, 0, 0];
+  for (const r of priced) tiers[scale.tierOf(r.res.median)]++;
+  const known = priced.filter(r => scale.tierOf(r.res.median) === 4 && r.units);
+  return {n, median: n % 2 ? medians[(n - 1) / 2] : Math.floor((medians[n / 2 - 1] + medians[n / 2]) / 2 + 0.5),
+    from: dates[0] || '', to: dates.at(-1) || '', undated: priced.filter(r => !r.announced).length,
+    upper: percentileOf(priced.map(r => r.res.max).sort((a, b) => a - b), scale.upperPercentile), holding: priced.filter(r => r.res.max >= scale.topFrom).length,
+    tiers, topUnits: sum(known.map(r => r.units)), topKnown: known.length};
 }
 
-/** Records per subdistrict of a district's records (a record without one — a waiting record — under ''), most first. */
-export function subdistrictsOf(records) {
+/** Records per subdistrict of a district's records (a record without one — a waiting record — under '' and last), by median price when a scale is given, else most first. */
+export function subdistrictsOf(records, scale = null) {
   const by = new Map();
   for (const r of records) {
     const key = r.sub?.code || '';
     let s = by.get(key);
-    if (!s) by.set(key, s = {code: key, name: r.sub?.name || '', records: 0, counted: 0});
+    if (!s) by.set(key, s = {code: key, name: r.sub?.name || '', records: 0, counted: 0, list: []});
     s.records++; if (r.counted) s.counted++;
+    s.list.push(r);
   }
-  return [...by.values()].sort((a, b) => (a.code === '') - (b.code === '') || b.records - a.records || COLLATOR.compare(a.name, b.name));
+  const rows = [...by.values()].map(({list, ...s}) => (scale ? {...s, price: priceSummary(list, scale)} : s));
+  return rows.sort((a, b) => (a.code === '') - (b.code === '') || (b.price?.median ?? -1) - (a.price?.median ?? -1) || b.records - a.records || COLLATOR.compare(a.name, b.name));
 }

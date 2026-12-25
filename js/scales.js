@@ -4,16 +4,21 @@
  * approved light 41-sample LUT is consumed unchanged on both themes; nothing is interpolated here.
  *
  * Families used by this product (selected from metric + unit + denominator):
- *   `count`     — Landometer-Design-System-v0.9.7.md machine.analyticalScales (SHA-256 d3085cbc…96): records of the
- *                 appraisal list per province and per district (“รายการ”), a total with no denominator. Not a density:
- *                 no per-area or per-person ratio is drawn, and never a stock of condominium units or a market size.
+ *   `price`     — Landometer-Design-System-v0.9.7.md machine.analyticalScales (SHA-256 d3085cbc…96): the appraisal price in
+ *                 baht per square metre, the page's first reading. ONE national ramp for every price of the page — province
+ *                 and district fills, pins, tags, lists, the floors of a section, the slabs of a building: the 41 samples
+ *                 stand at equal steps of percentile of the condominiums' own medians (data/condos.json meta.price.scale,
+ *                 made by scripts/build-data.py), so one price has one colour wherever it is read (`createPriceScale`).
+ *   `count`     — the same file: how many records or condominiums an area holds (“รายการ”, “แห่ง”), a total with no
+ *                 denominator. Not a density: no per-area or per-person ratio is drawn, and never a stock of condominium
+ *                 units or a market size.
  *   `li.supply` — Location Intelligence Profile for LDS 0.9.7 (location-intelligence-profile-lds-0.9.7-r1, SHA-256
  *                 5d485604…3c, base d3085cbc…96): carried with the family's module and checked for parity; this
  *                 product draws no measure with it.
  * The EVID-05 treatments (zero outline, no-data ground) are the base `dataState` values for both families.
  *
  * All 41 samples (the family’s standing rule: a colour scale always uses the 41 LDS samples; the CityMETER · Shopping
- * centers method of 2026-10-25, `buildRamp`): the colour of a value is the LUT sample of its rank among the
+ * centers method of 2026-10-25, `buildRamp`), for a count: the colour of a value is the LUT sample of its rank among the
  * measured nonzero values of the areas being read (the provinces with a record under the filters). Each
  * distinct value takes the sample of its mid-rank
  * percentile, rescaled so the lowest value sits on sample 0 and the highest on sample 40 (one value alone sits on
@@ -36,6 +41,19 @@ export const COUNT_SCALE = freeze({
   themePolicy: 'identical-light-values-on-both-themes',
 });
 
+/** The appraisal price in baht per square metre (LDS `price`, ราคา): low → middle → high; the same HEX on both themes. */
+export const PRICE_SCALE = freeze({
+  scaleId: 'price', kind: 'sequential', labelTh: 'ราคา',
+  anchors: freeze(['#F4F4DD', '#74C4C2', '#216D58']),
+  lut: freeze(['#F4F4DD', '#EEF2DC', '#E8EFDA', '#E2EDD9', '#DCEBD8', '#D6E8D6', '#D0E6D5', '#C9E3D4', '#C3E1D2', '#BDDFD1',
+    '#B7DCD0', '#B0DACE', '#AAD7CD', '#A4D5CC', '#9DD3CA', '#97D0C9', '#90CEC8', '#89CBC6', '#82C9C5', '#7BC6C3', '#74C4C2',
+    '#70BFBC', '#6CBBB7', '#68B6B1', '#63B2AC', '#5FADA6', '#5BA9A1', '#57A59B', '#53A096', '#4F9C91', '#4B978B', '#479386',
+    '#438F81', '#3F8B7C', '#3B8676', '#368271', '#327E6C', '#2E7A67', '#2A7562', '#25715D', '#216D58']),
+  noData: '#D5DAD6', zeroOutline: '#7D877F',
+  scaleVersion: 'a4fcda655f3e10c43e8deab212d7da20335392a87c823a390ab81a69d38cfccc',
+  themePolicy: 'identical-light-values-on-both-themes',
+});
+
 /** Location Intelligence Profile `li.supply` (light record; the dark record is identical — themePolicy). */
 export const SUPPLY_SCALE = freeze({
   scaleId: 'li.supply', kind: 'sequential', labelTh: 'กำลังให้บริการที่มีอยู่',
@@ -51,8 +69,9 @@ export const SUPPLY_SCALE = freeze({
   roleHex: '#278E94', cue: freeze({shortLabel: 'SP', shape: 'square'}),
 });
 
-/** The family of a measure: records → count (the only measure of this product); anything else → li.supply. */
-export const scaleFor = metric => (metric === 'records' || metric === 'units' || metric === 'count' ? COUNT_SCALE : SUPPLY_SCALE);
+/** The family of a measure: a price → price; how many records or condominiums → count; anything else → li.supply. */
+export const scaleFor = metric => (metric === 'price' || metric === 'median' || metric === 'upper' ? PRICE_SCALE
+  : ['records', 'units', 'count', 'top'].includes(metric) ? COUNT_SCALE : SUPPLY_SCALE);
 
 /** WCAG relative-luminance contrast ratio (used for ink choice and tests). */
 export function contrastRatio(hexA, hexB) {
@@ -84,6 +103,46 @@ export function classColors(n = 5, scale = COUNT_SCALE) {
 export const needsPlate = fill => contrastRatio(fill, inkFor(fill)) < 4.5;
 
 export const RAMP_STEPS = 41;
+
+/* ---------- the national price scale ---------- */
+
+/** Where a national percentile (0–100) stands on the 41-sample bar, as a share of its width: sample 0 holds the first 1.25 %. */
+export const percentileX = p => ((p / 100) * (RAMP_STEPS - 1) + 0.5) / RAMP_STEPS;
+
+/**
+ * The one price scale of the page, from the data file (meta.price): `cuts` are 40 prices, the national percentiles that part
+ * the 41 samples; a price takes the sample after the last cut it reaches (the last sample is open: the top 1.25 %).
+ * `tiers` are the five national levels (ล่าง 25% … บนสุด 10%), each from its first price up.
+ */
+export function createPriceScale(price) {
+  const s = price?.scale || {}, cuts = (s.cuts || []).map(Number), tiers = (price?.tiers || []).map((t, index) => freeze({...t, index}));
+  if (cuts.length !== RAMP_STEPS - 1 || cuts.some((c, i) => !Number.isFinite(c) || (i && c < cuts[i - 1])) || tiers.length !== 5) throw new Error('Invalid price scale');
+  const indexOf = v => { let lo = 0, hi = cuts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (cuts[m] <= v) lo = m + 1; else hi = m; } return lo; };
+  const tierOf = v => { let k = 0; for (const t of tiers) if (t.index && v >= t.value) k = t.index; return k; };
+  const at = p => (s.ticks || []).find(t => t[0] === p)?.[1] ?? null;
+  return freeze({
+    scaleId: PRICE_SCALE.scaleId, scaleVersion: PRICE_SCALE.scaleVersion, method: 'national percentile', steps: RAMP_STEPS, lut: PRICE_SCALE.lut, scale: PRICE_SCALE,
+    of: s.of || 0, cuts: freeze(cuts), ticks: freeze((s.ticks || []).map(([p, value]) => freeze({p, value}))), tiers: freeze(tiers),
+    lowest: s.lowest ?? null, highest: s.highest ?? null, highestPrice: s.highestPrice ?? null, median: at(50), topFrom: tiers.at(-1).value,
+    fewBelow: price?.fewBelow || 5, upperPercentile: price?.upperPercentile || 90,
+    indexOf, tierOf, fillOf: v => (Number.isFinite(v) ? PRICE_SCALE.lut[indexOf(v)] : ''),
+    // The sample at the middle of a tier's own band: the colour that stands for the tier in a strip.
+    tierFill: k => { const from = tiers[k]?.from ?? 0, to = tiers[k + 1]?.from ?? 100; return PRICE_SCALE.lut[Math.round(((from + to) / 200) * (RAMP_STEPS - 1))]; },
+  });
+}
+
+/** Legend of the price scale: the 41 samples in order, and the prices at national percentiles, on two rows so that none touches. */
+export function priceLegendHTML(scale, {lang = 'th', unit = ''} = {}) {
+  if (!scale) return '';
+  const fmt = v => INTEGER.format(v);
+  const cells = scale.lut.map((c, i) => `<i style="background:${c}" data-step="${i}"></i>`).join('');
+  const last = scale.ticks.length - 1;
+  const ticks = scale.ticks.map((t, i) => `<span class="ramp-tick price-tick${i % 2 ? ' is-low' : ''}${i === last ? ' is-end' : ''}" data-p="${t.p}" style="left:${(percentileX(t.p) * 100).toFixed(2)}%">${fmt(t.value)}</span>`).join('');
+  const name = lang === 'en'
+    ? `${scale.steps} colour levels by national percentile, ${unit}: ${scale.ticks.map(t => `${t.p}% of condominiums are at or below ${fmt(t.value)}`).join(', ')}`
+    : `${scale.steps} ระดับสีตามอันดับราคาทั้งประเทศ ${unit}: ${scale.ticks.map(t => `คอนโด ${t.p}% มีราคาไม่เกิน ${fmt(t.value)}`).join(' ')}`;
+  return `<span class="legend-ramp price-ramp" role="img" aria-label="${escHTML(name)}"><span class="ramp-bar" aria-hidden="true">${cells}</span><span class="ramp-ticks" aria-hidden="true">${ticks}</span></span>`;
+}
 const INTEGER = new Intl.NumberFormat('th-TH', {maximumFractionDigits: 0});
 
 /** The 41-sample rank ramp of one reading (see the header). `unit` names what is counted, for legends. */

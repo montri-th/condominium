@@ -1,13 +1,13 @@
 {
-  "artifact": "CityMETER Condominium — 3D map of the records in the Treasury Department's appraisal price list for condominium units, as CityMETER holds them, by province, district and subdistrict: every record with its status under the research register's count rule, appraisal prices by class of unit with their announcement and effective dates, and reference points drawn as positions that are not verified",
-  "productVersion": "0.1.1",
+  "artifact": "CityMETER Condominium — 3D map of the Treasury Department's appraisal prices for condominium units, as CityMETER holds them: where prices are high and low on one national scale, what an area's condominiums hold beyond their median (the upper level, the spread over the country's price tiers, areas whose median hides an upper group), every record with its price floor by floor as a section of its building, and the same floors on the 3D building where the record is tied to one; every record keeps its status under the research register's count rule",
+  "productVersion": "0.2.0",
   "updatedOn": "2026-12-25",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
   "revision": "standalone-0.9.7-r1",
   "colorSetId": "color-srgb-10",
   "baseDocumentSha256": "d3085cbc0a50195f1cbf0c77b1d77c0d19b84364daf2948eb367348d65432d96",
-  "locationIntelligenceProfile": "not applied: the measure is a count of records (base count family). The li.supply record travels with the family's scale module and is checked for parity (location-intelligence-profile-lds-0.9.7-r1, sha256 5d4856041709735d3a04d4a510a88b551df86c211fdcab8a0707e8fe7c9efc3b); nothing is drawn with it",
+  "locationIntelligenceProfile": "the price scale is the profile's li.price record (location-intelligence-profile-lds-0.9.7-r1, sha256 5d4856041709735d3a04d4a510a88b551df86c211fdcab8a0707e8fe7c9efc3b): 41 samples, low #F4F4DD, middle #74C4C2, high #216D58, checked sample by sample by scripts/check-lds-parity.mjs. The page reads a price level as a labelled proxy only and never states population, behaviour, risk or a business result from it",
   "layoutReference": "CityMETER · Housing Estate 0.4.2 (montri-th/housingestate @ f7e08ebf56b3a3b0732e091d70c994db0bc537c0), the land archetype of the family's new-demo guide",
   "fontRoles": {
     "body": "Bai Jamjuree 400/600",
@@ -19,14 +19,16 @@
   },
   "colors": {
     "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
-    "analytical": "js/scales.js — count for records of the appraisal list per province (scaleVersion 4ff5c1fb4be71ecd13c48685b38371b528bcd4ce369ce964a75354c2eb4d0980); the exact 41-sample LUT; identical HEX on both themes; all 41 samples by rank among the provinces with a record; measured zero has its own outline",
+    "analytical": "js/scales.js — price (PRICE_SCALE, the exact 41-sample LUT) placed by national percentile of the condominiums' medians (40 cuts in data/condos.json meta.price.scale, legend ticks in baht at P10, P25, P50, P75, P90, P99): the same price has the same colour on a province, a district, a subdistrict row, a mark, a slab of the section and a floor of the 3D building; identical HEX on both themes; no opacity. count stays for the two measures that are counts (records, condominiums holding top-tier units), by rank",
     "categorical": "js/cues.js — use group id → series (residential 1 circle, resort residential 2 square, residential with commercial or office 4 diamond, no residential part 5 cross, use not stated 9 dash); no star",
     "status": "words and outline, never a colour of its own: a solid chip for a record that passes the count rule, a dashed chip for one that waits",
-    "points": "reference points are neutral rings in foundation tokens (card fill, secondary text stroke): not a data colour, not a category. A ring without a centre dot is the cue of a position that is not verified; the centre dot is reserved for a verified position and no record has one",
+    "points": "a mark carries the data colour of the record's own median and an ink edge; its shape says where it stands: a solid disc on the building the record is tied to, a ring (open centre) at the list's reference point, a position that is not verified; a number in a ring = records that share the point. A record without a residential price is a neutral mark",
+    "dataStates": "an area with a price from fewer than 5 condominiums keeps its colour with a dashed outline and “จาก N แห่ง”; records without a residential price are hatched; an area the list holds no record in is bare; a floor the list does not price is a quiet grey slab with its word, a floor missing in the list reads “ไม่มีในบัญชี”; never 0",
     "parity": "scripts/check-lds-parity.mjs against the LDS base file and the Location Intelligence Profile (handoff/VERIFICATION.md)",
     "notDistributed": "the full LDS library, the Location Intelligence Profile, other analytical families"
   },
-  "firstAha": "both numbers as the headline (records of the appraisal list · records that pass the research register's count rule), how many wait and why, then the share of the records held by the provinces with the most of them (at most three; never cutting a tie, never every province holding records) with numerator and denominator, and the provinces where the list holds no record; in a province, the same for its districts; computed per selection",
-  "countingUnit": "appraisal record id (รายการในบัญชีราคาประเมิน); a record is not a project, a building or a unit",
-  "noCaveats": "exactness through names, numerator and denominator, the status on every record, and one provenance line per view"
+  "firstAha": "starts from the price in every view: the country — the share of the top price tier held by the provinces with most of it (numerator and denominator), the national median with n, and how many districts have a median below the country's yet hold top-tier units; a province — its median with n, its highest and lowest district, its top tier; a district — its median and upper level beside the country's, the spread of its condominiums over the five national tiers; a record — its median, its range, its tier and its place among the records with a price, then its floors",
+  "inference": "every conclusion the page computes (reading purchasing power from the price of the units, what it means for a decision) carries the chip “อนุมาน / Inference” and the sentence that names the proxy: the government's appraisal price stands for the price level of the homes, not for what the residents earn, and it is not a market price",
+  "countingUnit": "appraisal record id (รายการในบัญชีราคาประเมิน); a figure about prices counts the records with a residential price (“แห่ง”); a record is not a project",
+  "noCaveats": "exactness through names, numerator and denominator, n beside every figure, the round of a price beside it, the status on every record, and one provenance line per view"
 }

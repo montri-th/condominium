@@ -79,14 +79,25 @@ test('the data files carry the published columns only', () => {
   const records = read('data/records.json'), points = read('data/record-points.json'), condos = read('data/condos.json');
   // One row per appraisal record id: its name, status, area, use, building and floor counts, dates, prices, the other
   // area statement and the code of its point. Nothing else.
-  assert.deepEqual(Object.keys(records).sort(), ['cols', 'dates', 'districts', 'meta', 'otherAreas', 'provinces', 'subdistricts', 'uses']);
-  assert.deepEqual(Object.keys(records.cols), ['id', 'name', 'c', 'p', 'd', 's', 'u', 'g', 'b', 'f', 'an', 'ef', 'res', 'com', 'park', 'old', 'oa', 'pt']);
+  // Since 0.2.0 also: the number of priced floors and the top floor (pf, tf), the units of the land register where the
+  // join is sure (un, with the list of “at least”), and the link to a building of the base map (lk: numbers only).
+  assert.deepEqual(Object.keys(records).sort(), ['cols', 'dates', 'districts', 'meta', 'otherAreas', 'provinces', 'subdistricts', 'unitsAtLeast', 'uses']);
+  assert.deepEqual(Object.keys(records.cols), ['id', 'name', 'c', 'p', 'd', 's', 'u', 'g', 'b', 'f', 'an', 'ef', 'res', 'com', 'park', 'old', 'oa', 'pt', 'pf', 'tf', 'un', 'lk']);
   assert.deepEqual(Object.keys(points).sort(), ['meta', 'x', 'y']);
   assert.deepEqual(Object.keys(condos).sort(), ['areas', 'country', 'districts', 'meta', 'provinces']);
-  // No coordinate stands in the records file (the points are one file of their own, loaded when the map needs them).
+  // The reference point of a record stands in a file of its own, loaded when the map needs it; the records file holds
+  // only the interior points of the buildings a record is linked to, as numbers.
   assert.doesNotMatch(JSON.stringify(Object.keys(records.cols)), /lat|lon|lng|coord/i);
+  for (const lk of records.cols.lk) if (lk) assert.ok(lk.every(Number.isFinite));
+  // The floor files: the words of the appraisal list only (building names, floor names, the classes of this page).
+  const floorWords = [];
+  const walk = v => { if (typeof v === 'string') floorWords.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  const shards = readdirSync(join(ROOT, 'data/floors')).filter(f => f.endsWith('.json'));
+  assert.equal(shards.length, 64);
+  for (const f of shards) { const shard = read(`data/floors/${f}`); assert.deepEqual(Object.keys(shard), ['meta', 'classes', 'records']); walk(shard.records); walk(shard.classes); }
+  assert.ok(floorWords.length > 30000, `${floorWords.length} words in the floor files`);
   // The words of the rows: no telephone number, no e-mail address, no web address, no line of an address.
-  const words = [...records.cols.name, ...records.uses, ...records.subdistricts.name, ...records.otherAreas];
+  const words = [...records.cols.name, ...records.uses, ...records.subdistricts.name, ...records.otherAreas, ...floorWords];
   const phone = /(?:^|[^\d])0\d{1,2}[-\s]?\d{3}[-\s]?\d{3,4}(?!\d)/, mail = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/, web = /https?:|www\./i;
   // A condominium's name may carry its soi or its building number (“… ซอย 10”, “อาคารเลขที่ 3”): that is the name the
   // list writes. A line of an address is something else: a postcode, a house number with its road and subdistrict, a

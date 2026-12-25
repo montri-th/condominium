@@ -1,8 +1,6 @@
 /**
- * Map helpers shared by the layers of this page, and the HTML area labels (the province and district chips).
- *
- * This dataset's reading is the province, then the district (js/provinces.js): no district choropleth is drawn — the
- * districts of a chosen province carry the measure as chips at their label points.
+ * Map helpers shared by the layers of this page, and its HTML labels: the province and district chips (a name over its
+ * figure and the n behind it) and the price tags of the records.
  */
 /**
  * maxzoom of every GeoJSON source the page adds. MapLibre 5.6.2 throws in SourceCache._updateRetainedTiles
@@ -18,6 +16,15 @@ export const PROVINCE_VIEW_MIN_ZOOM = 4;
 /** From this zoom the map panel reads `is-detail-zoom` (labels and pins take the site scale). */
 export const DETAIL_ZOOM = 10.5;
 
+/** The hatch of a missing value (EVID-05 no_data), 135°: the no-data ground with emphasis strokes, an 8 px tile. */
+export const HATCH = 'nodata-hatch';
+export function hatchImage(ground = '#D5DAD6', stroke = '#7D877F', size = 8) {
+  const parse = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const [g, s] = [parse(ground), parse(stroke)], data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) data.set([...((x + y) % size < 1.5 ? s : g), 255], (y * size + x) * 4);
+  return {width: size, height: size, data};
+}
+
 /** First basemap line layer id, so data fills stay under roads and labels. */
 export function firstLineLayerId(map) {
   const layers = map.getStyle()?.layers || [];
@@ -32,11 +39,11 @@ export function featureBounds(feature, LngLatBounds) {
 }
 
 /**
- * HTML labels (ink chips: name + value badge), collision-managed against each
- * other and the map chrome. Used for เขต/อำเภอ (a bounded set: the focus, the
- * selection and the frames with the most branches in view) and for the province frames.
+ * HTML labels, collision-managed against each other and the map chrome: a chip per area (its name, then its figure with
+ * the n behind it) or a price tag per record. `offset` lifts a label off its point (px), so a tag stands over its mark;
+ * `project` places a center that carries a height ([lon, lat, metres]: the roof a tag stands on).
  */
-export function installAreaLabels(map, container, {onSelect, reservedBottom = () => 0, className = 'area-label', hostId = 'area-labels', hostLabel = 'พื้นที่บนแผนที่', minZoom = 0, maxZoom = Infinity, verb = 'กดเพื่อสำรวจ', detailZoomClass = true, maxLabels = 40, avoid = ''} = {}) {
+export function installAreaLabels(map, container, {onSelect, reservedBottom = () => 0, className = 'area-label', hostId = 'area-labels', hostLabel = 'พื้นที่บนแผนที่', minZoom = 0, maxZoom = Infinity, verb = 'กดเพื่อสำรวจ', detailZoomClass = true, maxLabels = 40, avoid = '', offset = [0, 0], tries = null, project = at => map.project(at)} = {}) {
   const host = document.createElement('div');
   host.id = hostId;
   host.className = 'area-labels';
@@ -58,15 +65,15 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
     const inWindow = zoom >= minZoom && zoom < maxZoom;
     let shown = 0;
     for (const e of labels) {
-      const p = map.project(e.center);
+      const p = project(e.center);
       e.button.hidden = !(e.visible && inWindow && shown < maxLabels && p.x > 0 && p.x < width && p.y > 48 && p.y < height);
       if (e.button.hidden) continue;
       // A chip's size never changes after it is built: measure once (no forced layout on every frame of a move).
       if (!e.size) e.size = {w: e.button.offsetWidth, h: e.button.offsetHeight};
       const {w, h} = e.size;
       let position = null;
-      for (const [dx, dy] of [[0, 0], [0, -26], [0, 26], [-36, 0], [36, 0]]) {
-        const x = p.x + dx, y = p.y + dy;
+      for (const [dx, dy] of tries || [[0, 0], [0, -26], [0, 26], [-36, 0], [36, 0]]) {
+        const x = p.x + offset[0] + dx, y = p.y + offset[1] + dy;
         const box = {left: x - w / 2 - 4, right: x + w / 2 + 4, top: y - h / 2 - 3, bottom: y + h / 2 + 3};
         if (box.left < 4 || box.right > width - 4 || box.top < 48 || box.bottom > height || placed.some(b => overlaps(box, b)) || chrome.some(b => overlaps(box, b))) continue;
         position = {x, y, box};
@@ -78,7 +85,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
   }
   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); };
 
-  /** items: [{id, name, value, title, state, quiet, selected, swatch?, center:[lng,lat]}] in priority order. */
+  /** items: [{id, name, value, note?, title, state, quiet, few?, selected, swatch?, center:[lng,lat]}] in priority order; `note` is the n behind the figure. */
   function update(items, {visible = true} = {}) {
     host.replaceChildren();
     labels = [];
@@ -86,10 +93,13 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
       if (!Array.isArray(a.center)) continue;
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = `area-label ${className} is-${a.state || 'measured'}${a.selected ? ' is-selected' : ''}${a.quiet ? ' is-quiet' : ''}`;
-      button.innerHTML = '<span class="label-name"></span><span class="label-count data-number" aria-hidden="true"></span>';
-      button.querySelector('.label-name').textContent = a.name;
-      button.querySelector('.label-count').textContent = a.value;
+      button.className = `area-label ${className} is-${a.state || 'measured'}${a.selected ? ' is-selected' : ''}${a.quiet ? ' is-quiet' : ''}${a.few ? ' is-few' : ''}`;
+      const part = (cls, text) => { if (text === '' || text == null) return null; const e = document.createElement('span'); e.className = cls; e.textContent = text; button.append(e); return e; };
+      // A name the sources give in Thai only stays Thai on an English page, and says so.
+      const name = part('label-name', a.name);
+      if (name && document.documentElement.lang === 'en' && /[\u0E01-\u0E3A\u0E40-\u0E4E]/.test(String(a.name))) name.lang = 'th';
+      part('label-count data-number', a.value);
+      part('label-note', a.note);
       button.setAttribute('aria-label', `${a.title} ${verb}`);
       button.title = a.title;
       button.setAttribute('aria-pressed', String(Boolean(a.selected)));

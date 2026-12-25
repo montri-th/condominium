@@ -19,8 +19,8 @@ import {terrainChips} from '../js/shell/terrain.js';
 import {DEMOS, GROUPS, demoUrl, demoPath, hubUrl} from '../js/shell/datasets.js';
 import {demoHref, currentDemo, pickerList, placeLevel, hubHref, languageLink, updateLanguageLink, PHONE_QUERY} from '../js/shell/header.js';
 import {NAV_ICON_CONTRACT, CONTROL_GLYPHS, CONTROL_ICON_CONTRACT, keepScore, planToolbar, PHONE_QUERY as TOOLBAR_PHONE_QUERY} from '../js/shell/navigation.js';
-import {installVenueCampus, installSiteCampus, CAMPUS_LAYER, sitesFrom, siteInRing, campusRow, CAMPUS_MIN_ZOOM, SITE_MAX_M} from '../js/shell/venue-campus.js';
-import {lonLatToTile} from '../js/shell/mvt.js';
+import {installVenueCampus, installSiteCampus, CAMPUS_LAYER, sitesFrom, siteInRing, campusRow, CAMPUS_MIN_ZOOM, SITE_MAX_M, installPlaceBuildings, buildingWords, PLACE_LAYER, PLACE_GROUND_LAYER, tileBox} from '../js/shell/venue-campus.js';
+import {lonLatToTile, lonLatToTileUnits} from '../js/shell/mvt.js';
 import {pageLanguage, languageHref, translate, translateIn, registerDictionary, registerNames, keepThai, englishDate, cutName, LANG} from '../js/shell/i18n.js';
 import {direction, directionLabel, countsText, reasonText, summaryText, badgeHtml, chipsOf, chipsHtml, tableHtml, chartHtml, panelHtml, sourceHtml, seriesOf,
   windowOf, cellText, pctText, compactText, periodLabel, dateLabel, shiftPeriod, TREND_SCHEMA, niceTicks, tickLabels, wireTrendTips, unitFor, readings, partsOf, trendFromPack, TREND_PACK_SCHEMA} from '../js/shell/trend.js';
@@ -1462,4 +1462,149 @@ test('campus: a broken entry of the site file is left out, and a site point far 
   const row = campusRow(MALL, {points: [[100.6805, 13.6402], [100.69, 13.65]], near: []});
   assert.deepEqual(row.points, [[100.6805, 13.6402]], `within ${SITE_MAX_M} m of the venue's point`);
   assert.equal(row.exclude, undefined); assert.equal(campusRow(MALL, null).points, undefined);
+});
+
+/* ---------- any place and its building (js/shell/venue-campus.js installPlaceBuildings, 0.8.0) ---------- */
+
+const NO_SITES = {'venue-sites.json': {sites: {}}, 'building-units/index.json': {provinces: []}};
+/** The drawing map with the basemap tiles whose answer has come: those of its buildings, and `hand` ('z/x/y'). */
+function placeMap(buildings, hand = []) {
+  const map = drawingMap(buildings), keys = new Set([...buildings.map(f => `14/${f.tile.x}/${f.tile.y}`), ...hand]);
+  map.style = {sourceCaches: {openmaptiles: {get _tiles() { return Object.fromEntries([...keys].map(k => { const [z, x, y] = k.split('/').map(Number); return [k, {tileID: {canonical: {z, x, y}}, hasData: () => true}]; })); }}}};
+  map.hand = keys;
+  return map;
+}
+const keyOf = (lon, lat) => { const t = lonLatToTile(lon, lat, 14); return `14/${t.x}/${t.y}`; };
+/** A point `east` and `north` metres from the mall's own. */
+const off = (east, north, [lon, lat] = [100.68, 13.64]) => [lon + (east * metre) / Math.cos((lat * Math.PI) / 180), lat + north / 110574];
+const place = ([lon, lat], more = {}) => ({id: 'p', lon, lat, province: '', rowIds: ['row'], label: 'Place', ...more});
+async function tie(map, list, {files = NO_SITES, hosts = [], ...options} = {}) {
+  const heard = [], asked = [];
+  const places = installPlaceBuildings(map, {base: 'x/', colors: () => ({fill: '#112233', near: '#445566'}), onChange: r => heard.push(r),
+    fetchJSON: async url => { asked.push(url); const f = files[url.slice(2)]; if (!f) throw new Error('404'); return f; }, ...options});
+  const settle = async () => { await wait(20); map.fire('idle'); await wait(190); };
+  places.update({places: list, hosts}); await settle(); await settle();
+  return {places, heard, asked, settle, drawn: () => map.getSource(PLACE_LAYER).data.features};
+}
+
+test('place: the building a pin stands in, also at its wall; else the nearest one within reach, with its distance', async () => {
+  const house = basemapBuilding(100.68, 13.64), far = basemapBuilding(...off(80, 0), 12, 14);
+  const inside = await tie(placeMap([house, far]), [place(off(4, 4))]);
+  assert.deepEqual({...inside.places.stateOf('p')}, {how: 'inside', distanceM: 0, buildings: 1, of: 1, areaM2: 572, heightM: 14, heightKnown: true, heightFrom: 'osm', siteId: '', checkedOn: '', basis: '', source: 'osm', complete: true});
+  assert.equal((await tie(placeMap([house, far]), [place(off(14, 0))])).places.stateOf('p').how, 'inside', '2 m from the wall is at it');
+  const near = await tie(placeMap([house, far]), [place(off(20, 0))]), s = near.places.stateOf('p');
+  assert.equal(s.how, 'nearest'); assert.ok(Math.abs(s.distanceM - 8) < 0.3, String(s.distanceM));
+  assert.equal(near.places.features().length, 1); assert.equal(near.places.features()[0].properties.display_height_m, 14.4);
+  assert.equal((await tie(placeMap([house, far]), [place(off(40, 0))])).places.stateOf('p').how, 'none', '28 m from both walls: out of reach, never guessed');
+  assert.equal((await tie(placeMap([house, far]), [place(off(40, 0), {reachM: 40})])).places.stateOf('p').how, 'nearest', 'a place may say its own reach');
+  assert.equal((await tie(placeMap([house, far]), [place(off(20, 0))], {reachM: 0})).places.stateOf('p').how, 'none', '0 = never the nearest one');
+});
+
+test('place: a hut, or a building that holds another place of the page, is not taken for the nearest one', async () => {
+  const hut = basemapBuilding(...off(6, 0), 1.6), other = basemapBuilding(...off(-20, 0), 10), third = basemapBuilding(...off(0, 34), 12);
+  const free = await tie(placeMap([hut, other, third]), [place(off(0, 0))]);
+  assert.ok(Math.abs(free.places.stateOf('p').distanceM - 10) < 0.3, 'the hut of 10 m² is skipped');
+  for (const exclude of [[off(-20, 2)], [{id: 'q', lon: off(-20, 2)[0], lat: off(-20, 2)[1]}], () => [{id: 'q', point: off(-20, 2)}]]) {
+    const s = (await tie(placeMap([hut, other, third]), [place(off(0, 0), {exclude})])).places.stateOf('p');
+    assert.ok(Math.abs(s.distanceM - 22) < 0.3, `the building of the other place is its own (${s.distanceM})`);
+  }
+});
+
+test('place: building points of the data go first, then the checked site, then the point itself', async () => {
+  const files = {'venue-sites.json': {sites: {'SC-1': {points: SITE, n: 4, checkedOn: '2026-11-06'}}}, 'building-units/index.json': {provinces: []}};
+  const all = () => [...SITE.map(p => basemapBuilding(...p)), basemapBuilding(100.6785, 13.6415), basemapBuilding(100.6845, 13.6432)];
+  const listed = await tie(placeMap(all()), [place(SITE[0], {points: [[100.6785, 13.6415], [100.6845, 13.6432]], how: 'name'})], {files});
+  assert.deepEqual([listed.places.stateOf('p').how, listed.places.stateOf('p').buildings, listed.places.stateOf('p').basis], ['listed', 2, 'name']);
+  assert.ok(listed.places.stateOf('p').distanceM > 100, 'the distance of the pin to its listed building is said');
+  const lost = await tie(placeMap(all()), [place(SITE[0], {points: [[100.6771, 13.6441]]})], {files});
+  assert.equal(lost.places.stateOf('p').how, 'site', 'a listed point no building holds any more: the next rule answers');
+  assert.deepEqual([lost.places.stateOf('p').buildings, lost.places.stateOf('p').of, lost.places.stateOf('p').siteId, lost.places.stateOf('p').checkedOn], [4, 4, 'SC-1', '2026-11-06']);
+  assert.equal((await tie(placeMap(all()), [place(SITE[1], {siteId: 'SC-1'})], {files})).places.stateOf('p').how, 'site');
+  assert.equal((await tie(placeMap(all()), [place(SITE[1])], {files, locateSites: false})).places.stateOf('p').how, 'inside', 'a page whose places are no shops is not widened to the mall');
+  const own = await tie(placeMap(all()), [place([100.6785, 13.6415])], {files});
+  assert.equal(own.places.stateOf('p').how, 'inside'); assert.equal(own.places.stateOf('p').siteId, '');
+  assert.deepEqual((await tie(placeMap(all()), [place([100.6785, 13.6415])], {locateSites: false})).asked.filter(u => u.endsWith('venue-sites.json')), [], 'and does not read the site file');
+});
+
+test('place: the reach crosses a tile edge; nothing is said before every tile it needs is read', async () => {
+  const t = lonLatToTile(100.68, 13.64, 14), east = tileBox(t)[2], [lon] = off(-6, 0, [east, 13.64]), wall = off(24, 0, [east, 13.64]);
+  const house = basemapBuilding(wall[0], wall[1], 12), map = placeMap([house], [`14/${t.x}/${t.y}`]);
+  map.getBounds = () => ({contains: () => true});
+  map.hand.delete(`14/${t.x + 1}/${t.y}`); map.querySourceFeatures = () => (map.hand.has(`14/${t.x + 1}/${t.y}`) ? [house] : []);
+  const {places, settle, heard} = await tie(map, [place([lon, 13.64])]);
+  assert.equal(places.stateOf('p'), undefined, 'the next tile is not read yet'); assert.equal(heard.length, 0);
+  map.hand.add(`14/${t.x + 1}/${t.y}`); await settle();
+  assert.equal(places.stateOf('p').how, 'nearest'); assert.ok(Math.abs(places.stateOf('p').distanceM - 18) < 0.5);
+  assert.equal(heard.length, 1); assert.equal(heard[0].features.length, 1); assert.equal(heard[0].byPlace.get('p').how, 'nearest');
+  const empty = await tie(placeMap([], [keyOf(100.68, 13.64)]), [place([100.68, 13.64])]);
+  assert.equal(empty.places.stateOf('p').how, 'none', 'a tile that came without any building is an answer');
+  assert.equal(empty.heard.length, 1, 'and the page hears of it');
+  assert.equal((await tie(placeMap([], []), [place([100.68, 13.64])])).places.stateOf('p'), undefined);
+});
+
+test('place: inside a CityMETER unit OpenStreetMap goes first, and the nearest one is never the copy of a building it draws', async () => {
+  const box = [100.67, 13.63, 100.69, 13.65], ring = [[100.67, 13.63], [100.69, 13.63], [100.69, 13.65], [100.67, 13.65], [100.67, 13.63]];
+  const files = {'venue-sites.json': {sites: {}}, 'building-units/index.json': {provinces: [{province: 'SPK', cm: 1}]},
+    'building-units/SPK.json': {province: 'SPK', units: [{id: 'u', code: 'u', name: 'u', source: 'cm', bbox: box, tileType: 'MUNICIPALITY', tileUnits: [{id: 't', bbox: box}], outline: [[ring]]}]}};
+  const model = (list, tile) => ({extent: 4096, features: list.map(([at, r, h]) => ({type: 3, properties: {height_m: h}, rings: () => [basemapBuilding(...at, r).geometry.coordinates[0].slice().reverse().map(([x, y]) => lonLatToTileUnits(x, y, tile))]}))});
+  const run = (osm, cm, at) => tie(placeMap(osm, [keyOf(100.68, 13.64)]), [place(at, {province: 'SPK'})], {files, loadTile: async q => model(cm, q.tile)});
+  const only = await run([], [[off(0, 0), 10, 9]], off(18, 0)), s = only.places.stateOf('p');
+  assert.deepEqual([s.how, s.source, s.heightM, s.heightKnown, s.heightFrom], ['nearest', 'citymeter', 9, true, 'citymeter']); assert.ok(Math.abs(s.distanceM - 8) < 0.5);
+  // OpenStreetMap draws the same building 3 m further west, without a height: its footprint, with the model's height.
+  const both = await run([basemapBuilding(...off(-3, 0), 10, 5)], [[off(0, 0), 10, 9]], off(18, 0)), b = both.places.stateOf('p');
+  assert.deepEqual([b.how, b.source, b.heightM, b.heightFrom], ['nearest', 'osm', 9, 'citymeter']); assert.ok(Math.abs(b.distanceM - 11) < 0.5, String(b.distanceM));
+  const failed = await tie(placeMap([], [keyOf(100.68, 13.64)]), [place(off(0, 0), {province: 'SPK'})], {files, loadTile: async () => { throw new Error('503'); }});
+  assert.equal(failed.places.stateOf('p'), undefined, 'a tile that failed is not “no building”');
+});
+
+test('place: a building only near the pin has a dashed sign on the ground, a listed one a solid line; the colour stays solid', async () => {
+  const near = await tie(placeMap([basemapBuilding(100.68, 13.64)]), [place(off(20, 0))]);
+  const [sign, solid] = near.drawn();
+  assert.deepEqual([sign.properties.render_as, sign.geometry.type, solid.properties.render_as], ['ground', 'MultiLineString', 'extrusion']); assert.ok(sign.geometry.coordinates.length > 8);
+  const map = placeMap([basemapBuilding(100.68, 13.64)]), listed = await tie(map, [place(off(20, 0), {points: [off(0, 0)]})]);
+  assert.equal(listed.drawn()[0].geometry.type, 'LineString');
+  assert.equal(map.getLayer(PLACE_LAYER).paint['fill-extrusion-opacity'], 1); assert.deepEqual(map.getLayer(PLACE_LAYER).paint['fill-extrusion-color'], ['coalesce', ['get', 'color'], '#112233']);
+  assert.equal(map.getLayer(PLACE_GROUND_LAYER).paint['line-color'], '#445566'); assert.deepEqual([...map.layers.keys()], [PLACE_GROUND_LAYER, PLACE_LAYER], 'the sign lies under the building');
+  const inside = await tie(placeMap([basemapBuilding(100.68, 13.64)]), [place(off(0, 0))]);
+  assert.deepEqual(inside.drawn().map(f => f.properties.render_as), ['extrusion'], 'no sign on a building the pin stands in');
+  assert.ok(inside.drawn().every(f => !('_ring' in f)), 'the working ring is not handed to the map');
+  // A page that draws the building itself (floor by floor): the finder answers, the map gets nothing.
+  const own = placeMap([basemapBuilding(100.68, 13.64)]), {places} = await tie(own, [place(off(0, 0))], {layer: false, onSelect: () => {}});
+  assert.equal(places.features().length, 1); assert.equal(places.stateOf('p').how, 'inside'); assert.deepEqual([...own.layers.keys()], []);
+  places.update({places: []}); assert.equal(places.features().length, 0); places.dispose();
+});
+
+test('place: two places in one building draw it once with the rows of both; the page is told once, and not from its own update', async () => {
+  const map = placeMap([basemapBuilding(100.68, 13.64), basemapBuilding(...off(60, 0))]);
+  const {places, heard, settle} = await tie(map, [place(off(2, 2), {id: 'a', rowIds: ['r1'], color: '#abcdef'}), place(off(-20, 0), {id: 'b', rowIds: ['r2']}), place(off(60, 0), {id: 'c', rowIds: ['r3']})]);
+  const f = places.features();
+  assert.equal(f.length, 2); assert.deepEqual([f[0].properties.place_ids, f[0].properties.outlet_ids, f[0].properties.how, f[0].properties.color], [['a', 'b'], ['r1', 'r2'], 'inside', '#abcdef']);
+  assert.equal(places.stateOf('b').how, 'nearest'); assert.equal(places.rings().length, 2); assert.equal(heard.length, 1);
+  places.update({places: [place(off(60, 0), {id: 'c', rowIds: ['r3']})]}); assert.equal(places.features().length, 1, 'known already: drawn at once'); await settle();
+  assert.equal(heard.length, 1);
+  places.update({places: [place(off(60, 0), {id: 'c', rowIds: ['r3']})], hosts: [basemapBuilding(...off(60, 0), 20).geometry.coordinates[0]]});
+  assert.equal(places.features().length, 0, 'a footprint the page draws itself is not drawn twice'); assert.equal(places.stateOf('c').how, 'inside');
+  places.dispose(); assert.equal(map.getSource(PLACE_LAYER), undefined); assert.equal(map.getLayer(PLACE_GROUND_LAYER), undefined);
+});
+
+test('place: the marker stands in the building — on its own point inside, in front of the pin on a long row — at the height of the roof', async () => {
+  const own = await tie(placeMap([basemapBuilding(100.68, 13.64)]), [place(off(5, 3))]);
+  assert.deepEqual(own.places.anchorOf('p').slice(0, 2), off(5, 3)); assert.equal(own.places.anchorOf('p')[2], 14.4);
+  const row = basemapBuilding(100.68, 13.64), [w, s] = off(-60, 10), [e, n] = off(60, 22);
+  row.geometry.coordinates = [[[w, s], [e, s], [e, n], [w, n], [w, s]]];
+  const long = await tie(placeMap([row]), [place(off(45, 0))]), [lon, lat] = long.places.anchorOf('p');
+  assert.ok(lon > off(38, 0)[0] && lon < off(52, 0)[0], 'not in the middle of the row'); assert.ok(lat > off(0, 12)[1] && lat < off(0, 22)[1], 'behind the wall');
+  assert.equal((await tie(placeMap([basemapBuilding(...off(200, 0))]), [place(off(0, 0))])).places.anchorOf('p'), null, 'no building, no other place for the marker');
+});
+
+test('place: the status line is the same on every page, in Thai and in English', () => {
+  const words = (state, options) => buildingWords(state, options);
+  assert.equal(words(undefined), '');
+  assert.equal(words({how: 'inside'}), 'อาคารที่หมุดตั้งอยู่');
+  assert.equal(words({how: 'nearest', distanceM: 8.2}), 'อาคารที่ใกล้หมุดที่สุด ห่าง 8 ม. · ยังไม่ยืนยันว่าเป็นหลังนี้');
+  assert.equal(words({how: 'site', buildings: 6}), 'ทั้งโครงการ 6 อาคาร'); assert.equal(words({how: 'site', buildings: 6}, {unit: 'ศูนย์'}), 'ทั้งศูนย์ 6 อาคาร');
+  assert.equal(words({how: 'none'}), 'ยังไม่พบอาคารในแผนที่ตรงจุดนี้');
+  assert.equal(words({how: 'listed', buildings: 2}), 'อาคารตามพิกัดที่บันทึกไว้ 2 หลัง'); assert.equal(words({how: 'listed', buildings: 1}, {listed: 'อาคารชื่อเดียวกันใน OpenStreetMap'}), 'อาคารชื่อเดียวกันใน OpenStreetMap');
+  for (const how of ['inside', 'nearest', 'site', 'none', 'listed']) assert.doesNotMatch(words({how, distanceM: 3, buildings: 2}, {lang: 'en'}), /[\u0E00-\u0E7F]|undefined|NaN/, how);
+  assert.equal(words({how: 'nearest', distanceM: 8.2}, {lang: 'en'}), 'The building nearest to the pin, 8 m away · not confirmed as this one');
 });

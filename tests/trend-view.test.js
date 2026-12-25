@@ -11,12 +11,14 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {load, readJSON, textOf, ROOT} from './helpers.js';
 import {REGISTRATIONS_FILE, POPULATION_BASE, REGISTRATIONS_ID, POPULATION_ID, trendAt, provinceAt, populationFile, populationDoc, validTrend,
-  trendBlock, registrationsBlock, populationBlock, trendSources, registrationsAllZero} from '../js/trend-view.js';
+  trendBlock, registrationsBlock, populationBlock, trendSources, registrationsAllZero, REGISTRATIONS_MONTH_FILE, monthlyDocs, openYear, fullYears, openYearLine} from '../js/trend-view.js';
 import {TREND_SCHEMA, direction} from '../js/shell/trend.js';
 import {trendSection, renderOverview, provinceName} from '../js/panel.js';
 import {buildOverview} from '../js/profile-model.js';
 import {summarizeInsight} from '../js/area-insight.js';
-import {filterUnits, provinces} from '../js/model.js';
+import {filterUnits, provinces, provinceRows} from '../js/model.js';
+import {buildMeasure} from '../js/measure.js';
+import {inkFor, needsPlate} from '../js/scales.js';
 
 const registrations = readJSON('tests/fixtures/condo-registrations-cut.json');
 const pack = readJSON('tests/fixtures/population-pack-cut.json');
@@ -132,8 +134,12 @@ test('the section: two headings that call it the area’s context, before the on
     const units = filterUnits(data.units, {}, data.groups);
     const trend = {registrations: registrationsBlock(registrations, 'TH', {nameOf: nameOf(lang), lang}), people: populationBlock(people, 'TH', {nameOf: nameOf(lang), lang}),
       source: trendSources({registrations, population: people}, lang)};
-    const html = renderOverview({insight: summarizeInsight(units, {provinces: provinces(), nameOf: name}), overview: buildOverview(units, {data, nameOf: name, records, points}),
-      ctx: {meta: data.meta, index, lang, trend}});
+    const scope = {data, records, status: '', type: '', province: ''};
+    const paint = v => { const fill = data.scale.fillOf(v); return {fill, ink: inkFor(fill), plate: needsPlate(fill)}; };
+    const html = renderOverview({insight: summarizeInsight(units, {...scope, provinces: provinces(), nameOf: name}),
+      overview: buildOverview(units, {...scope, metric: 'median', allUnits: units, nameOf: name, points}),
+      measure: buildMeasure(provinceRows(units, scope), {metric: 'median', scale: data.scale}),
+      ctx: {meta: data.meta, scale: data.scale, paint, index, lang, trend, recordsLoaded: true}});
     assert.equal((html.match(/id="ctx-trend"/g) || []).length, 1, 'one anchor for the section');
     assert.equal((html.match(/class="panel-section trend-section"/g) || []).length, 2);
     assert.ok(html.indexOf('id="ctx-trend"') < html.indexOf('panel-foot provenance'), 'before the provenance line');
@@ -152,4 +158,60 @@ test('the section: two headings that call it the area’s context, before the on
     // the page's own measure is untouched by the context
     assert.match(t, lang === 'th' ? /8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย/ : /8,559 records in the appraisal list 8,060 pass the research register’s count rule/);
   }
+});
+
+/* ---------- a year that is not over ---------- */
+
+const monthPack = readJSON('tests/fixtures/condo-registrations-month-cut.json');
+/** The yearly file once it carries the year in progress: 2567 and 2568 whole, 2569 up to the last month reported. */
+const withOpenYear = (more = {}) => ({...registrations, time: {...registrations.time, end: '2026', ...more},
+  areas: {...registrations.areas, TH: [...registrations.areas.TH.filter(r => r[0] < '2024'), ['2024', 148, 'measured'], ['2025', 129, 'measured'], ['2026', 84, 'measured']]}});
+
+test('the monthly registrations: one file of counts, or a pack of counts and units; another measure is no monthly file', () => {
+  assert.equal(REGISTRATIONS_MONTH_FILE, '../administrativearea/data/trend/condo-registrations-month.json');
+  const months = monthlyDocs(monthPack);
+  assert.deepEqual([months.count.measure.id, months.units.measure.id], ['condo-registrations-month', 'condo-registrations-month-units']);
+  assert.deepEqual([months.count.areas.TH.length, months.count.time.start, months.count.time.end], [35, '2024-01', '2026-11']);
+  assert.equal(months.count.areas.TH.reduce((n, r) => n + r[1], 0), 386, 'a registration reported in two months is counted once');
+  const alone = monthlyDocs(months.count);
+  assert.deepEqual([alone.count, alone.units], [months.count, null], 'one citymeter-trend/1 file of counts');
+  assert.equal(monthlyDocs(registrations), null, 'the yearly file is not a monthly one');
+  assert.equal(monthlyDocs(pack), null, 'the population pack holds no registrations');
+  assert.equal(monthlyDocs(null), null);
+});
+
+test('the open year is known from the monthly file, else from the file’s own mark, else from the day it was read; a full file has none', () => {
+  const months = monthlyDocs(monthPack), doc = withOpenYear();
+  assert.deepEqual(openYear(doc, months), {year: '2026', through: '2026-11'});
+  assert.deepEqual(openYear(withOpenYear({preliminaryFrom: '2026'})), {year: '2026', through: ''});
+  assert.deepEqual(openYear(doc), {year: '2026', through: ''}, 'measured up to the year it was read in');
+  assert.equal(openYear({...doc, source: {...doc.source, retrievedAt: '2027-01-15T10:00:00+07:00'}}), null, 'read after the year ended: the year is whole');
+  assert.equal(openYear(registrations), null, 'the last measured year is over');
+  // The bars and the direction never compare the open year: its points read “not yet”.
+  const full = fullYears(doc, openYear(doc, months));
+  assert.deepEqual(full.areas.TH.slice(-3), [['2024', 148, 'measured'], ['2025', 129, 'measured'], ['2026', null, 'not_yet']]);
+  assert.deepEqual(doc.areas.TH.at(-1), ['2026', 84, 'measured'], 'the file itself is not changed');
+  assert.equal(fullYears(doc, null), doc);
+  const d = direction(full, 'TH', {});
+  assert.deepEqual([d.latest.period ?? d.latest.end, d.latest.value], ['2025', 129], 'the direction stops at the last full year');
+});
+
+test('the open year in words: its count up to the month reported, then the last 12 report months against the 12 before', () => {
+  const months = monthlyDocs(monthPack), doc = withOpenYear();
+  const th = textOf(openYearLine(doc, months, 'TH', {nameOf: nameOf('th'), lang: 'th'}));
+  assert.equal(th, '2569 (ถึง พ.ย.): 84 แห่ง 12 เดือนล่าสุด (ธ.ค. 2568 – พ.ย. 2569) 103 แห่ง เทียบ 138 แห่งใน 12 เดือนก่อนหน้า · 37,829 ห้องชุด เทียบ 58,086 · ปีที่ยังไม่ครบไม่นำไปเทียบกับปีเต็ม');
+  const en = textOf(openYearLine(doc, months, 'TH', {nameOf: nameOf('en'), lang: 'en'}));
+  assert.equal(en, '2026 (to Nov): 84 condominiums Latest 12 report months (Dec 2025 – Nov 2026) 103 , against 138 in the 12 months before · 37,829 units, against 58,086 · a year that is not over is not compared with full years');
+  assert.ok(!THAI.test(en));
+  // Without the monthly file the open year stands alone and says so; a full file adds no line.
+  assert.equal(textOf(openYearLine(doc, null, 'TH', {lang: 'th'})), '2569 (ยังไม่ครบปี): 84 แห่ง · ปีที่ยังไม่ครบไม่นำไปเทียบกับปีเต็ม');
+  assert.equal(openYearLine(registrations, null, 'TH', {lang: 'th'}), '');
+  const block = registrationsBlock(doc, 'TH', {months, nameOf: nameOf('th'), lang: 'th'});
+  assert.match(block, /<p class="trend-open" data-open-year="2026">/);
+  // The open year is never read as a fall: the sentence, the bars and the table above its line stop at the last full year.
+  const [above, line] = textOf(block).split('2569 (ถึง พ.ย.)');
+  assert.match(above, /^ประเทศไทย · อาคารชุดจดทะเบียนใหม่: 129 แห่งในปี 2568 จาก 326 แห่งในปี 2558/);
+  assert.doesNotMatch(above, /\b84\b/, 'the count of the open year stands in its own line only');
+  assert.deepEqual(above.match(/2569[^\d]{0,22}/g), ['2569 ยังไม่ถึงรอบข้อมูล '], 'in the table the open year reads “not yet”');
+  assert.match(line, /^: 84 แห่ง 12 เดือนล่าสุด/);
 });

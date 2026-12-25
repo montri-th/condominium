@@ -1,20 +1,23 @@
 # CityMETER: Condominium
 
-> A map of the records in the Treasury Department's appraisal price list for condominium units in Thailand, as CityMETER holds them, by province, district and subdistrict. Thai and English. Release 0.1.0 (2026-12-25), data read 2026-12-24.
+> Where the Treasury Department's appraisal prices for condominium units in Thailand are high and low, what an area holds beyond its median, and each record's price floor by floor, as CityMETER holds the list, by province, district and building. Thai and English. Release 0.2.0 (2026-12-25), data read 2026-12-24.
 
-What is counted: one appraisal record id. A record is not a project, a building or a unit, and the count is not the number of condominiums in an area.
+What is counted: one appraisal record id. A record is not a project, a building or a unit, and the count is not the number of condominiums in an area. A figure about prices counts the records with a residential price and says that number beside it.
 
 - 8,559 records in the appraisal list; 8,060 pass the research register's count rule; 499 wait for a check (286 area conflict, 213 not in the area listings the register read). Every record is shown with its status, at the owner's request.
-- A price is the official appraisal in baht per square metre, with its announcement and effective dates. It is not a market price.
-- A point on the map is the reference point the appraisal list holds for the record id. Its position is not verified.
-- The yearly condominium registrations and the monthly population are context for the area, from CityMETER · Administrative Area. They are another register and another unit.
+- A price is the official appraisal in baht per square metre, with its effective round. It is not a market price. The national median of the records' medians is 34,150 from 8,423 records; the top 10% starts at 80,500.
+- One national scale (LDS `price`, 41 samples by national percentile): the same price has the same colour for a province, a district, a mark and a floor.
+- Reading purchasing power from these prices is an inference from a proxy: the price level of the homes, not what the residents earn. The page labels every such sentence “Inference”.
+- A solid mark stands on the building the record is matched to (by name, or by position, size and floors: right in about 9 of 10). An open ring is the reference point the appraisal list holds for the record id; its position is not verified.
+- The yearly condominium registrations and the monthly population are context for the area, from CityMETER · Administrative Area. They are another register and another unit. A year that is not over is not compared with a full year.
 
 Do not infer sales, occupancy, footfall, income or demand from these records.
 
 ## Files
 
-- [Data method](DATA_METHOD.md): sources, count rule, areas, points, prices, limits
+- [Data method](DATA_METHOD.md): sources, count rule, areas, points and buildings, prices and the national scale, floors, units, the reading beyond the average, limits
 - [Product statement](PRODUCT_STATEMENT.md): who it is for and why (Thai)
-- [data/condos.json](data/condos.json): totals by country, province and district; `meta` holds sources and definitions
+- [data/condos.json](data/condos.json): totals and price summaries by country, province and district; `meta` holds sources, the price scale and definitions
 - [data/records.json](data/records.json): the 8,559 records
+- [data/floors/](data/floors/00.json): the prices floor by floor, 64 files by record id (00.json … 3f.json)
 - [data/record-points.json](data/record-points.json): reference points of 7,950 records (positions not verified)
