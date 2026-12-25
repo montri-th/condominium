@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load, readJSON, textOf} from './helpers.js';
-import {shardOf, readClass, sectionsOf, buildSection, hasPrice, floorCode, floorText, floorsText, fitLine, FIT, FOLD_FROM,
+import {shardOf, readClass, sectionsOf, buildSection, otherRounds, otherText, hasPrice, floorCode, floorText, floorsText, fitLine, FIT, FOLD_FROM,
   classText, readingOf, sectionHTML, keysOf, sectionTable, unreadHTML, sectionFacts, buildingText, setText} from '../js/section.js';
 
 const CHECK = 'e10b0ef7-2e88-4f75-be5b-6d750a688c3e';
@@ -138,6 +138,73 @@ test('the check record: 185 ราชดำริ, floors 7–33 at 257,900–31
   assert.deepEqual(readingOf(s, '1:0', {words: data.meta.section, unit: 'baht/sq m', effective: sets[0].effective, lang: 'en'}), {floor: 'floor 1', what: 'Office unit', price: '309,000 baht/sq m', date: 'effective 1 Jan 2020', levels: [1]});
   const html = sectionHTML(s, {words: data.meta.section, paint, unit: 'บาท/ตร.ม.', effective: sets[0].effective, lang: 'th'});
   assert.equal((html.match(/class="slab is-priced/g) || []).length, 27 + 9 + 2, '27 floors, 9 units of two floors, the office and the parking: each with its price');
+});
+
+test('a floor another price round names and the open one does not is drawn without a price: “ไม่มีในบัญชีรอบนี้” and what that round calls it', () => {
+  const {data} = load(), words = data.meta.section;
+  // The open round prices floors 1–5; the round of 2019 also names common floors 6–7 and a common basement; a round
+  // without a date names a floor 9. No round names floor 8.
+  const shard = {classes: ['room', 'common', 'commonpark', 'shop'], records: {z: [
+    ['2024-01-01', [['', [[5, 0, 50000], [4, 0, 49000], [3, 0, 48000], [2, 0, 47000], [1, 3, 90000]]]]],
+    ['2019-01-01', [['', [[5, 0, 45000], [4, 0, 44000], [3, 0, 43000], [2, 0, 42000], [1, 3, 80000]], [[1, 6, 7], [2, -1, -1]]]]],
+    ['', [['', [[9, 0, 40000]]]]]]}};
+  const sets = sectionsOf(shard, 'z'), open = sets[0].buildings[0];
+  const others = otherRounds(sets, 0, open.name);
+  assert.deepEqual([...others].map(([level, o]) => [level, o.effective, o.cls.word]).sort((a, b) => b[0] - a[0]),
+    [[9, '', 'room'], [7, '2019-01-01', 'common'], [6, '2019-01-01', 'common'], [5, '2019-01-01', 'room'], [4, '2019-01-01', 'room'], [3, '2019-01-01', 'room'], [2, '2019-01-01', 'room'], [1, '2019-01-01', 'shop'], [-1, '2019-01-01', 'commonpark']],
+    'the latest other round speaks for a floor; the open round is left out');
+  assert.equal(otherRounds(sets, 0, 'another building').size, 0);
+  const plain = buildSection(open), s = buildSection(open, others);
+  assert.deepEqual([plain.top, plain.reach, plain.slots, plain.rows.length], [5, 5, 5, 5], 'without the other rounds: the open round alone');
+  assert.deepEqual([s.top, s.reach, s.slots, s.basements], [5, 9, 9, 1], 'the open round’s own top floor stays 5; the drawing reaches the highest floor any round names');
+  assert.deepEqual(s.rows.map(r => [r.level, r.cells.map(c => c.price).join('+') || (r.missing ? 'missing' : r.plain.word), r.other ? `${r.other.effective.slice(0, 4)}:${r.other.cls.word}` : '', r.slot]), [
+    [9, 'missing', ':room', 9], [8, 'missing', '', 8], [7, 'missing', '2019:common', 7], [6, 'missing', '2019:common', 6],
+    [5, '50000', '', 5], [4, '49000', '', 4], [3, '48000', '', 3], [2, '47000', '', 2], [1, '90000', '', 1], [-1, 'missing', '2019:commonpark', 0]]);
+  assert.deepEqual([s.facts.high.price, s.facts.low.price, s.facts.priced], [50000, 47000, 4], 'the figures are the open round’s own');
+  // The words: this round against no round at all; the other round's year and its class in small text.
+  const say = key => readingOf(s, key, {words, lang: 'th'});
+  assert.deepEqual(say('7:-'), {floor: 'ชั้น 7', what: 'ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง', price: 'ไม่มีราคา', date: '', levels: [7]});
+  assert.equal(say('8:-').what, 'ไม่มีในบัญชี', 'a floor no round names');
+  assert.equal(say('9:-').what, 'ไม่มีในบัญชีรอบนี้ · รอบที่ไม่ระบุวันที่มีผล: ห้องชุดพักอาศัย');
+  assert.equal(say('-1:-').what, 'ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง · ที่จอดรถ');
+  assert.equal(readingOf(s, '7:-', {words, lang: 'en'}).what, 'not in this round of the list · 2019 round: Common area');
+  assert.equal(otherText(s.rows[4], words), '', 'a floor of the open round carries no note');
+  const html = sectionHTML(s, {words, paint, unit: 'บาท/ตร.ม.', effective: '2024-01-01', lang: 'th'});
+  assert.match(html, /<div class="slab is-plain is-missing is-elsewhere" role="option" id="slab-7--" data-slab="7:-"[^>]*style=""><span class="slab-word">ไม่มีในบัญชีรอบนี้<\/span><small class="slab-note">รอบปี 2562: ส่วนกลาง<\/small><\/div>/);
+  assert.match(html, /<div class="slab is-plain is-missing" role="option" id="slab-8--"[^>]*style=""><span class="slab-word">ไม่มีในบัญชี<\/span><\/div>/);
+  for (const m of html.matchAll(/<div class="slab is-plain[^>]*style="([^"]*)">(.*?)<\/div>/g)) {
+    assert.equal(m[1], '', 'never a colour of the price scale');
+    assert.doesNotMatch(m[2], /data-number|\d{2},\d{3}/, 'never a price, never a zero');
+  }
+  assert.doesNotMatch(textOf(html), /(^| )0( |$)/);
+  assert.deepEqual(keysOf(s), ['9:-', '8:-', '7:-', '6:-', '5:0', '4:0', '3:0', '2:0', '1:0', '-1:-']);
+  assert.match(textOf(sectionTable(s, {words, unit: 'บาท/ตร.ม.', lang: 'th'})), /^ชั้น ประเภท บาท\/ตร\.ม\. ชั้น 9 ไม่มีในบัญชีรอบนี้ · รอบที่ไม่ระบุวันที่มีผล: ห้องชุดพักอาศัย — ชั้น 8 ไม่มีในบัญชี — ชั้น 7 ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง — /);
+  // Three or more floors alike in what the other round calls them fold into one slab; a different class does not join them.
+  const tall = {classes: ['room', 'common', 'commonpark'], records: {t: [['2024-01-01', [['', [[1, 0, 30000]]]]], ['2020-01-01', [['', [[1, 0, 29000]], [[1, 2, 5], [2, 6, 6]]]]]]}};
+  const ts = sectionsOf(tall, 't'), folded = buildSection(ts[0].buildings[0], otherRounds(ts, 0, ''));
+  assert.deepEqual(folded.rows.map(r => (r.type === 'fold' ? ['fold', r.from, r.to, r.other.cls.word] : [r.level, r.other?.cls.word || ''])), [[6, 'commonpark'], ['fold', 2, 5, 'common'], [1, '']]);
+  assert.match(sectionHTML(folded, {words, paint, lang: 'th'}), /<span class="slab-word">ไม่มีในบัญชีรอบนี้ · 4 ชั้น<\/span><small class="slab-note">รอบปี 2563: ส่วนกลาง<\/small>/);
+  // Opened on the earlier round, the same building reads the other way: its own floors, nothing missing.
+  const earlier = buildSection(sets[1].buildings[0], otherRounds(sets, 1, ''));
+  assert.deepEqual(earlier.rows.filter(r => r.other).map(r => r.level), [9], 'only the floor the undated round adds');
+  assert.equal(earlier.rows.find(r => r.level === 7).plain.word, 'common');
+});
+
+test('the check record with its other round: floors 34–35 and 2–6 of the 2019 list are drawn in the 2020 round as not in this round', () => {
+  const {data} = load(), words = data.meta.section;
+  const sets = sectionsOf(readJSON(`data/floors/${shardOf(CHECK)}.json`), CHECK), b = sets[0].buildings[0];
+  const s = buildSection(b, otherRounds(sets, 0, b.name));
+  assert.deepEqual([s.top, s.reach, s.slots, s.rows.length], [33, 35, 35, 32], 'the top floor of the 2020 round stays 33; the drawing has the 35 floors of the building on the map');
+  assert.deepEqual(s.rows.slice(0, 3).map(r => [r.level, r.missing, r.other && `${r.other.effective}:${r.other.cls.word}`]), [[35, true, '2019-01-01:common'], [34, true, '2019-01-01:common'], [33, false, null]]);
+  const fold = s.rows.find(r => r.type === 'fold');
+  assert.deepEqual([fold.from, fold.to, fold.missing, fold.other.cls.word], [2, 6, true, 'commonpark']);
+  assert.deepEqual([readingOf(s, '35:-', {words}).what, readingOf(s, '6:-', {words}).what], ['ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง', 'ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง · ที่จอดรถ']);
+  assert.deepEqual([s.facts.high, s.facts.low, s.facts.priced], [{level: 33, high: 33, price: 319100}, {level: 7, high: 7, price: 257900}, 27], 'the figures do not move');
+  assert.equal(s.floorSlots().length, 35);
+  assert.deepEqual(s.floorSlots().slice(0, 2).map(f => [f.slot, f.level, f.cells.length]), [[35, 35, 0], [34, 34, 0]]);
+  // Opened on the 2019 round, those floors are its own common floors.
+  const before = buildSection(sets[1].buildings[0], otherRounds(sets, 1, ''));
+  assert.deepEqual([before.top, before.reach, before.rows[0].plain.word, before.rows.some(r => r.other)], [35, 35, 'common', false]);
 });
 
 test('every record: its floors are in its shard, and the browser’s model gives the builder’s figures', () => {

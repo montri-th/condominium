@@ -35,6 +35,7 @@ Twenty views, each with no console error, no failed request for a file of its ow
 - Text size: no text under 12 px, apart from the shell's back button on the phone sheet, which the shell shows as an icon with its word hidden.
 - Long names on map tags end with an ellipsis; the whole name is in the tag's title.
 - Every view ends with the sentence of what the figures mean for a decision, under the chip “อนุมาน / Inference”, and then the one provenance line.
+- 185 ราชดำริ again after the floors of another round were added to the section: floors 35 and 34 read “ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง”, grey like the two top slabs of the building on the map.
 - The pictures were looked at one by one. Three things were corrected after looking: the counter of condominiums on screen left out the open record whose building is drawn; a Thai name on a map tag of an English page carried no language mark; the comparison chart gave a rank to provinces with fewer than five prices.
 
 ## Not covered by this local render

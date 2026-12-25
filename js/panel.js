@@ -559,7 +559,7 @@ export function renderRecord(p, ctx = {}) {
   const place = [districtText(area, r.province, lang), provinceName(r.province, lang)].filter(Boolean).join(' · ');
   const top = r.topFloor ?? r.floors;
   const tiles = [
-    top == null ? metricTile('—', t('ชั้นบนสุด', 'top floor'), 'level', t('บัญชีไม่ระบุชั้น', 'The list states no floor'), lang) : metricTile(top, t('ชั้นบนสุด', 'top floor'), 'level', t('ชั้นสูงสุดที่บัญชีระบุ', 'The highest floor the list names'), lang),
+    top == null ? metricTile('—', t('ชั้นบนสุด', 'top floor'), 'level', t('บัญชีไม่ระบุชั้น', 'The list states no floor'), lang) : metricTile(top, t('ชั้นบนสุด', 'top floor'), 'level', t('ชั้นสูงสุดที่บัญชีรอบล่าสุดระบุ', 'The highest floor the latest round of the list names'), lang),
     r.buildings == null ? metricTile('—', t('อาคาร', 'buildings'), 'building', t('บัญชีไม่ระบุจำนวนอาคาร', 'The list states no number of buildings'), lang) : metricTile(r.buildings, t('อาคาร', r.buildings === 1 ? 'building' : 'buildings'), 'building', t('จำนวนอาคารตามที่บัญชีระบุ', 'Buildings as the list states'), lang),
     r.units ? metricTile(`${r.unitsAtLeast ? '≥ ' : ''}${num(r.units, lang)}`, t(r.unitsAtLeast ? 'ห้องชุดเป็นอย่างน้อย' : 'ห้องชุด', r.unitsAtLeast ? 'units at least' : 'units'), 'segment', t('จำนวนห้องชุดในทะเบียนอาคารชุดของกรมที่ดิน จับคู่ด้วยชื่อและอำเภอ', 'Units in the Department of Lands’ condominium register, joined by name and district'), lang)
       : metricTile('—', t('ห้องชุด', 'units'), 'segment', t('ยังจับคู่กับทะเบียนอาคารชุดของกรมที่ดินไม่ได้', 'Not joined to the Department of Lands’ condominium register'), lang)].join('');

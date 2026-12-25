@@ -1071,3 +1071,5 @@ button.area-row:hover, .hidden-row:hover { background: var(--surface-alt); }
   .record-tag { max-width: 140px; }
 }
 .chart-after { margin: 10px 0 0; line-height: 1.55; }
+/* A floor another price round names and the open one does not: quiet like any floor without a price, with what that round calls it. */
+.slab-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text-metadata); }

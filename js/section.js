@@ -14,6 +14,9 @@
  *    prices of a floor stand side by side; a unit of two floors spans both
  *  - a floor the list names without a price is a quiet slab with its word; a floor it does not name reads “ไม่มีในบัญชี” —
  *    never 0; three or more alike fold into one slab that says how many
+ *  - a floor that another price round of the record names and the open one does not is drawn all the same, without a
+ *    price and without a colour of the scale: “ไม่มีในบัญชีรอบนี้”, with what that round calls it (“รอบปี 2562:
+ *    ส่วนกลาง”). The drawing so holds every floor the building on the map is divided into (`otherRounds`)
  *  - 12A (or 12B …) stands where a floor 13 would when the list has no 13
  *  - no window, no size, no guess of a floor's use
  */
@@ -51,6 +54,25 @@ export function sectionsOf(shard, id) {
     unread: unread.map(([label, k, price]) => ({label, cls: at(k), price: price || null})),
     names,
   }))}));
+}
+
+/**
+ * What the other price rounds of a record say of one building, floor by floor: Map(level → {effective, cls}). The open
+ * round (index `at` of `sets`, the latest first) is left out; where several rounds name a floor, the latest speaks.
+ * The class is what that round calls the floor (its first price's class, or the class it names without a price); its
+ * prices stay in its own round. Pure.
+ */
+export function otherRounds(sets, at, name) {
+  const out = new Map();
+  (sets || []).forEach((set, i) => {
+    const b = i === at ? null : set.buildings.find(x => x.name === name);
+    if (!b) return;
+    const say = (level, cls) => { if (!out.has(level)) out.set(level, {effective: set.effective, cls}); };
+    for (const l of b.levels) say(l.level, l.cells[0]?.cls || null);
+    for (const run of b.plain) for (let v = run.from; v <= run.to; v++) say(v, run.cls);
+    for (const u of b.units) { say(u.low, u.cls); say(u.high, u.cls); }
+  });
+  return out;
 }
 
 /* ---------- the model ---------- */
@@ -111,35 +133,46 @@ export function fitLine(points) {
  * `slot` counts the floors above the ground from 1 (the building on the map is divided by `slots`). `units`: the units of
  * several floors with their lane and the rows they span. `facts`: highest and lowest price with their floors, the priced
  * floors, the price difference per floor when a line fits.
+ *
+ * `elsewhere` (from `otherRounds`): the floors another round names. One the open round does not name becomes a row of
+ * its own, `missing` with `other: {effective, cls}` — above the open round's top floor too, so `slots` counts every floor
+ * any round names. `top` stays the open round's own top floor; `reach` is the highest floor drawn.
  */
-export function buildSection(building) {
+export function buildSection(building, elsewhere = null) {
   const {names = {}} = building;
   const priced = new Map(building.levels.map(l => [l.level, l.cells])), plain = new Map();
   for (const run of building.plain) for (let v = run.from; v <= run.to; v++) if (!plain.has(v) || run.cls.main === 'commonpark') plain.set(v, run.cls);
   const {units, lanes} = lanesOf(building.units);
   const spanned = v => units.filter(u => v >= u.low && v <= u.high);
   const levels = new Set([...priced.keys(), ...plain.keys(), ...units.flatMap(u => [u.low, u.high])]);
-  const over = [...levels].filter(v => v >= 1 && v < LEVELS.attic), under = [...levels].filter(v => v <= -1);
-  const top = over.length ? Math.floor(Math.max(...over)) : 0, deep = under.length ? Math.min(...under) : 0;
-  // The whole floors the list does not name, inside the building it describes. After 12A no 13 is missing.
+  const own = new Set(levels);
+  const topOf = set => { const over = [...set].filter(v => v >= 1 && v < LEVELS.attic); return over.length ? Math.floor(Math.max(...over)) : 0; };
+  const top = topOf(levels);
+  // The floors another round names join the drawing; the open round's own top floor stays `top`.
+  for (const v of elsewhere?.keys() || []) levels.add(v);
+  const reach = topOf(levels), under = [...levels].filter(v => v <= -1), deep = under.length ? Math.min(...under) : 0;
+  // The whole floors no round names, inside the building they describe. After 12A no 13 is missing.
   const no13 = levels.has(12.5) && !levels.has(13);
-  for (let v = 1; v <= top; v++) if (!levels.has(v) && !(v === 13 && no13)) levels.add(v);
+  for (let v = 1; v <= reach; v++) if (!levels.has(v) && !(v === 13 && no13)) levels.add(v);
   for (let v = -1; v >= deep; v--) levels.add(v);
   const known = v => priced.has(v) || plain.has(v) || spanned(v).length > 0;
+  const otherOf = v => (!own.has(v) && elsewhere?.get(v)) || null;
   const order = [...levels].sort((a, b) => b - a), above = order.filter(v => v > 0 && v < LEVELS.attic).length;
   let slot = above + 1;
   const floors = order.map(level => {
     const cells = (priced.get(level) || []).map((c, i) => ({...c, key: `${level}:${i}`}));
-    return {type: 'floor', level, cells, plain: cells.length ? null : plain.get(level) || null, missing: !known(level), slot: level > 0 && level < LEVELS.attic ? (slot -= 1) : 0};
+    const missing = !known(level);
+    return {type: 'floor', level, cells, plain: cells.length ? null : plain.get(level) || null, missing, other: missing ? otherOf(level) : null, slot: level > 0 && level < LEVELS.attic ? (slot -= 1) : 0};
   });
-  // Folds: neighbours alike, without a price and outside any unit of several floors.
-  const alike = f => (f.cells.length || spanned(f.level).length || f.level >= LEVELS.attic ? '' : f.missing ? 'missing' : f.plain.main);
+  // Folds: neighbours alike, without a price and outside any unit of several floors. Floors another round names fold
+  // only with floors that round calls the same.
+  const alike = f => (f.cells.length || spanned(f.level).length || f.level >= LEVELS.attic ? '' : f.missing ? `missing:${f.other ? `${f.other.effective}:${f.other.cls?.word || ''}` : ''}` : f.plain.main);
   const rows = [];
   for (let i = 0; i < floors.length;) {
     const kind = alike(floors[i]);
     let j = i + 1;
     while (kind && j < floors.length && alike(floors[j]) === kind && (floors[j].level > 0) === (floors[i].level > 0)) j++;
-    if (kind && j - i >= FOLD_FROM) rows.push({type: 'fold', from: floors[j - 1].level, to: floors[i].level, levels: floors.slice(i, j).map(f => f.level), slots: floors.slice(i, j).map(f => f.slot), plain: floors[i].plain, missing: floors[i].missing, cells: []});
+    if (kind && j - i >= FOLD_FROM) rows.push({type: 'fold', from: floors[j - 1].level, to: floors[i].level, levels: floors.slice(i, j).map(f => f.level), slots: floors.slice(i, j).map(f => f.slot), plain: floors[i].plain, missing: floors[i].missing, other: floors[i].other, cells: []});
     else rows.push(...floors.slice(i, j));
     i = j;
   }
@@ -152,7 +185,7 @@ export function buildSection(building) {
   const pick1 = better => homes.reduce((best, h) => (!best || better(h, best) ? h : best), null);
   // One price a floor for the line: its lowest price for a unit on that floor alone (a view or a penthouse is priced apart).
   const line = fitLine(floors.filter(f => f.slot && f.cells.some(c => c.cls.room && c.cls.storeys === 1)).map(f => [f.slot, Math.min(...f.cells.filter(c => c.cls.room && c.cls.storeys === 1).map(c => c.price))]));
-  return {name: building.name, names, rows, units: drawnUnits, lanes, unread: building.unread, slots: above, top, basements: floors.filter(f => f.level <= -1).length,
+  return {name: building.name, names, rows, units: drawnUnits, lanes, unread: building.unread, slots: above, top, reach, basements: floors.filter(f => f.level <= -1).length,
     ground: rows.findIndex(r => (r.type === 'fold' ? r.to : r.level) < 0),
     floorSlots: () => floors.filter(f => f.slot).map(f => ({slot: f.slot, level: f.level, cells: f.cells, units: drawnUnits.filter(u => f.level >= u.low && f.level <= u.high)})),
     facts: {high: pick1((a, b) => a.price > b.price || (a.price === b.price && a.level > b.level)), low: pick1((a, b) => a.price < b.price || (a.price === b.price && a.level < b.level)),
@@ -174,7 +207,16 @@ export function classText(cls, words, lang = 'th', short = false) {
   const more = cls.kinds.slice(1).map(k => (lang === 'en' ? w(kind(k)).toLowerCase() : w(kind(k))));
   return [w(kind(cls.main)), more.length ? t(`รวม${more.join(' ')}`, `with ${more.join(' and ')}`) : '', storeys, view ? say(view) : ''].filter(Boolean).join(' ');
 }
-const plainText = (row, words, lang) => (row.missing ? pick(lang)('ไม่มีในบัญชี', 'not in the list') : classText(row.plain, words, lang, true) || classText(row.plain, words, lang));
+const plainText = (row, words, lang) => (row.missing ? (row.other ? pick(lang)('ไม่มีในบัญชีรอบนี้', 'not in this round of the list') : pick(lang)('ไม่มีในบัญชี', 'not in the list'))
+  : classText(row.plain, words, lang, true) || classText(row.plain, words, lang));
+/** What another round calls a floor the open round does not name: “รอบปี 2562: ส่วนกลาง” · “2019 round: Common area”; '' when none does. */
+export function otherText(row, words, lang = 'th') {
+  if (!row?.other) return '';
+  const t = pick(lang), year = yearText(row.other.effective, lang), cls = row.other.cls ? classText(row.other.cls, words, lang, true) || classText(row.other.cls, words, lang) : '';
+  const round = year ? t(`รอบ${year}`, `${year} round`) : t('รอบที่ไม่ระบุวันที่มีผล', 'the round without an effective date');
+  return cls ? `${round}: ${cls}` : round;
+}
+const plainWhat = (row, words, lang) => [plainText(row, words, lang), otherText(row, words, lang)].filter(Boolean).join(' · ');
 
 /* ---------- the drawing ---------- */
 
@@ -187,9 +229,9 @@ export function readingOf(section, key, {words, unit = '', effective = '', lang 
   }
   const [level, i] = String(key).split(':'), row = section.rows.find(r => (r.type === 'fold' ? r.levels.includes(Number(level)) : r.level === Number(level)));
   if (!row) return null;
-  if (row.type === 'fold') return {floor: floorsText(row.from, row.to, section.names, lang), what: plainText(row, words, lang), price: t('ไม่มีราคา', 'no price'), date: '', levels: row.levels};
+  if (row.type === 'fold') return {floor: floorsText(row.from, row.to, section.names, lang), what: plainWhat(row, words, lang), price: t('ไม่มีราคา', 'no price'), date: '', levels: row.levels};
   const cell = row.cells[Number(i)];
-  return {floor: floorText(row.level, section.names, lang), what: cell ? classText(cell.cls, words, lang) : plainText(row, words, lang), price: cell ? `${num(cell.price, lang)} ${unit}` : t('ไม่มีราคา', 'no price'), date: cell ? date : '', levels: [row.level]};
+  return {floor: floorText(row.level, section.names, lang), what: cell ? classText(cell.cls, words, lang) : plainWhat(row, words, lang), price: cell ? `${num(cell.price, lang)} ${unit}` : t('ไม่มีราคา', 'no price'), date: cell ? date : '', levels: [row.level]};
 }
 
 /**
@@ -217,7 +259,7 @@ export function sectionHTML(section, {words, paint, unit = '', effective = '', l
     } else if (laneFrom(i) === 3 && !r.plain && r.type === 'floor' && !r.missing) cells = `<div class="slab-row${under} is-void" role="presentation" style="${area}"></div>`;
     else {
       const key = `${r.type === 'fold' ? r.to : r.level}:-`, count = r.type === 'fold' ? t(` · ${num(r.levels.length, lang)} ชั้น`, ` · ${num(r.levels.length, lang)} floors`) : '';
-      cells = `<div class="slab-row${under}" role="presentation" style="${area}">${option(key, words1(readingOf(section, key, {words, unit, lang})), `is-plain${r.missing ? ' is-missing' : ''}${r.type === 'fold' ? ' is-fold' : ''}`, '', `<span class="slab-word">${esc(plainText(r, words, lang))}${count}</span>`)}</div>`;
+      cells = `<div class="slab-row${under}" role="presentation" style="${area}">${option(key, words1(readingOf(section, key, {words, unit, lang})), `is-plain${r.missing ? ' is-missing' : ''}${r.other ? ' is-elsewhere' : ''}${r.type === 'fold' ? ' is-fold' : ''}`, '', `<span class="slab-word">${esc(plainText(r, words, lang))}${count}</span>${r.other ? `<small class="slab-note">${esc(otherText(r, words, lang))}</small>` : ''}`)}</div>`;
     }
     return `<span class="slab-mark data-number${r.type === 'fold' ? ' is-fold' : ''}${under}" aria-hidden="true" style="grid-row:${line}">${esc(mark)}</span>${cells}`;
   }).join('');
@@ -239,9 +281,9 @@ export function sectionTable(section, {words, unit = '', lang = 'th'} = {}) {
   const t = pick(lang);
   const line = (floor, what, price) => `<tr><th scope="row">${esc(floor)}</th><td>${esc(what)}</td><td class="num"><span class="data-number">${price == null ? '—' : num(price, lang)}</span></td></tr>`;
   const rows = section.rows.flatMap((r, i) => [
-    ...(r.type === 'fold' ? [line(floorsText(r.from, r.to, section.names, lang), plainText(r, words, lang), null)]
+    ...(r.type === 'fold' ? [line(floorsText(r.from, r.to, section.names, lang), plainWhat(r, words, lang), null)]
       : r.cells.length ? r.cells.map(c => line(floorText(r.level, section.names, lang), classText(c.cls, words, lang), c.price))
-        : r.plain || r.missing ? [line(floorText(r.level, section.names, lang), plainText(r, words, lang), null)] : []),
+        : r.plain || r.missing ? [line(floorText(r.level, section.names, lang), plainWhat(r, words, lang), null)] : []),
     ...section.units.filter(u => u.first === i).map(u => line(floorsText(u.low, u.high, section.names, lang), classText(u.cls, words, lang), u.price))]);
   return `<table class="price-table section-table"><thead><tr><th scope="col">${t('ชั้น', 'Floor')}</th><th scope="col">${t('ประเภท', 'Class')}</th><th scope="col" class="num">${esc(unit)}</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }

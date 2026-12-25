@@ -39,18 +39,20 @@ export function slabPrice(floor) {
 /**
  * How the linked buildings are drawn. features: the drawn building parts of the record (the shell's, each with
  * `site_point`: which linked point it belongs to); set: a price set (js/section.js#sectionsOf); link: the record's link;
- * heightKnown: the shell's state; slotsOf(name): the most floors any set of the record names for that building.
+ * heightKnown: the shell's state; slotsOf(name): the most floors any set of the record names for that building;
+ * sectionOf(building): the drawing of a building of the set — the page gives the one of its panel, which also holds the
+ * floors another round names (js/section.js#otherRounds), so the building is divided into the floors the section lists.
  * Returns {mode: 'floors'|'median', same: one price list for every building, why: ''|'shared'|'several'|'no_price', buildings: [{point, parts, name, section, slots,
  * heightM, floorM, estimated}]}.
  */
-export function stackPlan({features = [], set = null, link = null, heightKnown = true, slotsOf = () => 0} = {}) {
+export function stackPlan({features = [], set = null, link = null, heightKnown = true, slotsOf = () => 0, sectionOf = buildSection} = {}) {
   const groups = new Map();
   for (const f of features) { const k = f.properties.site_point ?? 0; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
   const built = [...groups].map(([point, parts]) => ({point, parts, heightM: Math.max(...parts.map(p => p.properties.height_m || 0))}));
   const median = why => ({mode: 'median', why, buildings: built});
   if (!built.length) return median('');
   if (link?.shared) return median('shared');
-  const sections = (set?.buildings || []).filter(hasPrice).map(b => { const s = buildSection(b); return {section: s, slots: Math.max(s.slots, slotsOf(b.name) || 0)}; }).filter(x => x.section.slots > 0);
+  const sections = (set?.buildings || []).filter(hasPrice).map(b => { const s = sectionOf(b); return {section: s, slots: Math.max(s.slots, slotsOf(b.name) || 0)}; }).filter(x => x.section.slots > 0);
   const homes = sections.filter(x => x.section.facts.high), lists = homes.length ? homes : sections;
   if (!lists.length) return median('no_price');
   const put = (b, x) => {

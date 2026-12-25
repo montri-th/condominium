@@ -45,7 +45,7 @@ import {installProvinceLayers, buildProvinceModel, provinceLocator, PROVINCE_FIL
 import {installDistrictLayers, decodeFrames, framesFile, DISTRICT_FILL_MAX_ZOOM} from './districts.js';
 import {installPlaceBuildings, PLACE_LAYER, PLACE_GROUND_LAYER} from './shell/venue-campus.js';
 import {installFloorStack, stackPlan, stackPoints} from './floor-stack.js';
-import {sectionsOf, buildSection, hasPrice, shardOf, keysOf, readingOf} from './section.js';
+import {sectionsOf, buildSection, otherRounds, hasPrice, shardOf, keysOf, readingOf} from './section.js';
 import {buildOverview, buildDistrictProfile, buildRecordProfile, buildSearch} from './profile-model.js';
 import {renderOverview, renderDistrict, renderRecord, renderFilterChips, statusLabels, statusChip, provinceName, bothNumbers} from './panel.js';
 import {esc, num, pct, pick, yearText, keep, recordsText, placesText, fromText, districtText, districtWord} from './words.js';
@@ -353,13 +353,16 @@ function floorsView(record = openRecord()) {
   const key = `${record.id}:${view.set}:${view.building}`;
   if (floorsView.key !== key) {
     const sets = sectionsOf(shard, record.id) || [], set = sets[Math.min(view.set, sets.length - 1)], priced = (set?.buildings || []).filter(hasPrice);
-    const buildings = priced.map(b => { const s = buildSection(b); return {name: b.name, section: s, high: s.facts.high?.price ?? null, low: s.facts.low?.price ?? null}; });
-    // The most floors any round names for a building: a round that leaves out the top floors still divides the building on the map by them.
+    // A floor another round names and this one does not is drawn all the same (“ไม่มีในบัญชีรอบนี้”): the section lists
+    // every floor the building on the map is divided into.
+    const at = Math.max(0, sets.indexOf(set)), drawn = new Map();
+    const sectionOf = b => { if (!drawn.has(b)) drawn.set(b, buildSection(b, otherRounds(sets, at, b.name))); return drawn.get(b); };
+    const buildings = priced.map(b => { const s = sectionOf(b); return {name: b.name, section: s, high: s.facts.high?.price ?? null, low: s.facts.low?.price ?? null}; });
     const slots = new Map();
     for (const x of sets) for (const b of x.buildings) slots.set(b.name, Math.max(slots.get(b.name) || 0, buildSection(b).slots));
     floorsView.key = key;
     floorsView.held = {status: 'ready', sets, set: Math.max(0, sets.indexOf(set)), buildings, unpriced: (set?.buildings || []).filter(b => !hasPrice(b)).map(b => b.name), building: Math.min(view.building, Math.max(0, buildings.length - 1)),
-      section: buildings[Math.min(view.building, buildings.length - 1)]?.section || null, slotsOf: name => slots.get(name) || 0};
+      section: buildings[Math.min(view.building, buildings.length - 1)]?.section || null, slotsOf: name => slots.get(name) || 0, sectionOf};
   }
   return {...floorsView.held, read: view.read};
 }
@@ -1169,7 +1172,7 @@ function drawFloors() {
   if (!open || !found.length) { state.plan = null; state.floorStack.update(null); return; }
   const view = floorsView(open), set = view?.status === 'ready' ? view.sets[view.set] : null;
   // Until the floors are in, nothing is said of how the buildings are told apart.
-  state.plan = stackPlan({features: found, set, link: open.link, heightKnown: Boolean(state.places.stateOf(open.id)?.heightKnown), slotsOf: view?.slotsOf});
+  state.plan = stackPlan({features: found, set, link: open.link, heightKnown: Boolean(state.places.stateOf(open.id)?.heightKnown), slotsOf: view?.slotsOf, sectionOf: view?.sectionOf});
   if (!set && state.plan.why === 'no_price') state.plan.why = '';
   state.floorStack.update(state.view3d ? state.plan : null, {id: `${open.id}:${state.floors.set}`, read: slabOnMap(), colourOf: state.data.scale.fillOf, inkOf: inkFor,
     neutral: cssVar('--data-no-data', '#D5DAD6'), core: cssVar('--border-emphasis', '#7D877F')});

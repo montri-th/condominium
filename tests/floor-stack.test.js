@@ -8,7 +8,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {load, readJSON} from './helpers.js';
-import {sectionsOf, shardOf, readClass} from '../js/section.js';
+import {sectionsOf, shardOf, readClass, buildSection, otherRounds} from '../js/section.js';
 import {FLOOR_M, FLOOR_RANGE, APART, FLOOR_LAYER, slabPrice, stackPlan, stackFeatures, stackPoints, installFloorStack} from '../js/floor-stack.js';
 
 const CHECK = 'e10b0ef7-2e88-4f75-be5b-6d750a688c3e';
@@ -111,6 +111,25 @@ test('the slabs: one per floor in the colour of its price, grey without one, the
   assert.equal(points.length, 10);
   assert.deepEqual([...new Set(points.map(p => p[2]))], [0, 120]);
   assert.deepEqual(stackPoints(null), []);
+});
+
+test('the building is divided into the floors the section lists: a floor only another round names is a grey slab that can be read', () => {
+  const {data} = load(), colourOf = v => data.scale.fillOf(v);
+  const sets = sectionsOf(readJSON(`data/floors/${shardOf(CHECK)}.json`), CHECK), link = {how: 'size', own: true, shared: 0};
+  const sectionOf = b => buildSection(b, otherRounds(sets, 0, b.name));
+  const plan = stackPlan({features: [part(0, 126)], set: sets[0], link, sectionOf});
+  assert.deepEqual([plan.mode, plan.buildings[0].slots, plan.buildings[0].section.reach, plan.buildings[0].estimated], ['floors', 35, 35, false]);
+  const floors = stackFeatures(plan, {colourOf}).features.filter(f => f.properties.role === 'floor');
+  assert.equal(floors.length, 35);
+  assert.deepEqual(floors.slice(-3).map(f => [f.properties.level, f.properties.color]), [[33, colourOf(319100)], [34, '#D5DAD6'], [35, '#D5DAD6']], 'floors 34–35 of the 2019 round: neutral, never a colour of the scale');
+  // Reading floor 35 in the section lights the same slab on the building.
+  const read = stackFeatures(plan, {colourOf, read: {levels: [35], name: plan.buildings[0].name}}).features.filter(f => f.properties.level === 35);
+  assert.deepEqual(read.map(f => f.properties.role), ['rim', 'floor', 'rim']);
+  assert.equal(read[1].properties.color, '#D5DAD6');
+  // Without the panel's sections the building keeps as many floors (slotsOf), but the two above 33 name no floor.
+  const bare = stackPlan({features: [part(0, 126)], set: sets[0], link, slotsOf: () => 35});
+  const top = stackFeatures(bare, {colourOf}).features.filter(f => f.properties.role === 'floor').slice(-2);
+  assert.deepEqual([bare.buildings[0].slots, top.map(f => f.properties.level)], [35, ['', '']]);
 });
 
 test('the layer: solid extrusions from the features’ own base, top and colour; a hit names the floor', () => {

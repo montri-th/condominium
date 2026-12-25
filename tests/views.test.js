@@ -16,7 +16,7 @@ import {renderOverview, renderDistrict, renderRecord, renderFilterChips, statusL
 import {recordsAtPoint} from '../js/record-points.js';
 import {buildMeasure} from '../js/measure.js';
 import {inkFor, needsPlate} from '../js/scales.js';
-import {sectionsOf, buildSection, hasPrice, shardOf} from '../js/section.js';
+import {sectionsOf, buildSection, otherRounds, hasPrice, shardOf} from '../js/section.js';
 import {PROXY} from '../js/reading.js';
 
 const THAI = /[\u0E01-\u0E3A\u0E40-\u0E4E]/;
@@ -167,7 +167,8 @@ test('a district: its median against the country, the upper group a low median h
 function recordView(r, lang, extra = {}) {
   const {data, records, points} = load();
   const sets = sectionsOf(readJSON(`data/floors/${shardOf(r.id)}.json`), r.id), priced = sets[0].buildings.filter(hasPrice);
-  const buildings = priced.map(b => { const s = buildSection(b); return {name: b.name, section: s, high: s.facts.high?.price ?? null, low: s.facts.low?.price ?? null}; });
+  // As js/app.js#floorsView draws it: with the floors another round names.
+  const buildings = priced.map(b => { const s = buildSection(b, otherRounds(sets, 0, b.name)); return {name: b.name, section: s, high: s.facts.high?.price ?? null, low: s.facts.low?.price ?? null}; });
   const floors = {status: 'ready', sets, set: 0, buildings, building: 0, unpriced: sets[0].buildings.filter(b => !hasPrice(b)).map(b => b.name), section: buildings[0]?.section || null, read: ''};
   return renderRecord(buildRecordProfile(r, {data, records, atPoint: recordsAtPoint(points, r), pointsLoaded: true}), {...ctxOf(lang), floors, building: null, ...extra});
 }
@@ -179,7 +180,9 @@ test('a record: its price and tier, its place in the country, every floor with i
   assert.match(t, /อาคารบนแผนที่: จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 9 ใน 10 แห่ง\)/);
   assert.match(t, /ราคาทีละชั้น .*สูงสุด 319,100 ชั้น 33 ต่ำสุด 257,900 ชั้น 7 ชั้นสูงขึ้น 1 ชั้น แพงขึ้นราว 2,300 บาท\/ตร\.ม\. คำนวณจากบัญชี 27 ชั้น/);
   assert.equal((html.match(/class="slab is-priced/g) || []).length, 38, '27 residential floors, 9 units of two floors, an office, a parking floor');
-  assert.match(t, /2–6 ไม่มีในบัญชี · 5 ชั้น 1 สำนักงาน 309,000 B1 ที่จอดรถ 88,380/);
+  assert.match(t, /35 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 34 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 33 /, 'the floors the 2019 round names above the top floor of this one');
+  assert.match(t, /2–6 ไม่มีในบัญชีรอบนี้ · 5 ชั้น รอบปี 2562: ส่วนกลาง · ที่จอดรถ 1 สำนักงาน 309,000 B1 ที่จอดรถ 88,380/);
+  assert.match(t, /33 ชั้นบนสุด ชั้นสูงสุดที่บัญชีรอบล่าสุดระบุ/);
   assert.match(t, /กำลังซื้อรอบ 1 กม\. อ่านจากราคาห้อง อนุมาน/);
   assert.match(t, /ความหมายต่อการตัดสินใจ อนุมาน รอบ 1 กม\. มีคอนโดระดับบนสุดอีก 22 แห่ง/);
   assert.match(t, new RegExp(`รหัสรายการ ${r.id}`));
@@ -187,7 +190,7 @@ test('a record: its price and tier, its place in the country, every floor with i
   const e = textOf(recordView(r, 'en'));
   assert.match(e, /Top 10% of the country · rank 6 of 8,423 · 2\.8 times the district’s median/);
   assert.match(e, /One floor higher costs about 2,300 baht\/sq m more computed from 27 floors of the list/);
-  assert.match(e, /2–6 not in the list · 5 floors/);
+  assert.match(e, /2–6 not in this round of the list · 5 floors 2019 round: Common · parking/);
 });
 
 test('a record at a shared reference point, or whose building several records match: said in words, never drawn as its own', () => {
