@@ -16,6 +16,7 @@
 import {growRingM} from './shell/venue-campus.js';
 import {GEOJSON_MAXZOOM} from './map-layers.js';
 import {buildSection, hasPrice} from './section.js';
+import {LOOK} from './look.js';
 
 export const FLOOR_M = 3.2;
 export const FLOOR_RANGE = Object.freeze([2.2, 6.5]);
@@ -119,7 +120,7 @@ export function installFloorStack(map, {beforeId} = {}) {
   const before = beforeId && map.getLayer(beforeId) ? beforeId : undefined;
   map.addSource(LAYER, {type: 'geojson', data: EMPTY, maxzoom: GEOJSON_MAXZOOM});
   map.addLayer({id: LAYER, type: 'fill-extrusion', source: LAYER, minzoom: MIN_ZOOM, paint: {'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-base': ['get', 'base'],
-    'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': false}}, before);
+    'fill-extrusion-height': ['get', 'top'], 'fill-extrusion-opacity': LOOK.place.opacity, 'fill-extrusion-vertical-gradient': false}}, before);
   let sign = '';
   /** Draw a plan (null: nothing). `sign` tells whether anything changed. */
   function update(plan, options = {}) {
