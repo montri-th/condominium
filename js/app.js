@@ -68,8 +68,12 @@ import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {REGISTRATIONS_FILE, REGISTRATIONS_MONTH_FILE, REGISTRATIONS_MONTH_UNITS_FILE, REGISTRATIONS_ID, REGISTRATIONS_MONTH_ID, REGISTRATIONS_MONTH_UNITS_ID, POPULATION_ID, trendAt, provinceAt as trendProvince, populationFile, populationDoc, monthlyDocs, registrationsBlock, populationBlock, trendSources, validTrend, registrationsAllZero} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {createMarket} from './shell/market.js';
+import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {decodeRecordPoints, installRecordPoints, marksOf, markCollection, markText, recordsAtPoint, OPEN_ZOOM, MARK_ZOOM} from './record-points.js';
+
+const freshness = pageFreshness();        // which source waits for its next round (data/freshness.json)
 
 const $ = id => document.getElementById(id);
 const t = pick(LANG);
@@ -605,6 +609,14 @@ function setTrendChip(measure, chip) {
   document.querySelector(`#panel-view .trend[data-measure="${CSS.escape(measure)}"] [data-trend-chip="${CSS.escape(chip)}"]`)?.focus({preventScroll: true});
 }
 
+// Reading the market (shared shell, js/shell/market.js): the area on screen, or the whole country without one, or the condominium that is open.
+const market = createMarket({fetchJSON, dataset: 'condominium'});
+function marketView() {
+  const {mode, id} = state.panel, u = mode === 'unit' && unitById(id), s = mode === 'sub' && state.subareas?.find(id), r = mode === 'record' && recordById(id);
+  if (r) return Number.isFinite(r.lon) && Number.isFinite(r.lat) ? {lon: r.lon, lat: r.lat, province: r.province, district: r.district || '', subdistrict: r.sub?.code || ''} : {code: r.sub?.code ? `${r.province}/S/${r.sub.code}` : r.district ? `${r.province}/D/${r.district}` : r.province};
+  return u ? {code: `${u.province}/D/${u.id}`} : s ? {code: `${s.province}/S/${s.code}`} : mode === 'overview' ? {code: values().province || 'TH'} : null;
+}
+
 function renderPanel() {
   const view = $('panel-view');
   const {mode, id} = state.panel;
@@ -636,6 +648,7 @@ function renderPanel() {
     $('map-aha').hidden = true;
   }
   view.innerHTML = html;
+  market.mount(view, marketView(), {fold: '[data-trend="people"]'});
   view.dataset.mode = mode;
   $('panel').dataset.mode = mode;
   const key = `${mode}:${id}:${f.province}:${f.type}:${f.status}`;

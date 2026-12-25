@@ -1,0 +1,13 @@
+{
+ "schema": "citymeter-freshness/1",
+ "demo": "condominium",
+ "builtOn": "2026-12-25",
+ "sources": [
+  {"id": "appraisal", "th": "ราคาประเมินห้องชุด · กรมธนารักษ์", "en": "Appraisal prices of condominium units · Treasury Department", "cycle": "event", "newest": "2024-05-20", "readOn": "2026-12-24", "lateAfterDays": null, "lane": "C", "uses": ["count", "map", "answer", "ranking"], "from": {"newest": "data/condos.json#meta.appraisal.announced[-1]", "readOn": "data/condos.json#meta.appraisal.readOn", "cycle": "DATA_METHOD.md: “announcement date”"}, "files": ["data/records.json", "data/floors/*"]},
+  {"id": "record-register", "th": "รายการอาคารชุดและพื้นที่ · ทะเบียนวิจัย CityMETER", "en": "Condominium records and their areas · CityMETER research register", "cycle": "round", "newest": "2026-11-05", "readOn": "2026-12-24", "lateAfterDays": 365, "lane": "B", "uses": ["count", "map"], "from": {"newest": "data/condos.json#meta.checkedOn", "readOn": "data/condos.json#meta.readOn", "cycle": "DATA_METHOD.md: “esearch master”"}, "files": ["data/record-points.json"]},
+  {"id": "units", "th": "จำนวนห้องชุดตามทะเบียนอาคารชุด · กรมที่ดิน", "en": "Units in the condominium register · Department of Lands", "cycle": "unknown", "newest": null, "readOn": "2026-12-17", "lateAfterDays": null, "lane": "B", "uses": ["place"], "from": {"readOn": "data/condos.json#meta.units.readOn"}},
+  {"id": "condo-registrations", "th": "อาคารชุดจดทะเบียนรายเดือน · กรมที่ดิน", "en": "Condominiums registered by month · Department of Lands", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "B", "uses": ["condo-registrations", "condo-registrations-month", "condo-registrations-month-units"], "of": {"demo": "administrativearea", "source": "condo-registrations"}},
+  {"id": "civil-register", "th": "คนในทะเบียนราษฎรรายเดือน · กรมการปกครอง", "en": "Registered population by month · Department of Provincial Administration", "cycle": "monthly", "newest": null, "readOn": null, "lateAfterDays": 75, "lane": "A", "uses": ["population"], "of": {"demo": "administrativearea", "source": "civil-register"}}
+ ],
+ "noFigures": {"data/area-index.json": "outlines and names of areas and lines", "data/provinces.geojson": "outlines and names of areas and lines"}
+}

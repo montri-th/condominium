@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Condominium — 3D map of the Treasury Department's appraisal prices for condominium units, as CityMETER holds them: where prices are high and low on one national scale, what an area's condominiums hold beyond their median (the upper level, the spread over the country's price tiers, areas whose median hides an upper group), every record with its price floor by floor as a section of its building, and the same floors on the 3D building where the record is tied to one; every record keeps its status under the research register's count rule",
-  "productVersion": "0.2.4",
+  "productVersion": "0.2.5",
   "updatedOn": "2026-12-25",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
