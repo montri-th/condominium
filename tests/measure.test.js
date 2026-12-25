@@ -42,7 +42,7 @@ test('a price: the national colour, n beside it, a figure from fewer than five f
   assert.deepEqual([upper.byId.get('BKK').value, upper.byId.get('BKK').fill, upper.byId.get('BKK').ink], [108800, scale.fillOf(108800), '#FFFFFF']);
   // The same price has the same colour for a province and for a district.
   const byDistrict = buildMeasure(districts, {metric: 'median', scale});
-  assert.deepEqual([statesOf(byDistrict), byDistrict.fewCount], [{measured: 179}, 60]);
+  assert.deepEqual([statesOf(byDistrict), byDistrict.fewCount], [{measured: 176}, 57]);
   for (const [id, x] of byDistrict.byId) assert.equal(x.fill, scale.fillOf(x.value), id);
   // Counts: 35 provinces have prices and no condominium with a top-tier unit — a measured 0, with its own outline.
   const top = buildMeasure(provinces, {metric: 'top', scale});
@@ -92,7 +92,7 @@ test('the comparison chart: a price from fewer than five condominiums takes no p
     assert.match(count, /51 จังหวัด · สีเดียวกับแผนที่ 1 กรุงเทพมหานคร 4,010 รายการ 2 ชลบุรี/);
     assert.doesNotMatch(count, /ไม่จัดอันดับ/);
     const districts = draw({view: 'districts', units: units.filter(u => u.province === 'BKK'), province: 'BKK'});
-    assert.match(districts, /· กรุงเทพมหานคร · 49 เขต·อำเภอ 1 เขตปทุมวัน 105,550 จาก 72 แห่ง/);
+    assert.match(districts, /· กรุงเทพมหานคร · 49 เขต·อำเภอ 1 เขตปทุมวัน 106,750 จาก 70 แห่ง/);
     assert.match(districts, /1 เขต·อำเภอมีราคาน้อยกว่า 5 แห่ง ไม่จัดอันดับ: เขตพระนคร 50,200 จาก 3 แห่ง$/);
   } finally { globalThis.document = before; }
 });

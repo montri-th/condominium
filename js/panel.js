@@ -392,8 +392,8 @@ export function renderOverview({insight, overview, focusMode = 'auto', measure =
 function lostLine(n, province, ctx, {where = ''} = {}) {
   if (!n) return '';
   const lang = ctx.lang, t = pick(lang), word = subdistrictWord(province), dWord = districtWord(province);
-  return `<p class="fact-line lost-line">${pic('area', 'fact-icon')}<span>${t(`ยังระบุ${word}ไม่ได้ <strong class="data-number">${num(n, lang)}</strong> แห่ง${where ? `ใน${esc(where)}` : ''} เป็นรายการรอตรวจพื้นที่ จึงนับไว้ที่ระดับ${dWord} ไม่อยู่ใน${word}ใด`,
-    `No subdistrict is known yet for <strong class="data-number">${num(n, lang)}</strong> ${n === 1 ? 'record' : 'records'}${where ? ` of ${esc(where)}` : ''}: ${n === 1 ? 'it waits' : 'they wait'} for an area check and ${n === 1 ? 'is' : 'are'} counted in the district, in no subdistrict`)}</span></p>`;
+  return `<p class="fact-line lost-line">${pic('area', 'fact-icon')}<span>${t(`ยังระบุ${word}ไม่ได้ <strong class="data-number">${num(n, lang)}</strong> แห่ง${where ? `ใน${esc(where)}` : ''} เป็นรายการรอตรวจพื้นที่ หรือรายการที่บัญชีราคาประเมินระบุคนละ${dWord}กับรหัสของทะเบียนวิจัย จึงนับไว้ที่ระดับ${dWord} ไม่อยู่ใน${word}ใด`,
+    `No subdistrict is known yet for <strong class="data-number">${num(n, lang)}</strong> ${n === 1 ? 'record' : 'records'}${where ? ` of ${esc(where)}` : ''}: ${n === 1 ? 'it waits' : 'they wait'} for an area check, or the appraisal list names another district than the research register’s code; ${n === 1 ? 'it is' : 'they are'} counted in the district, in no subdistrict`)}</span></p>`;
 }
 
 /**
@@ -553,7 +553,7 @@ function buildingLine(r, ctx) {
   const lang = ctx.lang, t = pick(lang), words = ctx.meta?.building?.words || {}, say = k => wordOf(words[k], lang), b = ctx.building || {};
   const drawn = isDrawn(r.point), unverified = t('หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน', 'the mark stands at the list’s reference point, position not verified');
   let text, state = 'none';
-  if (!r.link) text = `${say('none')}${drawn ? ` · ${unverified}` : ` · ${pointWords(ctx.meta, r.point, lang)}`}`;
+  if (!r.link) text = `${say('none')}${drawn ? ` · ${unverified}` : ` · ${pointWords(ctx.meta, r.counted && r.other?.from === 'map' && r.point === 'held' ? 'heldListDistrict' : r.point, lang)}`}`;
   else if (!r.link.own) { state = 'shared'; text = t(`อาคารที่ตรงที่สุดตรงกับ ${recordsText(r.link.shared, lang)} ยังแยกไม่ได้ว่าเป็นของรายการใด · ${unverified}`, `The best match answers to ${num(r.link.shared, lang)} records and cannot be told apart yet · ${unverified}`); }
   else {
     state = 'own';

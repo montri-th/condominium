@@ -266,19 +266,21 @@ export function decodeRecords(json, data) {
   const atLeast = new Set(json.unitsAtLeast || []);
   const records = C.id.map((id, i) => {
     const cohort = COHORTS[C.c[i]] || 'no_area';
+    const placedByCode = cohort === 'counted' && C.s[i] >= 0;
     const other = C.oa[i] >= 0 ? String(others[C.oa[i]] || '').split('|') : null;
     const r = {id, kind: 'rec', index: i, name: C.name[i] || '', cohort, counted: cohort === 'counted',
       province: provinceCodes[C.p[i]] || '', district: districts[C.d[i]] || '',
       sub: C.s[i] >= 0 ? {code: subs.code[C.s[i]], name: subs.name[C.s[i]]} : null,
-      // Where the page's area comes from: the appraisal map (a record of the count rule) or the appraisal list's labels.
-      basis: cohort === 'counted' ? 'map' : 'list',
+      // Where the page's area comes from: the register's code (the appraisal map), or the appraisal list's own labels — for a
+      // record that waits, and for a counted one whose list names another district than the code (it has no subdistrict then).
+      basis: placedByCode ? 'map' : 'list',
       use: uses[C.u[i]] || '', group: groups[C.g[i]] || null, buildings: C.b[i] ?? null, floors: C.f[i] ?? null,
       announced: dates[C.an[i]] || '', effective: dates[C.ef[i]] || '',
       res: span(C.res[i], true), com: span(C.com[i]), park: span(C.park[i]),
       // Residential prices under the earlier effective dates the export holds (oldest first); never read as a trend.
       old: (C.old[i] || []).map(e => ({effective: dates[e[0]] || '', min: e[1], max: e[2], median: e[3], n: e[4]})),
-      // The other area statement: the appraisal list's (a counted record) or the appraisal map's (an area conflict).
-      other: other ? {sub: other[0] || '', district: other[1] || '', province: other[2] || '', from: cohort === 'counted' ? 'list' : 'map'} : null,
+      // The other area statement: the appraisal map's when the list places the record, the list's when the code does.
+      other: other ? {sub: other[0] || '', district: other[1] || '', province: other[2] || '', from: placedByCode ? 'list' : 'map'} : null,
       point: POINT_CODES[C.pt[i]] || 'none',
       // The section of the latest set (data/floors): building floors with a residential price, and the top floor.
       pricedFloors: C.pf?.[i] || 0, topFloor: C.tf?.[i] ?? null,

@@ -1030,7 +1030,7 @@ button.area-row:hover, .hidden-row:hover { background: var(--surface-alt); }
 .legend-few { border: 1.6px dashed var(--text-secondary); } .legend-hidden { border: 2.4px solid var(--map-focus-stroke); }
 .legend-mark { box-sizing: border-box; display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; border: 1.2px solid var(--text-primary); background: #74C4C2; }
 .legend-mark.is-loose { background: radial-gradient(circle, var(--surface-card) 0 32%, #74C4C2 36% 100%); }
-.map-status { font-size: 12px; } .map-status .legend-mark { width: 9px; height: 9px; margin-left: 2px; }
+.map-status { font-size: 12px; } .map-status .legend-mark { width: 9px; height: 9px; margin-left: 2px; } .map-status:empty { display: none; }
 .maplibregl-ctrl-attrib { font-size: 12px; }
 
 /* Area chips: the name over the figure and the n behind it, on a light card so that the colours under them carry the map. A chip keeps the width of its own words wherever it stands (a chip near the right edge is not squeezed). */

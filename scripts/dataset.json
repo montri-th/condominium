@@ -73,7 +73,7 @@
     }
   },
   "area": {
-    "about": "Where the page shows a record. A record that passes the count rule: the subdistrict, district and province CityMETER's appraisal map shows it in (the area of the count rule, 07_PRODUCTION). A record that waits: the district and province the appraisal list itself states for it (the export's own labels, matched to the family's area index by the exact official name, never by a near spelling); the other statement is shown beside it.",
+    "about": "Where the page shows a record. A record that passes the count rule: the subdistrict, district and province CityMETER's appraisal map shows it in (the area of the count rule, 07_PRODUCTION) — except where the appraisal list names another district and nobody has verified the point that code came from: then the district and province the list states, without a subdistrict or a point, with both statements shown. A record that waits: the district and province the appraisal list itself states for it (the export's own labels, matched to the family's area index by the exact official name, never by a near spelling); the other statement is shown beside it.",
     "basis": {
       "map": {"th": "พื้นที่ที่แผนที่ราคาประเมินของ CityMETER แสดงรายการนี้", "en": "The area CityMETER’s appraisal map shows this record in"},
       "list": {"th": "เขตหรืออำเภอและจังหวัดที่บัญชีราคาประเมินระบุ", "en": "The district and province the appraisal list states"}
@@ -121,6 +121,7 @@
       "verified": {"th": "ตำแหน่งที่ทะเบียนวิจัยยืนยันแล้ว", "en": "Position the research register has verified"},
       "unverified": {"th": "ตำแหน่งยังไม่ยืนยัน", "en": "Position not verified"},
       "held": {"th": "ไม่แสดงจุด · ทะเบียนวิจัยพักจุดหรือพื้นที่ของรายการนี้", "en": "No point shown · the research register holds this record’s point or area"},
+      "heldListDistrict": {"th": "ไม่แสดงจุด · จุดอยู่คนละเขตกับที่บัญชีราคาประเมินระบุ", "en": "No point shown · the point stands in another district than the one the appraisal list states"},
       "conflict": {"th": "ไม่แสดงจุด · ผลตรวจจุดกับแนวเขตจังหวัดขัดกัน", "en": "No point shown · the checks of the point against province outlines disagree"},
       "outside": {"th": "ไม่แสดงจุด · จุดอยู่นอกจังหวัดของรายการ", "en": "No point shown · the point lies outside the record’s province"},
       "none": {"th": "ไม่มีจุดในบัญชี", "en": "No point in the list"}

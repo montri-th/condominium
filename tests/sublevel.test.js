@@ -78,7 +78,7 @@ test('a record stands in a subdistrict by its own official code, checked against
   const {store, placement, records} = await world();
   const facts = placementFacts(placement);
   assert.deepEqual([facts.records, facts.inDistrict], [4010, 4010], 'every record of Bangkok keeps its district');
-  assert.deepEqual(facts.why, {code: 372, point: 0, no_point: 3638, outside: 0, conflict: 0, unread: 0}, 'the fixture holds two districts: 372 records carry one of their seven codes');
+  assert.deepEqual(facts.why, {code: 362, point: 0, no_point: 3648, outside: 0, conflict: 0, unread: 0}, 'the fixture holds two districts: 362 records carry one of their seven codes');
   assert.equal(facts.inSubdistrict + facts.unplaced, facts.records, 'placed or named apart: none is dropped');
   // Rules, on records made for the test.
   const rec = (id, district, code, more = {}) => ({id, province: 'BKK', district, sub: code ? {code, name: 'x'} : null, point: 'unverified', lon: 100.5803, lat: 13.73567, ...more});
@@ -92,26 +92,27 @@ test('a record stands in a subdistrict by its own official code, checked against
   assert.deepEqual(at('f'), {district: '1039', code: '', why: 'no_point'}, 'a name places nothing');
   assert.equal(verifiedPoint(rows[1]), null);
   assert.equal(records.records.filter(r => r.point === 'verified').length, 0, 'this release holds no verified point: every placement is by code');
-  assert.equal(records.records.filter(r => r.sub).length, 8060);
-  assert.equal(records.records.filter(r => !r.sub).length, 499, 'the records the page cannot place in a subdistrict, all of them waiting records');
-  assert.ok(records.records.filter(r => !r.sub).every(r => !r.counted && r.district));
+  assert.equal(records.records.filter(r => r.sub).length, 7873);
+  assert.equal(records.records.filter(r => !r.sub).length, 686, 'the records the page cannot place in a subdistrict: 499 waiting records and 187 whose list names another district');
+  assert.equal(records.records.filter(r => !r.sub && !r.counted).length, 499);
+  assert.ok(records.records.filter(r => !r.sub).every(r => r.district && (!r.counted || r.other?.from === 'map')));
 });
 
 test('the subdistricts of a district: one row per outline with its records, its price summary and its n; the records without a subdistrict apart', async () => {
   const {data, level} = await world(), lv = level('1039');
   assert.deepEqual(lv.rows.map(x => [x.id, x.records, x.counted, x.price.n, x.price.median, x.price.upper, x.price.holding]),
-    [['103901', 83, 83, 79, 73500, 186300, 39], ['103902', 157, 157, 153, 80000, 208000, 81], ['103903', 60, 60, 59, 73700, 134900, 27]]);
-  assert.deepEqual(lv.byId.get('103902').price.tiers, [3, 9, 37, 29, 75]);
-  assert.equal(lv.total, 302);
-  assert.deepEqual(lv.lost.map(r => [r.cohort, r.sub]), [['area_conflict', null], ['area_conflict', null]], 'two records of วัฒนา have no subdistrict');
+    [['103901', 83, 83, 79, 73500, 186300, 39], ['103902', 155, 155, 151, 80400, 208000, 81], ['103903', 54, 54, 53, 71800, 128600, 23]]);
+  assert.deepEqual(lv.byId.get('103902').price.tiers, [3, 9, 35, 29, 75]);
+  assert.equal(lv.total, 300);
+  assert.deepEqual(lv.lost.map(r => [r.cohort, r.sub]).sort(), [['area_conflict', null], ['area_conflict', null], ...Array(6).fill(['counted', null])], 'eight records of วัฒนา have no subdistrict: two wait, six stand there by the list’s statement');
   assert.equal(lv.rows.reduce((n, x) => n + x.records, 0) + lv.lost.length, lv.total, 'every record of the district is in a row or named apart');
   const {units} = data, district = units.find(u => u.id === '1039');
-  assert.equal(district.records, 302, 'the district keeps all of them in its own figures');
+  assert.equal(district.records, 300, 'the district keeps all of them in its own figures');
   // The same measure and the same national scale as the districts: the colour of a median is the scale's, whatever the level.
   const m = subMeasure(lv, {metric: 'median', scale: data.scale});
-  assert.deepEqual(lv.rows.map(x => [m.byId.get(x.id).state, m.byId.get(x.id).value, m.byId.get(x.id).fill]), [['measured', 73500, data.scale.fillOf(73500)], ['measured', 80000, data.scale.fillOf(80000)], ['measured', 73700, data.scale.fillOf(73700)]]);
+  assert.deepEqual(lv.rows.map(x => [m.byId.get(x.id).state, m.byId.get(x.id).value, m.byId.get(x.id).fill]), [['measured', 73500, data.scale.fillOf(73500)], ['measured', 80400, data.scale.fillOf(80400)], ['measured', 71800, data.scale.fillOf(71800)]]);
   assert.ok(data.scale.lut.includes(m.byId.get('103902').fill) && data.scale.lut.length === 41, 'one of the 41 samples');
-  assert.equal(m.byId.get('103902').n, 153, 'n stays beside the value');
+  assert.equal(m.byId.get('103902').n, 151, 'n stays beside the value');
   // A status the file carries no summary for is read from the records, one level down as well.
   const waiting = level('1039', {status: 'waiting'});
   assert.deepEqual([waiting.total, waiting.lost.length, waiting.rows.map(x => x.records)], [2, 2, [0, 0, 0]]);
@@ -122,26 +123,26 @@ test('the subdistricts of a district: one row per outline with its records, its 
 test('a figure from few prices, the one rule of the page: from one price a subdistrict has its colour and its n; below five it is dashed and takes no rank', async () => {
   const {data, level} = await world(), lv = level('1007'), scale = data.scale;
   assert.equal(scale.fewBelow, 5);
-  assert.deepEqual(lv.rows.map(x => [x.id, x.name, x.records, x.price.n]), [['100701', 'รองเมือง', 4, 4], ['100702', 'วังใหม่', 7, 7], ['100703', 'ปทุมวัน', 2, 2], ['100704', 'ลุมพินี', 59, 58]]);
+  assert.deepEqual(lv.rows.map(x => [x.id, x.name, x.records, x.price.n]), [['100701', 'รองเมือง', 4, 4], ['100702', 'วังใหม่', 7, 7], ['100703', 'ปทุมวัน', 1, 1], ['100704', 'ลุมพินี', 58, 57]]);
   assert.deepEqual(lv.rows.map(x => tooFew(x.price, scale)), [true, false, true, false]);
-  // The median of two and of four condominiums is drawn in its own colour of the national scale, as that of 58: `few` alone tells them apart.
+  // The median of one and of four condominiums is drawn in its own colour of the national scale, as that of 57: `few` alone tells them apart.
   const median = subMeasure(lv, {metric: 'median', scale});
   assert.deepEqual(lv.rows.map(x => { const c = median.byId.get(x.id); return [c.state, c.value, c.fill, c.few, c.n]; }),
-    [['measured', 89950, '#2E7A67', true, 4], ['measured', 80300, '#327E6C', false, 7], ['measured', 123400, '#25715D', true, 2], ['measured', 109200, '#2A7562', false, 58]]);
+    [['measured', 89950, '#2E7A67', true, 4], ['measured', 80300, '#327E6C', false, 7], ['measured', 148500, '#25715D', true, 1], ['measured', 111400, '#2A7562', false, 57]]);
   for (const x of lv.rows) assert.equal(median.byId.get(x.id).fill, scale.fillOf(x.price.median), 'the colour of its own median, one of the 41 samples');
   assert.ok(lv.rows.every(x => scale.lut.includes(median.byId.get(x.id).fill)), 'no subdistrict with a price stays without a colour');
   const upper = subMeasure(lv, {metric: 'upper', scale});
   assert.deepEqual(lv.rows.map(x => [upper.byId.get(x.id).state, upper.byId.get(x.id).value, upper.byId.get(x.id).few]), [['measured', 151400, true], ['measured', 143800, false], ['measured', 154000, true], ['measured', 271200, false]]);
   assert.deepEqual([median.fewCount, upper.fewCount, median.noDataCount, median.unknownCount], [2, 2, 0, 0], 'two dashed subdistricts under a price');
   const top = subMeasure(lv, {metric: 'top', scale});
-  assert.deepEqual(lv.rows.map(x => [top.byId.get(x.id).state, top.byId.get(x.id).value, top.byId.get(x.id).few]), [['measured', 2, false], ['measured', 6, false], ['measured', 2, false], ['measured', 41, false]], 'how many hold a top-tier unit is a count: no dashes');
+  assert.deepEqual(lv.rows.map(x => [top.byId.get(x.id).state, top.byId.get(x.id).value, top.byId.get(x.id).few]), [['measured', 2, false], ['measured', 6, false], ['measured', 1, false], ['measured', 41, false]], 'how many hold a top-tier unit is a count: no dashes');
   assert.equal(top.fewCount, 0);
   // The list of the district's panel: the ranked ones; then those below five with their median and n, without a rank; then the record without a subdistrict.
   const list = subdistrictList(lv, scale);
-  assert.deepEqual([list.ranked.map(x => x.id), list.thin.map(x => [x.id, x.price.median, x.price.n]), list.empty, list.lost, list.total, list.clickable], [['100704', '100702'], [['100703', 123400, 2], ['100701', 89950, 4]], 0, 1, 73, true]);
+  assert.deepEqual([list.ranked.map(x => x.id), list.thin.map(x => [x.id, x.price.median, x.price.n]), list.empty, list.lost, list.total, list.clickable], [['100704', '100702'], [['100703', 148500, 1], ['100701', 89950, 4]], 0, 1, 71, true]);
   // The profile of a thin subdistrict keeps its median; it has no place among its peers and no hidden upper group.
   const thin = buildSubProfile('100703', lv, {scale}), full = buildSubProfile('100704', lv, {scale});
-  assert.deepEqual([thin.few, thin.price.median, thin.price.n, thin.standing, thin.hidden, thin.records.length, thin.share], [true, 123400, 2, null, false, 2, {value: 2, total: 73}]);
+  assert.deepEqual([thin.few, thin.price.median, thin.price.n, thin.standing, thin.hidden, thin.records.length, thin.share], [true, 148500, 1, null, false, 1, {value: 1, total: 71}]);
   assert.deepEqual([full.few, full.standing.of, full.standing.median, full.standing.upper, full.lost], [false, 2, 1, 1, 1], 'only the subdistricts with five prices or more are compared');
   assert.equal(buildSubProfile('100799', lv, {scale}), null);
 });
@@ -211,27 +212,27 @@ test('the subdistrict panel: the median, the five tiers, the upper level and eve
     if (lang === 'th') {
       assert.match(t, /แขวง · เขตวัฒนา · กรุงเทพมหานคร/);
       assert.match(t, /แขวงคลองตันเหนือ/);
-      assert.match(t, /80,000 บาท\/ตร\.ม\. ค่ากลาง จาก 153 แห่ง/);
-      assert.match(t, /สูงเป็น 2\.3 เท่าของค่ากลางประเทศ · มีคอนโดระดับบนสุดของประเทศ 75 แห่ง อีก 6 แห่งมีบางห้อง/);
+      assert.match(t, /80,400 บาท\/ตร\.ม\. ค่ากลาง จาก 151 แห่ง/);
+      assert.match(t, /สูงเป็น 2\.4 เท่าของค่ากลางประเทศ · มีคอนโดระดับบนสุดของประเทศ 75 แห่ง อีก 6 แห่งมีบางห้อง/);
       assert.match(t, /ระดับบน 208,000/);
       assert.match(t, /เทียบ 3 แขวงในเขตวัฒนาที่มีราคาตั้งแต่ 5 แห่ง: ค่ากลางอันดับ 1 · ระดับบนอันดับ 1/);
-      assert.match(t, /157 รายการในบัญชีราคาประเมิน/);
-      assert.match(t, /52% ของ 302 รายการในเขตวัฒนา/);
-      assert.match(t, /ยังระบุแขวงไม่ได้ 2 แห่งในเขตวัฒนา เป็นรายการรอตรวจพื้นที่ จึงนับไว้ที่ระดับเขต ไม่อยู่ในแขวงใด/);
+      assert.match(t, /155 รายการในบัญชีราคาประเมิน/);
+      assert.match(t, /52% ของ 300 รายการในเขตวัฒนา/);
+      assert.match(t, /ยังระบุแขวงไม่ได้ 8 แห่งในเขตวัฒนา เป็นรายการรอตรวจพื้นที่ หรือรายการที่บัญชีราคาประเมินระบุคนละเขตกับรหัสของทะเบียนวิจัย จึงนับไว้ที่ระดับเขต ไม่อยู่ในแขวงใด/);
       assert.match(t, /ไม่จัดจากชื่อ และไม่จัดจากจุดที่ยังไม่มีใครยืนยัน/);
       assert.match(t, /ขอบเขตแขวง: คลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร, CityMETER/);
       assert.ok(t.includes(PROXY.th) && /อนุมาน/.test(t), 'the reading is an inference and names its proxy');
     } else {
       assert.match(t, /Subdistrict · Watthana · Bangkok/);
-      assert.match(t, /80,000 baht\/sq m median from 153 condominiums/);
+      assert.match(t, /80,400 baht\/sq m median from 151 condominiums/);
       assert.match(t, /Among 3 subdistricts of Watthana with five prices or more: median 1 · upper level 1/);
-      assert.match(t, /No subdistrict is known yet for 2 records of Watthana: they wait for an area check and are counted in the district, in no subdistrict/);
+      assert.match(t, /No subdistrict is known yet for 8 records of Watthana: they wait for an area check, or the appraisal list names another district than the research register’s code; they are counted in the district, in no subdistrict/);
       assert.match(t, /Subdistrict boundary: Khlong Tan Nuea, Watthana, Bangkok, CityMETER/);
       assert.ok(t.includes(PROXY.en) && /Inference/.test(t));
     }
-    // The five tiers of the country, each with its count: 3 + 9 + 37 + 29 + 75 = 153.
+    // The five tiers of the country, each with its count: 3 + 9 + 35 + 29 + 75 = 151.
     const tiers = [...html.matchAll(/<li class="[^"]*"><i class="tier-swatch"[^>]*><\/i><b class="data-number">([\d,]+)<\/b>/g)].map(m => Number(m[1].replace(/,/g, '')));
-    assert.deepEqual(tiers, [3, 9, 37, 29, 75], lang);
+    assert.deepEqual(tiers, [3, 9, 35, 29, 75], lang);
     assert.match(html, /data-action="select-unit" data-id="1039"/, 'the way up to the district');
     assert.match(html, /data-rule="top"|data-rule="mixed"|data-rule="hidden"|data-rule="middle"|data-rule="low"/, 'it ends with what it means for a decision');
     assert.equal((html.match(/data-action="select-record"/g) || []).length, 15, 'its condominiums, the highest price first; the table holds them all');
@@ -244,20 +245,20 @@ test('a subdistrict with fewer than five prices: its median with “จาก N 
   const {data, store, level} = await world(), lv = level('1007');
   const th = renderSubdistrict(buildSubProfile('100703', lv, {scale: data.scale}), {...ctxOf('th'), districtArea: store.find('1007')}), t = textOf(th);
   assert.match(t, /แขวงปทุมวัน/);
-  assert.match(t, /123,400 บาท\/ตร\.ม\. ค่ากลาง จาก 2 แห่ง สูงเป็น 3\.6 เท่าของค่ากลางประเทศ · น้อยกว่า 5 แห่ง จึงไม่จัดอันดับและไม่แจกแจงระดับราคา ให้อ่านราคารายแห่งด้านล่าง/);
+  assert.match(t, /148,500 บาท\/ตร\.ม\. ค่ากลาง จาก 1 แห่ง สูงเป็น 4\.3 เท่าของค่ากลางประเทศ · น้อยกว่า 5 แห่ง จึงไม่จัดอันดับและไม่แจกแจงระดับราคา ให้อ่านราคารายแห่งด้านล่าง/);
   assert.match(t, /ราคารายแห่ง/);
-  assert.equal((th.match(/data-action="select-record"/g) || []).length, 2, 'both records, each with its own price');
+  assert.equal((th.match(/data-action="select-record"/g) || []).length, 1, 'its one record, with its own price');
   assert.match(t, /148,500 สูงสุด 154,000/);
-  assert.match(t, /98,300 สูงสุด 102,000/);
+  assert.doesNotMatch(t, /ควินทารา อาเท่/, 'the condominium named after Sukhumvit 52 is not of this subdistrict');
   assert.doesNotMatch(t, /ค่ากลางอันดับ|ระดับบน [\d,]+|มีคอนโดระดับบนสุด|แต่มี/, 'no place among its peers, no upper level, no line of an upper group');
-  assert.doesNotMatch(th, /class="price-ladder"|class="tier-block"/, 'no ladder and no tiers from two prices');
+  assert.doesNotMatch(th, /class="price-ladder"|class="tier-block"/, 'no ladder and no tiers from one price');
   assert.match(th, /data-rule="few"/);
-  assert.match(t, /มีราคาเพียง 2 แห่ง ให้อ่านเป็นรายอาคาร อย่าเพิ่งใช้แทนภาพทั้งแขวง/);
+  assert.match(t, /มีราคาเพียง 1 แห่ง ให้อ่านเป็นรายอาคาร อย่าเพิ่งใช้แทนภาพทั้งแขวง/);
   assert.match(t, /ยังระบุแขวงไม่ได้ 1 แห่งในเขตปทุมวัน/);
   const en = textOf(renderSubdistrict(buildSubProfile('100701', lv, {scale: data.scale}), {...ctxOf('en'), districtArea: store.find('1007')}));
   assert.match(en, /89,950 baht\/sq m median from 4 condominiums 2\.6 times the country’s median · fewer than 5 condominiums: no rank and no breakdown by price tier; read each price below/);
   assert.match(en, /The price of each condominium/);
-  assert.match(en, /No subdistrict is known yet for 1 record of Pathum Wan: it waits for an area check and is counted in the district, in no subdistrict/);
+  assert.match(en, /No subdistrict is known yet for 1 record of Pathum Wan: it waits for an area check, or the appraisal list names another district than the research register’s code; it is counted in the district, in no subdistrict/);
   assert.doesNotMatch(en, /median 1 ·|Upper [\d,]+|of the country’s top tier/);
 });
 
@@ -265,25 +266,25 @@ test('the district panel lists its subdistricts: ranked from five prices up; bel
   const {data, records, level} = await world(), unit = id => data.units.find(x => x.id === id);
   const html7 = renderDistrict(buildDistrictProfile(unit('1007'), {data, records, units: data.units, level: level('1007')}), ctxOf('th')), th = textOf(html7);
   assert.match(th, /แขวงเรียงตามค่ากลางราคาประเมิน/);
-  assert.match(th, /1 ลุมพินี มีห้องระดับบนสุด 41 แห่ง 109,200 จาก 58 แห่ง 2 วังใหม่ มีห้องระดับบนสุด 6 แห่ง 80,300 จาก 7 แห่ง/);
-  assert.match(th, /แขวงที่มีราคาน้อยกว่า 5 แห่ง ไม่จัดอันดับ ปทุมวัน มีห้องระดับบนสุด 2 แห่ง 123,400 จาก 2 แห่ง รองเมือง มีห้องระดับบนสุด 2 แห่ง 89,950 จาก 4 แห่ง/);
-  assert.match(th, /ยังระบุแขวงไม่ได้ 1 แห่ง เป็นรายการรอตรวจพื้นที่ จึงนับไว้ที่ระดับเขต ไม่อยู่ในแขวงใด/);
+  assert.match(th, /1 ลุมพินี มีห้องระดับบนสุด 41 แห่ง 111,400 จาก 57 แห่ง 2 วังใหม่ มีห้องระดับบนสุด 6 แห่ง 80,300 จาก 7 แห่ง/);
+  assert.match(th, /แขวงที่มีราคาน้อยกว่า 5 แห่ง ไม่จัดอันดับ ปทุมวัน มีห้องระดับบนสุด 1 แห่ง 148,500 จาก 1 แห่ง รองเมือง มีห้องระดับบนสุด 2 แห่ง 89,950 จาก 4 แห่ง/);
+  assert.match(th, /ยังระบุแขวงไม่ได้ 1 แห่ง เป็นรายการรอตรวจพื้นที่ หรือรายการที่บัญชีราคาประเมินระบุคนละเขตกับรหัสของทะเบียนวิจัย จึงนับไว้ที่ระดับเขต ไม่อยู่ในแขวงใด/);
   // Below five: the same colour of the scale under a dashed swatch (class is-few), and no rank number.
   const rowOf = id => html7.match(new RegExp(`<button type="button" class="([^"]*)" data-action="select-sub" data-id="${id}" aria-label="([^"]*)">\\s*<span class="rank-index data-number" aria-hidden="true">(\\d*)</span><i class="price-swatch" style="background:(#[0-9A-F]{6})"`));
-  assert.deepEqual(rowOf('100703').slice(1), ['area-row is-few', 'ปทุมวัน ค่ากลาง 123,400 บาท/ตร.ม. จาก 2 แห่ง น้อยกว่า 5 แห่ง ไม่จัดอันดับ', '', data.scale.fillOf(123400)]);
+  assert.deepEqual(rowOf('100703').slice(1), ['area-row is-few', 'ปทุมวัน ค่ากลาง 148,500 บาท/ตร.ม. จาก 1 แห่ง น้อยกว่า 5 แห่ง ไม่จัดอันดับ', '', data.scale.fillOf(148500)]);
   assert.deepEqual(rowOf('100701').slice(1), ['area-row is-few', 'รองเมือง ค่ากลาง 89,950 บาท/ตร.ม. จาก 4 แห่ง น้อยกว่า 5 แห่ง ไม่จัดอันดับ', '', data.scale.fillOf(89950)]);
   assert.deepEqual(rowOf('100702').slice(1), ['area-row', 'อันดับ 2 วังใหม่ ค่ากลาง 80,300 บาท/ตร.ม. จาก 7 แห่ง', '2', data.scale.fillOf(80300)]);
   assert.match(readFileSync(join(ROOT, 'styles.css'), 'utf8'), /\.area-row\.is-few \.price-swatch \{ border-style: dashed;/);
   const html = renderDistrict(buildDistrictProfile(unit('1039'), {data, records, units: data.units, level: level('1039')}), ctxOf('en'));
-  assert.deepEqual([...html.matchAll(/data-action="select-sub" data-id="(\d+)"/g)].map(m => m[1]), ['103902', '103903', '103901'], 'a row opens its subdistrict, the highest median first');
-  assert.match(textOf(html), /No subdistrict is known yet for 2 records: they wait for an area check and are counted in the district, in no subdistrict/);
-  assert.match(textOf(renderDistrict(buildDistrictProfile(unit('1007'), {data, records, units: data.units, level: level('1007')}), ctxOf('en'))), /Subdistricts with fewer than five prices: not ranked Pathum Wan 2 with top-tier units 123,400 from 2 condominiums Rong Mueang 2 with top-tier units 89,950 from 4 condominiums/);
+  assert.deepEqual([...html.matchAll(/data-action="select-sub" data-id="(\d+)"/g)].map(m => m[1]), ['103902', '103901', '103903'], 'a row opens its subdistrict, the highest median first');
+  assert.match(textOf(html), /No subdistrict is known yet for 8 records: they wait for an area check, or the appraisal list names another district than the research register’s code; they are counted in the district, in no subdistrict/);
+  assert.match(textOf(renderDistrict(buildDistrictProfile(unit('1007'), {data, records, units: data.units, level: level('1007')}), ctxOf('en'))), /Subdistricts with fewer than five prices: not ranked Pathum Wan 1 with top-tier units 148,500 from 1 condominium Rong Mueang 2 with top-tier units 89,950 from 4 condominiums/);
   // A site without the outlines: the same list by the records' own codes, not to be opened.
   const {ranked, thin, lost, clickable, empty} = subdistrictListByCode(records.byDistrict.get('1007'), data.scale);
   assert.deepEqual([ranked.map(x => x.id), thin.map(x => x.id), lost, clickable, empty], [['100704', '100702'], ['100703', '100701'], 1, false, null]);
   const plain = renderDistrict(buildDistrictProfile(unit('1007'), {data, records, units: data.units}), ctxOf('th'));
   assert.doesNotMatch(plain, /data-action="select-sub"/);
-  assert.match(textOf(plain), /ปทุมวัน มีห้องระดับบนสุด 2 แห่ง 123,400 จาก 2 แห่ง/);
+  assert.match(textOf(plain), /ปทุมวัน มีห้องระดับบนสุด 1 แห่ง 148,500 จาก 1 แห่ง/);
   assert.match(textOf(plain), /ยังระบุแขวงไม่ได้ 1 แห่ง/);
 });
 

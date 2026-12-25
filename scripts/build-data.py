@@ -36,8 +36,9 @@ What the builder reads is declared in scripts/dataset.json, never in code:
             `no_area` (an id of the appraisal export that the area listings the master read do not hold). The numbers
             of both are in every total: N records · M that pass the count rule.
   area      where the page shows a record (dataset.json `area`): a counted record in the area of the count rule; a
-            waiting record in the district and province the appraisal list itself states for it, matched to the
-            family's index by the exact official name. Every record is in exactly one province and one district.
+            waiting record, and a counted one whose list names another district than the register's code while nobody has
+            verified the point of that code, in the district and province the appraisal list itself states for it, matched
+            to the family's index by the exact official name. Every record is in exactly one province and one district.
   point     the point the appraisal export records for the record id itself. The master has selected no point for
             publication (its points are candidate links observed in the provider's tile); at the owner's request the
             point is drawn with the cue “position not verified”, unless the master holds the point or the record's
@@ -706,7 +707,10 @@ def main():
         list_district = hits[0] if len(hits) == 1 else ''
         if not list_district:
             list_area_unknown += 1
-        if cohort == 'counted':
+        # Two statements of the area, and nobody has verified the point the register's code came from: the record stands where
+        # the list that prices it says it is. It has no subdistrict and no pin then, and its panel shows both statements.
+        moved = cohort == 'counted' and list_district != m['district'] and m['pointStatus'] not in st['verified']
+        if cohort == 'counted' and not moved:
             province, district, sub, sub_name, basis = m['province'], m['district'], m['sub'], m['subName'], 'map'
         else:
             if not list_district:
@@ -777,6 +781,8 @@ def main():
             point, why = 'none', 'no point in the appraisal export'
         elif cohort == 'area_conflict':
             point, why = 'held', 'the master holds the record for an area conflict'
+        elif moved:
+            point, why = 'held', 'the appraisal list names another district than the one the point stands in'
         elif m and m['pointStatus'] in st['held']:
             point, why = 'held', f"the master holds the point: {m['pointStatus']}"
         elif m and queue.get(rid) in q_conflict:
@@ -801,17 +807,17 @@ def main():
 
         # The other area statement, shown beside the page's area when the two differ.
         other = ''
-        if cohort == 'counted':
-            if list_district != district:
-                other = f'|{base_district}|{base_province}'
-        elif cohort == 'area_conflict':
+        if moved or cohort == 'area_conflict':
             other = f"{m['subName']}|{district_name[m['district']]}|{prov_by_dopa[m['sub'][:2]]['name']}"
+        elif cohort == 'counted' and list_district != district:
+            other = f'|{base_district}|{base_province}'
         records.append({
             'id': rid, 'name': name, 'cohort': cohort, 'province': province, 'district': district, 'sub': sub, 'subName': sub_name,
             'basis': basis, 'use': use, 'group': known_uses[use], 'buildings': buildings, 'floors': floors,
             'announced': announced, 'effective': effective,
             'res': span('residential', True), 'com': span('nonresidential'), 'park': span('parking'), 'earlier': earlier or None,
-            'other': other, 'listProvince': list_province, 'listDistrict': list_district,
+            'other': other, 'listProvince': list_province, 'listDistrict': list_district, 'moved': moved,
+            'codeProvince': m['province'] if moved else province,
             'sections': sections, 'facts': facts, 'unread': unread, 'pricedRows': sum(1 for r in rec['loads'][effective] if r['price']),
             'point': point, 'xy': xy, 'queue': queue.get(rid, ''), 'pointStatus': m['pointStatus'] if m else ''})
     if point_far:
@@ -1024,8 +1030,9 @@ def main():
                    'effectiveBeforeAnnounced': sum(1 for r in records if r['announced'] and r['effective'] and r['effective'] < r['announced']),
                    'noAnnouncementDate': sum(1 for r in records if not r['announced']),
                    'noEffectiveDate': sum(1 for r in records if not r['effective'])},
-        'listAreaDiffers': {'district': sum(1 for r in counted if r['listDistrict'] != r['district']),
-                            'province': sum(1 for r in counted if r['listProvince'] != r['province']),
+        # Counted records whose list names another district (or province) than the register's code: they stand in the list's district.
+        'listAreaDiffers': {'district': sum(1 for r in counted if r['moved']),
+                            'province': sum(1 for r in counted if r['moved'] and r['listProvince'] != r['codeProvince']),
                             'areaConflictProvince': sum(1 for r in records if r['cohort'] == 'area_conflict' and r['other'].split('|')[2] != prov_by_dopa_name(prov_by_dopa, r['province']))},
         'listDistrictUnknown': list_area_unknown,
         'namesCleaned': dict(cleaned),
@@ -1118,8 +1125,8 @@ def main():
     examples = {
         'no_area': first(lambda r: r['cohort'] == 'no_area'),
         'area_conflict': first(lambda r: r['cohort'] == 'area_conflict'),
-        'countedListProvinceDiffers': first(lambda r: r['cohort'] == 'counted' and r['listProvince'] != r['province'], 17),
-        'countedListDistrictDiffers': first(lambda r: r['cohort'] == 'counted' and r['listProvince'] == r['province'] and r['listDistrict'] != r['district']),
+        'countedListProvinceDiffers': first(lambda r: r['moved'] and r['listProvince'] != r['codeProvince'], 17),
+        'countedListDistrictDiffers': first(lambda r: r['moved'] and r['listProvince'] == r['codeProvince']),
         'pointHeldStatus': first(lambda r: r['cohort'] == 'counted' and r['point'] == 'held'),
         'pointQueueConflict': first(lambda r: r['cohort'] == 'counted' and r['point'] == 'conflict'),
         'pointOutside': first(lambda r: r['point'] == 'outside', 8),

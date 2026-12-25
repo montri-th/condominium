@@ -39,9 +39,10 @@ No row is marked by the register as a duplicate or as a component of another, an
 
 Every record is shown in exactly one province and one district.
 
-- **A record that passes the count rule** is shown where CityMETER's appraisal map shows it: the subdistrict code of `07_PRODUCTION` (its first four digits are the district, its first two the province). This is the area of the count rule.
+- **A record that passes the count rule** is shown where CityMETER's appraisal map shows it: the subdistrict code of `07_PRODUCTION` (its first four digits are the district, its first two the province). This is the area of the count rule. One exception, below: the appraisal list names another district.
 - **A record that waits** is shown in the district and province the appraisal list itself states for it (the export's own labels, matched to the area index by the exact official name; all 499 resolve). The register's area for an area-conflict record comes from the point it holds, so it is not used to place the record; it is shown beside the list's statement on the record.
-- The record's panel names the basis of its area and, where they differ, the other statement. Among the 8,060 the list's province differs from the map's for 17 records and the list's district for 187; they stay in the area of the count rule and the difference is shown.
+- **A counted record whose list names another district.** For 187 of the 8,060 the two area statements name different districts: the register's code, which comes from a point nobody has verified, and the appraisal list's own label (17 of them name another province too). Such a record stands in the district and province the list states, because the list is what prices it. It has no subdistrict, no pin (the point is held: “the appraisal list names another district than the one the point stands in”) and therefore no 3D building, and its panel shows both statements. It still passes the register's count rule, so the totals stay 8,559 · 8,060 · 499. Example: a condominium named after Sukhumvit 52 stands in เขตพระโขนง, not in แขวงปทุมวัน. Evidence that the list's label is the better statement: points shared by records of several list districts went from 19 places (92 records) to 0, and the name and district join with the land register (§8) found 19 more registrations (3,658 → 3,677). It is not a verification: the research sheet keeps the 187 to be checked.
+- The record's panel names the basis of its area and, where they differ, the other statement.
 - Boundaries are CityMETER's administrative frames, for navigation and aggregation — not an official boundary certificate.
 
 ### Subdistricts (แขวง/ตำบล)
@@ -50,11 +51,11 @@ A province opens into its districts and a district into its subdistricts: the sa
 
 - **Outlines.** The districts and subdistricts of a province come from the file CityMETER · Administrative Area publishes for it, read by relative URL through the family's shared module (`js/shell/subareas.js`); nothing is copied here and this repository has no geometry code for them. They are navigation frames, not an official boundary certificate.
 - **Where a record stands.** By the official subdistrict code the research register gives it (the same code that places it in its district, above), checked against the record's own district by the shared module (`assignSubareas`). Never by a name. A point places a record only when someone has verified it, and this release holds no verified point (every drawn point is the list's reference point, “position not verified”), so no record is placed by a point.
-- **Counts per level (this release).** 8,559 records stand in a district; 8,060 of them in a subdistrict; 499 in none — the waiting records, whose area is the appraisal list's own district label. They stay counted in their district and are named in one line of the district and of each of its subdistricts (“ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”); none is dropped and none is spread over the subdistricts.
-- **Checked against the outlines on 2026-12-25** (Administrative Area's branch `subdistricts-20261225`, commit `e8f72c4`, with the shared module's own assignment): every one of the 532 subdistrict codes of the records is in those files and lies in the record's district. The 179 districts with records hold 1,699 subdistricts in the outlines: 532 with records, 531 of them with a residential price; 1,167 without a record, of which 456 lie in the 90 districts that hold a record without a subdistrict.
-- **A figure from few prices: the one rule of the page (§6), the same for a province, a district and a subdistrict.** A subdistrict with one priced condominium or more is coloured by its median on the national scale, with “จาก N แห่ง” beside the value; from fewer than 5 its outline is dashed and it takes no place in a ranking; from 5 the outline is solid. No subdistrict with a price stays without a colour: of the 1,699 subdistricts, 531 are coloured — 273 with a solid outline, 258 with a dashed one. Two things alone wait for five prices at this level: the block that reads the price tiers (the median and the upper level on the scale, the five national tiers, the place among the subdistricts of the district) and the line of an upper group a low median hides (25 subdistricts, each with five prices or more). Below five the panel gives the median with its n and lists the records one by one, each with its own price, instead. How many of its condominiums hold a top-tier unit, and how many records it has, are counts at any n.
+- **Counts per level (this release).** 8,559 records stand in a district; 7,873 of them in a subdistrict; 686 in none — the 499 waiting records and the 187 counted records whose list names another district, both placed by the appraisal list's own district label. They stay counted in their district and are named in one line of the district and of each of its subdistricts (“ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”); none is dropped and none is spread over the subdistricts.
+- **Checked against the outlines on 2026-12-25** (Administrative Area's branch `subdistricts-20261225`, commit `e8f72c4`, with the shared module's own assignment): every one of the 524 subdistrict codes of the records is in those files and lies in the record's district. The 176 districts with records hold 1,670 subdistricts in the outlines: 524 with records, 523 of them with a residential price; 1,146 without a record, of which 494 lie in the 105 districts that hold a record without a subdistrict.
+- **A figure from few prices: the one rule of the page (§6), the same for a province, a district and a subdistrict.** A subdistrict with one priced condominium or more is coloured by its median on the national scale, with “จาก N แห่ง” beside the value; from fewer than 5 its outline is dashed and it takes no place in a ranking; from 5 the outline is solid. No subdistrict with a price stays without a colour: of the 1,670 subdistricts, 523 are coloured — 269 with a solid outline, 254 with a dashed one. Two things alone wait for five prices at this level: the block that reads the price tiers (the median and the upper level on the scale, the five national tiers, the place among the subdistricts of the district) and the line of an upper group a low median hides (24 subdistricts, each with five prices or more). Below five the panel gives the median with its n and lists the records one by one, each with its own price, instead. How many of its condominiums hold a top-tier unit, and how many records it has, are counts at any n.
 - **Not known is not zero.** A subdistrict no record is placed in, in a district that holds a record without a subdistrict, is hatched and reads “ยังไม่ทราบ”; in a district without such a record it is bare: the list holds no record there. One subdistrict has a record and no residential price (hatch, “ไม่มีราคา”).
-- **A caution the page shows on the record.** For 187 of the 8,060 the appraisal list itself names another district than the register's code; they stand where the code puts them (above), also at this level, and the record's panel shows both statements.
+- **Two statements of the district.** The 187 counted records above have no subdistrict: the code that would give one points into another district than the list states.
 - **Without the outlines** (a site that does not carry Administrative Area's files) the page says so once, keeps the province's own colour, the district chips and every list, lists a district's subdistricts by the records' own codes without opening them, and an address of a subdistrict opens its district.
 
 Area sizes are not shown in this release; a later one that adds them gives them in ไร่ or ตร.กม. for Thai readers.
@@ -67,37 +68,38 @@ The register has **selected no point for publication**: its spatial policy lists
 
 | Records | Drawn | Why |
 |---|---|---|
-| 7,950 | yes, not verified | 7,932 that pass the count rule (7,805 observed in the provider's tile; 127 with no unambiguous point in the register, whose point comes from the appraisal export) and 18 not in the area listings |
+| 7,774 | yes, not verified | 7,756 that pass the count rule (7,629 observed in the provider's tile; 127 with no unambiguous point in the register, whose point comes from the appraisal export) and 18 not in the area listings |
 | 286 | no | the register holds the area of every area-conflict record |
-| 42 | no | the register holds the point: duplicate name, several candidate points or a floor disagreement |
-| 80 | no | the register's point queue (79) or second check (1) finds the point's province in conflict |
+| 187 | no | the appraisal list names another district than the one the point stands in (they pass the count rule, §3) |
+| 37 | no | the register holds the point: duplicate name, several candidate points or a floor disagreement |
+| 77 | no | the register's point queue (76) or second check (1) finds the point's province in conflict |
 | 3 | no | the register's second check: no point can be linked yet |
-| 19 | no | the point lies more than 2 km outside the province the appraisal list states (3 that pass the count rule, 16 not in the area listings) |
+| 16 | no | the point lies more than 2 km outside the province the appraisal list states (all not in the area listings) |
 | 179 | no | the appraisal export holds no point (all not in the area listings) |
 
 A record without a drawn point stays in its area totals and lists.
 
-**What kind of point.** None of the points is the centre of an administrative area standing in for a building. The 7,950 drawn records stand on 5,566 points: 4,436 hold one record; 1,130 are shared by 3,514 records (the largest by 36). A shared point is drawn once, with the number of records it holds, as a shared reference — often the buildings or phases of one project registered as separate condominiums — and never as the position of each record. For 1,111 shared points (3,422 records) every record names the same district in the list; 19 points (92 records) are shared across districts of the list. A point is never an entrance, a sales office or a unit.
+**What kind of point.** None of the points is the centre of an administrative area standing in for a building. The 7,774 drawn records stand on 5,458 points: 4,353 hold one record; 1,105 are shared by 3,421 records (the largest by 36). A shared point is drawn once, with the number of records it holds, as a shared reference — often the buildings or phases of one project registered as separate condominiums — and never as the position of each record. At every shared point all records name the same district in the list (before the rule of §3, 19 points with 92 records were shared across districts of the list). A point is never an entrance, a sales office or a unit.
 
 ### The building of a record (since 0.2.0)
 
-A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,366 of the 7,950 drawn records):
+A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,206 of the 7,774 drawn records):
 
 - **by name** — the building in OpenStreetMap carries the record's name (368 rows);
 - **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,998 rows).
 
-Measured on the 371 records whose building is known by name, a link at probability 0.5 or more is right in 91.6% of cases (cross-validated). **Published:** a link by name, or at probability ≥ 0.5 — 5,564 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (11 records lose their link this way), and a building that several records match stays with all of them and says so.
+Measured on the 371 records whose building is known by name, a link at probability 0.5 or more is right in 91.6% of cases (cross-validated). **Published:** a link by name, or at probability ≥ 0.5 — 5,450 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (6 records lose their link this way), and a building that several records match stays with all of them and says so.
 
 | Link status | Records | On the page |
 |---|---|---|
-| own — a building no other record matches | 3,044 | a solid disc on the building; the 3D building is drawn (§12) |
-| shared — a building other records match too | 2,509 | the ring stays at the list's point; the panel says how many records match the building |
-| named as another record's in OpenStreetMap | 11 | ring |
-| below the threshold | 1,802 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
-| no building near the point | 584 | ring |
-| no drawn point | 609 | no mark |
+| own — a building no other record matches | 3,003 | a solid disc on the building; the 3D building is drawn (§12) |
+| shared — a building other records match too | 2,441 | the ring stays at the list's point; the panel says how many records match the building |
+| named as another record's in OpenStreetMap | 6 | ring |
+| below the threshold | 1,756 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
+| no building near the point | 568 | ring |
+| no drawn point | 785 | no mark |
 
-The 5,553 published links (368 by name, 5,185 by size) name 4,802 buildings; 686 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 9 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
+The 5,444 published links (366 by name, 5,078 by size) name 4,728 buildings; 677 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 9 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -134,7 +136,7 @@ The appraisal list writes a use label on each record. The page groups the labels
 
 ## 8. Units of the land register
 
-A second declared exception to “join by id only”. The number of units of a record comes from the Department of Lands' page of its condominium (master tab `16_PLACE_HISTORY_DOL_CONDO`, read 2026-12-17; 7,181 registrations): the same name once the words for condominium, spaces and marks are taken out, in the same district — or in the same province where the page states no district — and only where that name is alone on both sides. 3,658 records join (2,208 by name and district, 1,302 by name and province, 148 more once tone marks are left out); 3,655 of them state units. Where more registrations of the district begin with the record's name the page says “อย่างน้อย” (60 records). A record without a sure join shows no number of units. Units are another register's count and are never added to the records.
+A second declared exception to “join by id only”. The number of units of a record comes from the Department of Lands' page of its condominium (master tab `16_PLACE_HISTORY_DOL_CONDO`, read 2026-12-17; 7,181 registrations): the same name once the words for condominium, spaces and marks are taken out, in the same district — or in the same province where the page states no district — and only where that name is alone on both sides. 3,677 records join (2,220 by name and district, 1,302 by name and province, 155 more once tone marks are left out); 3,674 of them state units. Where more registrations of the district begin with the record's name the page says “อย่างน้อย” (58 records). A record without a sure join shows no number of units. Units are another register's count and are never added to the records.
 
 ## 9. Reading beyond the average (an inference)
 
@@ -142,7 +144,7 @@ The page helps to read the purchasing power of a location from the price of its 
 
 - **The spread**: for any area, its condominiums over the five national tiers with counts, and the units of its top-tier condominiums where known (“ห้องชุดในคอนโดระดับบนสุดอย่างน้อย N ห้อง จาก M แห่งที่รู้จำนวนห้อง”).
 - **The upper level beside the median**, and the area's place by each among the areas of its level with 5 prices or more (`js/reading.js#standingOf`): an area can stand in the middle by its median and near the front by its upper level.
-- **“พื้นที่ที่ค่ากลางซ่อนกลุ่มบน”**: areas whose median is below the national median and that hold condominiums with top-tier units, ranked by their number of top-tier condominiums, then by those holding a top-tier unit, never by the median. 22 districts today (12 in Bangkok); e.g. บางพลี — median 15,000 from 146, upper level 40,000, 4 condominiums holding top-tier units; บางกอกน้อย — 25,600 from 43, upper level 100,600, 8.
+- **“พื้นที่ที่ค่ากลางซ่อนกลุ่มบน”**: areas whose median is below the national median and that hold condominiums with top-tier units, ranked by their number of top-tier condominiums, then by those holding a top-tier unit, never by the median. 22 districts today (12 in Bangkok); e.g. บางพลี — median 15,000 from 157, upper level 39,500, 4 condominiums holding top-tier units; บางกอกน้อย — 27,800 from 44, upper level 100,600, 8.
 - **Round a building**: the condominiums within 1 km (straight line, by the points the page draws) with their median and how many are in the top tier, and the nearest top-tier condominium.
 - **What it means for a decision**: one plain sentence at the end of an area's and a building's view, chosen by the figures alone (`js/reading.js`: areas — few · top · hidden · low · mixed · middle; buildings — no_price · top_alone · top_cluster · top_thin · top_single · beside_top · some_floors · level; `tests/reading.test.js` holds a case of each).
 - Not on this page: people, dayparts, competitors, complements and a forecast. They come with the family's shared market module.

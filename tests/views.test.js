@@ -50,7 +50,7 @@ test('the first finding of the country: 92% of the top price tier stands in thre
   assert.match(t, /1 แห่ง = 1 รายการในบัญชีราคาประเมินห้องชุด โครงการใหญ่อาจมีหลายรายการ/);
   // the five tiers with their counts, and the units that are known
   assert.match(t, /2,072 ล่าง 25% < 15,000 2,134 กลางล่าง 15,000\+ 2,111 กลางบน 34,150\+ 1,260 บน 25% 56,500\+ 846 บนสุด 10% 80,500\+/);
-  assert.match(t, /ห้องชุดในคอนโดระดับบนสุดอย่างน้อย 146,510 ห้อง จาก 382 แห่งที่รู้จำนวนห้อง \(มีทั้งหมด 846 แห่ง\)/);
+  assert.match(t, /ห้องชุดในคอนโดระดับบนสุดอย่างน้อย 152,753 ห้อง จาก 395 แห่งที่รู้จำนวนห้อง \(มีทั้งหมด 846 แห่ง\)/);
   // both numbers of the list, below the reading
   assert.ok(t.indexOf('8,559 รายการในบัญชีราคาประเมิน') > t.indexOf('พื้นที่ที่ค่ากลางซ่อนกลุ่มบน'));
   assert.match(t, /8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
@@ -62,8 +62,8 @@ test('the first finding of the country: 92% of the top price tier stands in thre
 
 test('areas whose median hides an upper group: listed by the number of top-tier condominiums, median and upper level side by side', () => {
   const t = textOf(overview('th').html), at = t.indexOf('พื้นที่ที่ค่ากลางซ่อนกลุ่มบน');
-  assert.match(t.slice(at), /เขตบางนา กรุงเทพมหานคร ระดับบนสุด 12 แห่ง · อีก 1 แห่งมีบางห้อง 29,900 76,100 จาก 157 แห่ง เขตบางกะปิ .*เขตบางกอกน้อย กรุงเทพมหานคร ระดับบนสุด 8 แห่ง 25,600 100,600 จาก 43 แห่ง/);
-  assert.match(t, /อำเภอบางพลี สมุทรปราการ ระดับบนสุด 3 แห่ง · อีก 1 แห่งมีบางห้อง 15,000 40,000 จาก 146 แห่ง/);
+  assert.match(t.slice(at), /เขตบางนา กรุงเทพมหานคร ระดับบนสุด 12 แห่ง · อีก 1 แห่งมีบางห้อง 28,750 76,100 จาก 152 แห่ง เขตบางกะปิ .*เขตบางกอกน้อย กรุงเทพมหานคร ระดับบนสุด 8 แห่ง 27,800 100,600 จาก 44 แห่ง/);
+  assert.match(t, /อำเภอบางพลี สมุทรปราการ ระดับบนสุด 3 แห่ง · อีก 1 แห่งมีบางห้อง 15,000 39,500 จาก 157 แห่ง/);
   assert.match(textOf(overview('en', {province: 'SPK'}).html), /Areas whose median hides an upper group 3 districts/);
 });
 
@@ -111,16 +111,16 @@ test('the status of the records: three bars that filter, and the status filter o
 
 test('a province: its median with n, its highest and lowest districts, its top tier, its place by median beside its place by upper level', () => {
   const {insight, ov, html} = overview('th', {province: 'BKK'});
-  assert.deepEqual([insight.mode, insight.by, insight.ids], ['province', 'price', ['1039', '1033']]);
-  assert.deepEqual([insight.value, insight.total, insight.hidden.length], [212, 689, 12]);
-  assert.deepEqual([insight.high.name, insight.high.price.median, insight.low.name, insight.low.price.median], ['ปทุมวัน', 105550, 'มีนบุรี', 10300]);
+  assert.deepEqual([insight.mode, insight.by, insight.ids], ['province', 'price', ['1039', '1033', '1030']]);
+  assert.deepEqual([insight.value, insight.total, insight.hidden.length], [263, 689, 12]);
+  assert.deepEqual([insight.high.name, insight.high.price.median, insight.low.name, insight.low.price.median], ['ปทุมวัน', 106750, 'มีนบุรี', 10700]);
   assert.deepEqual([ov.summary.records, ov.summary.counted, ov.summary.waiting], [4010, 3949, 61]);
   assert.deepEqual([ov.standing.of, ov.standing.median, ov.standing.upper], [35, 14, 2], 'by the middle 14th, by the upper level 2nd');
   const t = textOf(html);
-  assert.match(t, /^ข้อค้นพบแรก ค่ากลางราคาประเมินห้องพักอาศัย กรุงเทพมหานคร 38,300 บาท\/ตร\.ม\. จาก 3,933 แห่ง สูงสุด เขตปทุมวัน 105,550 · ต่ำสุด เขตมีนบุรี 10,300 คอนโดระดับบนสุด 689 แห่ง · 31% อยู่ใน เขตวัฒนา · เขตคลองเตย/);
+  assert.match(t, /^ข้อค้นพบแรก ค่ากลางราคาประเมินห้องพักอาศัย กรุงเทพมหานคร 38,300 บาท\/ตร\.ม\. จาก 3,933 แห่ง สูงสุด เขตปทุมวัน 106,750 · ต่ำสุด เขตมีนบุรี 10,700 คอนโดระดับบนสุด 689 แห่ง · 38% อยู่ใน เขตวัฒนา · เขตคลองเตย · เขตจตุจักร/);
   assert.match(t, /เทียบ 35 จังหวัดที่มีราคาตั้งแต่ 5 แห่ง: ค่ากลางอันดับ 14 · ระดับบนอันดับ 2/);
   assert.match(t, /4,010 รายการในบัญชีราคาประเมิน 3,949 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
-  assert.match(textOf(overview('en', {province: 'BKK'}).html), /^First finding Median residential appraisal price, Bangkok 38,300 baht\/sq m from 3,933 condominiums Highest Pathum Wan 105,550 · lowest Min Buri 10,300 689 top-tier condominiums · 31% in Watthana · Khlong Toei/);
+  assert.match(textOf(overview('en', {province: 'BKK'}).html), /^First finding Median residential appraisal price, Bangkok 38,300 baht\/sq m from 3,933 condominiums Highest Pathum Wan 106,750 · lowest Min Buri 10,700 689 top-tier condominiums · 38% in Watthana · Khlong Toei · Chatuchak/);
 });
 
 test('the ranking follows the measure of the map; a price from fewer than five condominiums is listed without a place', () => {
@@ -145,17 +145,17 @@ const district = (id, lang = 'th') => { const {data, records} = load(); const p 
 test('a district: its median against the country, the upper group a low median hides, its condominiums by price, its subdistricts, both numbers', () => {
   const {p, t} = district('1020');
   assert.equal(p.hidden, true);
-  assert.match(t, /เขตบางกอกน้อย .*25,600 บาท\/ตร\.ม\. ค่ากลาง จาก 43 แห่ง ต่ำกว่าค่ากลางประเทศ 25% · แต่มีคอนโดระดับบนสุดของประเทศ 8 แห่ง/);
-  assert.match(t, /เทียบ 49 เขตในกรุงเทพมหานครที่มีราคาตั้งแต่ 5 แห่ง: ค่ากลางอันดับ 25 · ระดับบนอันดับ 15/);
+  assert.match(t, /เขตบางกอกน้อย .*27,800 บาท\/ตร\.ม\. ค่ากลาง จาก 44 แห่ง ต่ำกว่าค่ากลางประเทศ 19% · แต่มีคอนโดระดับบนสุดของประเทศ 8 แห่ง/);
+  assert.match(t, /เทียบ 49 เขตในกรุงเทพมหานครที่มีราคาตั้งแต่ 5 แห่ง: ค่ากลางอันดับ 24 · ระดับบนอันดับ 16/);
   assert.match(t, /ธุรกิจราคาสูงอย่าเพิ่งตัดเขตบางกอกน้อยออกเพราะค่ากลางต่ำ ให้เลือกจุดใกล้คอนโด 8 แห่งที่มีห้องระดับบนสุด/);
   assert.deepEqual(p.records.slice(0, 3).map(r => r.res.median), [294500, 117000, 98700], 'the highest price first');
   const e = district('1007', 'en').t;
-  assert.match(e, /105,550 baht\/sq m median from 72 condominiums 3\.1 times the country’s median · It holds 47 condominiums of the country’s top tier and 4 more with some top-tier units/);
+  assert.match(e, /106,750 baht\/sq m median from 70 condominiums 3\.1 times the country’s median · It holds 46 condominiums of the country’s top tier and 4 more with some top-tier units/);
   const c = district('1030');
-  assert.deepEqual([c.p.unit.records, c.p.unit.counted, c.p.unit.waiting], [306, 298, 8]);
-  assert.deepEqual(c.p.statuses.map(s => s.records), [298, 7, 1]);
-  assert.deepEqual(c.p.share, {value: 306, total: 4010});
-  assert.match(c.t, /306 รายการในบัญชีราคาประเมิน 298 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
+  assert.deepEqual([c.p.unit.records, c.p.unit.counted, c.p.unit.waiting], [305, 297, 8]);
+  assert.deepEqual(c.p.statuses.map(s => s.records), [297, 7, 1]);
+  assert.deepEqual(c.p.share, {value: 305, total: 4010});
+  assert.match(c.t, /305 รายการในบัญชีราคาประเมิน 297 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
   assert.match(c.t, /ประกาศ 1 ม\.ค\. 2562 – 25 เม\.ย\. 2567/, 'the range of the announcement dates, Buddhist era in Thai');
   assert.match(c.t, /อยู่บนอาคารที่จับคู่ได้ \d+ แห่ง · อยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน \d+ แห่ง · ไม่มีจุดบนแผนที่ 10 แห่ง/);
   // a waiting record carries its status in every list
@@ -202,6 +202,16 @@ test('a record at a shared reference point, or whose building several records ma
   const none = records.records.find(x => x.at && !x.link && x.res);
   assert.match(textOf(recordView(none, 'th')), /อาคารบนแผนที่: ยังไม่พบอาคารที่ตรงพอ · หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน/);
   assert.match(textOf(recordView(none, 'en')), /Building on the map: No building matches well enough yet · the mark stands at the list’s reference point, position not verified/);
+});
+
+test('a counted record whose list names another district: both statements side by side, and no point for that reason, not as a hold of the register', () => {
+  const r = load().records.records.find(x => x.name === 'ควินทารา อาเท่ สุขุมวิท 52');
+  const th = textOf(recordView(r, 'th'));
+  assert.match(th, /เขตพระโขนง · กรุงเทพมหานคร/);
+  assert.match(th, /เขตหรืออำเภอและจังหวัดที่บัญชีราคาประเมินระบุ แผนที่ราคาประเมินของ CityMETER แสดงใน แขวงปทุมวัน · เขตปทุมวัน · กรุงเทพมหานคร/);
+  assert.match(th, /ไม่แสดงจุด · จุดอยู่คนละเขตกับที่บัญชีราคาประเมินระบุ/);
+  assert.doesNotMatch(th, /ทะเบียนวิจัยพักจุด|รอตรวจ ·/);
+  assert.match(textOf(recordView(r, 'en')), /No point shown · the point stands in another district than the one the appraisal list states/);
 });
 
 test('a record that waits: the reason, both area statements side by side, and why no point is shown', () => {

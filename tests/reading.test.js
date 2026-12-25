@@ -65,10 +65,10 @@ test('the districts of the data: every one with a price gets one sentence; the e
     assert.doesNotMatch(d.text, CLAIMS);
     rules.set(d.rule, (rules.get(d.rule) || 0) + 1);
   }
-  assert.deepEqual(Object.fromEntries([...rules].sort()), {few: 60, hidden: 21, low: 51, middle: 12, mixed: 32, top: 3});
+  assert.deepEqual(Object.fromEntries([...rules].sort()), {few: 57, hidden: 21, low: 50, middle: 13, mixed: 32, top: 3});
   const of = id => { const u = districts().find(x => x.id === id); return [areaDecision({name: u.name, price: u.price, scale, word: 'เขต', lang: 'th'}).rule, u.price.median, u.price.holding]; };
   assert.deepEqual(of('1103'), ['hidden', 15000, 4], 'บางพลี: a low median, four condominiums that hold top-tier units');
-  assert.deepEqual(of('1020'), ['hidden', 25600, 8], 'บางกอกน้อย: eight');
+  assert.deepEqual(of('1020'), ['hidden', 27800, 8], 'บางกอกน้อย: eight');
   assert.equal(of('1007')[0], 'top', 'ปทุมวัน');
   // The list “พื้นที่ที่ค่ากลางซ่อนกลุ่มบน” ranks by the count of top-tier condominiums, never by the median.
   const hidden = hiddenTop(districts(), scale);
@@ -132,7 +132,7 @@ test('a building: one sentence by its figures — one real record of every rule'
   // Every record of the list gets exactly one rule.
   const count = new Map();
   for (const r of records.records) { const rule = recordDecision({record: r, around: aroundRecord(r, records.records, scale), scale}).rule; count.set(rule, (count.get(rule) || 0) + 1); }
-  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2483, level: 5035, no_price: 136, some_floors: 59, top_alone: 10, top_cluster: 632, top_single: 48, top_thin: 156});
+  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2441, level: 5076, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
 });
 
 test('the country: where a premium business looks first and what a screen by averages would pass over', () => {
