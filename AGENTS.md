@@ -4,6 +4,8 @@ Release 0.2.0 (2026-12-25): the price first. One national price scale on the map
 
 Release 0.2.1 (2026-12-25): citymeter-shell 0.8.1: the dataset picker also lists Resident, in Living.
 
+Release 0.2.2 (2026-12-25): citymeter-shell 0.8.2: the dataset picker also lists Road Accessibility, in Living.
+
 Read `PRODUCT_STATEMENT.md` (who and what), `DATA_METHOD.md` (how each figure is made) and `handoff/VERIFICATION.md` (what was checked and what was not) before a change. Run `npm test` before and after it.
 
 ## What this demo is
@@ -63,3 +65,4 @@ One version in `package.json`, `design-intent.json` and `handoff/product-brief.j
 - 0.1.1 (citymeter-shell 0.7.8, 2026-12-25, at the owner's request): the dataset picker of every demo lists this one and the six others that joined with it.
 - 0.2.0 (2026-12-25, at the owner's request): price first, the section floor by floor, marks tied to buildings, the floors on the 3D building; data files `data/floors/*.json` (64) and four new columns in `data/records.json`. Before its release the tree took the whole of citymeter-shell 0.8.0 and the subdistrict level (cache tag `20261225-r4`, the data files unchanged). Then, at the owner's request, the 187 records whose list names another district moved to the list's district (cache tag `20261225-r5`, data rebuilt). The same tag also carries: 99 records linked to the building that carries exactly their name in the national OpenStreetMap extract; the corrected accuracy of the links by size (about 8 of 10, not 9: `DATA_METHOD.md` §4); and the drawing order — the linked buildings and the floors are installed before the grey context (`beforeId: CITY_LAYER`), because a see-through building writes its depth and hides whatever is drawn after it. Keep that order (`tests/floor-stack.test.js`).
 - Since release 0.2.1 (citymeter-shell 0.8.1, 2026-12-25, at the owner's request) the dataset picker also lists Resident, in Living.
+- Since release 0.2.2 (citymeter-shell 0.8.2, 2026-12-25, at the owner's request) the dataset picker also lists Road Accessibility, in Living.
