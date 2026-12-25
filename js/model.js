@@ -235,7 +235,7 @@ export function hiddenTop(rows, scale) {
 export const unitOrder = (a, b) => b.records - a.records || COLLATOR.compare(a.name, b.name);
 
 export const safeURL = value => {
-  try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; }
+  try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; }
 };
 
 /**

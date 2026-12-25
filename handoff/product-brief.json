@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-condominium",
-  "productVersion": "0.2.3",
+  "productVersion": "0.2.4",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -14,9 +14,9 @@
   "liveUrl": "https://montri-th.github.io/condominium/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
   "published": false,
-  "releaseTag": "20261225-r8",
+  "releaseTag": "20261225-r9",
   "delivery": {
-    "cacheTag": "?v=20261225-r8"
+    "cacheTag": "?v=20261225-r9"
   },
   "shell": {
     "name": "citymeter-shell",
