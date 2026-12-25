@@ -33,7 +33,7 @@ import {sectionHTML, sectionTable, sectionFacts, unreadHTML, buildingText, setTe
 import {areaName, boundaryText} from './shell/subareas.js';
 
 export {esc, num, pct};
-const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' ? u.href : ''; } catch { return ''; } };
+const safeURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !/(^|\.)github(usercontent)?\.com$/.test(u.hostname) ? u.href : ''; } catch { return ''; } };
 /** A decorative pictogram of the approved subset (js/navigation.js PICTOGRAM_CONTRACT); the text carries the meaning. */
 const pic = (kind, cls = '') => `<i class="${cls ? `${cls} ` : ''}pictogram pic-${esc(kind)}" aria-hidden="true"></i>`;
 /** The method and its limits (one link at the end of every provenance line). */
