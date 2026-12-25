@@ -21,7 +21,7 @@ const clean = s => String(s ?? '').replace(/\s+/g, ' ').trim();
 const join = (...parts) => clean(parts.filter(Boolean).join(' '));
 
 /**
- * ctx: {kind: 'record'|'district'|'overview', record?: {name}, area?: {place, placeEn, province, provinceEn},
+ * ctx: {kind: 'record'|'district'|'subdistrict'|'overview', record?: {name}, area?: {place, placeEn, province, provinceEn},
  *       province?} → [{id, label, href}] in display order (only the actions that apply).
  */
 export function contextActions(ctx = {}, lang = 'th') {
@@ -39,9 +39,9 @@ export function contextActions(ctx = {}, lang = 'th') {
         : `อาคารชุด ${name}${where ? ` (${where})` : ''} อยู่ที่ไหน สร้างเสร็จปีไหน มีกี่ชั้นกี่ยูนิต`));
       add('maps', 'Google Maps', mapsSearchURL(join(name, place, province)));
     }
-  } else if (ctx.kind === 'district' && ctx.area) {
+  } else if ((ctx.kind === 'district' || ctx.kind === 'subdistrict') && ctx.area) {
     add('ai', ask, googleAskURL(en
-      ? `Condominiums in ${where}, Thailand: which projects are there and which parts of the district have the most?`
+      ? `Condominiums in ${where}, Thailand: which projects are there and which parts of the ${ctx.kind} have the most?`
       : `คอนโดมิเนียมใน${where} มีโครงการอะไรบ้าง และกระจุกอยู่บริเวณไหน`));
     add('maps', 'Google Maps', mapsSearchURL(en ? `condominium ${where}` : `คอนโดมิเนียม ${where}`));
   } else if (ctx.kind === 'overview') {

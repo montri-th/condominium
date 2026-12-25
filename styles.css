@@ -937,8 +937,10 @@ h4 { margin: 6px 0 0; font-size: 13px; line-height: 1.4; font-weight: 600; }
 .tier-list b { font-size: 17px; line-height: 1.2; font-weight: 400; }
 .tier-list small { font-size: 12px; color: var(--text-metadata); white-space: nowrap; letter-spacing: -.02em; }
 .tier-list li.is-none { color: var(--text-metadata); }
-.units-line, .standing-line, .per-floor, .building-line, .point-line { flex-wrap: nowrap; align-items: flex-start; margin-top: 0; font-size: 13px; line-height: 1.55; }
-.units-line > span, .standing-line > span, .per-floor > span, .building-line > span, .point-line > span { min-width: 0; }
+.units-line, .standing-line, .per-floor, .building-line, .point-line, .lost-line { flex-wrap: nowrap; align-items: flex-start; margin-top: 0; font-size: 13px; line-height: 1.55; }
+.units-line > span, .standing-line > span, .per-floor > span, .building-line > span, .point-line > span, .lost-line > span { min-width: 0; }
+/* “ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”: the records of a district no subdistrict is known for, in one line under the figures. */
+.lost-line { margin-top: 8px; }
 .fact-icon.pictogram { flex: 0 0 auto; margin-top: 1px; }
 
 /* Ranked areas: colour, name, figure and the n behind it; a dashed swatch stands on fewer than five. */
@@ -1031,8 +1033,8 @@ button.area-row:hover, .hidden-row:hover { background: var(--surface-alt); }
 .map-status { font-size: 12px; } .map-status .legend-mark { width: 9px; height: 9px; margin-left: 2px; }
 .maplibregl-ctrl-attrib { font-size: 12px; }
 
-/* Area chips: the name over the figure and the n behind it, on a light card so that the colours under them carry the map. */
-.neighborhood-label, .province-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: grid; grid-template-columns: 8px auto auto; justify-content: start; align-items: center; column-gap: 5px; min-height: 0; max-width: 200px; padding: 2px 7px 2px 5px; border: 1px solid var(--border-emphasis); border-radius: 6px; background: var(--surface-card); color: var(--text-primary); font: 600 12px/1.3 var(--font-body); text-align: left; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+/* Area chips: the name over the figure and the n behind it, on a light card so that the colours under them carry the map. A chip keeps the width of its own words wherever it stands (a chip near the right edge is not squeezed). */
+.neighborhood-label, .province-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: grid; grid-template-columns: 8px auto auto; justify-content: start; align-items: center; column-gap: 5px; min-height: 0; width: max-content; max-width: 200px; padding: 2px 7px 2px 5px; border: 1px solid var(--border-emphasis); border-radius: 6px; background: var(--surface-card); color: var(--text-primary); font: 600 12px/1.3 var(--font-body); text-align: left; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
 .neighborhood-label::before, .province-label::before { content: ""; grid-row: 1 / span 2; width: 8px; height: 26px; border: 1px solid var(--border-emphasis); border-radius: 2px; background: var(--label-swatch, transparent); }
 .neighborhood-label .label-name, .province-label .label-name { grid-column: 2 / -1; overflow: hidden; text-overflow: ellipsis; }
 .neighborhood-label .label-count, .province-label .label-count { grid-column: 2; font-size: 12px; line-height: 1.25; }

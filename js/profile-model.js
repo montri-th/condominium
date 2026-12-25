@@ -7,9 +7,10 @@
  * many of them pass the research register's count rule. A price is the Treasury Department's official appraisal, never a
  * market price.
  */
-import {summarize, groupMixOf, statusMixOf, districtsOf, provinceRows, rankAreas, hiddenTop, unitValue, unitOrder, priceOrder, priceOf, priceSummary, subdistrictsOf,
+import {summarize, groupMixOf, statusMixOf, districtsOf, provinceRows, rankAreas, hiddenTop, unitValue, unitOrder, priceOrder, priceOf, priceSummary,
   filterUnits, filterRecords, inStatus, tableCount, tableGroups, COHORTS, DEFAULT_METRIC} from './model.js';
 import {standingOf, aroundRecord} from './reading.js';
+import {subdistrictList, subdistrictListByCode} from './sublevel.js';
 
 /** Provinces ranked by a measure, each with its records and its price summary. */
 export function rankProvinces(units, {data, metric = DEFAULT_METRIC, records = null, status = '', type = '', nameOf = c => c} = {}) {
@@ -66,9 +67,10 @@ export function pointFacts(records) {
 
 /**
  * A district (เขต/อำเภอ): its price reading and its place in the province, its records (once data/records.json is in; the
- * highest price first), its subdistricts, and its records by status and use group. `unit` is the row under the filters.
+ * highest price first), its subdistricts, and its records by status and use group. `unit` is the row under the filters;
+ * `level` its subdistricts as the outlines place the records (js/sublevel.js), null on a site without the outlines.
  */
-export function buildDistrictProfile(unit, {data, records = null, status = '', type = '', units = data.units} = {}) {
+export function buildDistrictProfile(unit, {data, records = null, status = '', type = '', units = data.units, level = null} = {}) {
   const inProvince = units.filter(u => u.province === unit.province);
   const base = unit.base || unit;
   const k = type ? data.groups.findIndex(g => g.id === type) : -1;
@@ -80,7 +82,7 @@ export function buildDistrictProfile(unit, {data, records = null, status = '', t
     statuses: COHORTS.map(id => ({id, records: tableCount(base.m, id, k)})),
     groups: tableGroups(base.m, status).map((v, j) => ({...data.groups[j], records: v, value: v, count: v})),
     share: {value: unitValue(unit), total: inProvince.reduce((s, u) => s + unitValue(u), 0)},
-    subdistricts: list ? subdistrictsOf(list, data.scale) : null, records: list, recordsLoaded: Boolean(records),
+    subdistricts: level ? subdistrictList(level, data.scale) : list ? subdistrictListByCode(list, data.scale) : null, records: list, recordsLoaded: Boolean(records),
     points: list ? pointFacts(list) : null};
 }
 

@@ -21,6 +21,8 @@ import {demoHref, currentDemo, pickerList, placeLevel, hubHref, languageLink, up
 import {NAV_ICON_CONTRACT, CONTROL_GLYPHS, CONTROL_ICON_CONTRACT, keepScore, planToolbar, PHONE_QUERY as TOOLBAR_PHONE_QUERY} from '../js/shell/navigation.js';
 import {installVenueCampus, installSiteCampus, CAMPUS_LAYER, sitesFrom, siteInRing, campusRow, CAMPUS_MIN_ZOOM, SITE_MAX_M, installPlaceBuildings, buildingWords, PLACE_LAYER, PLACE_GROUND_LAYER, tileBox} from '../js/shell/venue-campus.js';
 import {lonLatToTile, lonLatToTileUnits} from '../js/shell/mvt.js';
+import {createSubareaStore, decodeProvince, assignSubareas, openedBy, outerEdge, areaBounds, areaPoints, areaName, areaText, densityText, densityPer, shareText, boundaryText, levelWord, subareaNames,
+  subareaListHtml, subareaHead, placeChips, installSubareaLayers, SUBAREA_LAYERS, DOPA, provinceOfCode} from '../js/shell/subareas.js';
 import {pageLanguage, languageHref, translate, translateIn, registerDictionary, registerNames, keepThai, englishDate, cutName, LANG} from '../js/shell/i18n.js';
 import {direction, directionLabel, countsText, reasonText, summaryText, badgeHtml, chipsOf, chipsHtml, tableHtml, chartHtml, panelHtml, sourceHtml, seriesOf,
   windowOf, cellText, pctText, compactText, periodLabel, dateLabel, shiftPeriod, TREND_SCHEMA, niceTicks, tickLabels, wireTrendTips, unitFor, readings, partsOf, trendFromPack, TREND_PACK_SCHEMA} from '../js/shell/trend.js';
@@ -1607,4 +1609,152 @@ test('place: the status line is the same on every page, in Thai and in English',
   assert.equal(words({how: 'listed', buildings: 2}), 'อาคารตามพิกัดที่บันทึกไว้ 2 หลัง'); assert.equal(words({how: 'listed', buildings: 1}, {listed: 'อาคารชื่อเดียวกันใน OpenStreetMap'}), 'อาคารชื่อเดียวกันใน OpenStreetMap');
   for (const how of ['inside', 'nearest', 'site', 'none', 'listed']) assert.doesNotMatch(words({how, distanceM: 3, buildings: 2}, {lang: 'en'}), /[\u0E00-\u0E7F]|undefined|NaN/, how);
   assert.equal(words({how: 'nearest', distanceM: 8.2}, {lang: 'en'}), 'The building nearest to the pin, 8 m away · not confirmed as this one');
+});
+
+/* ---------- subdistricts (js/shell/subareas.js, 0.8.0) ---------- */
+
+/** A small province: เขต 1039 holds two square subdistricts side by side, เขต 1047 a third one with a hole in it. */
+const box = (x, y, w = 1000, h = 1000) => [x, y, w, 0, 0, h, -w, 0, 0, -h];
+const SUB_FILE = {schema: 'citymeter-subdistricts/1', province: 'BKK', dopa: '10', retrievedOn: '2026-10-23',
+  districts: [['1039', 'วัฒนา', 'Vadhana', 2.4e6, 100.51, 13.705], ['1047', 'บางนา', 'Bang Na', 1.2e6, 100.525, 13.705]],
+  units: [['103901', 'คลองเตยเหนือ', 'Khlong Toei Nuea', 1.2e6, 100.505, 13.705, [[box(10050000, 1370000)]]], ['103902', 'คลองตันเหนือ', 'Khlong Tan Nuea', 0.8e6, 100.515, 13.705, [[box(10051000, 1370000)]]],
+    ['104701', 'บางนาเหนือ', '', 12.4e6, 100.525, 13.705, [[box(10052000, 1370000), box(10052400, 1370400, 200, 200)]]]]};
+const subStore = async (file = SUB_FILE) => { const s = createSubareaStore({fetchJSON: async () => file}); await s.ensure('BKK'); return s; };
+
+test('subareas: a code names its province; the file is read once, and asked for again after a failure', async () => {
+  assert.equal(Object.keys(DOPA).length, 77); assert.equal(new Set(Object.values(DOPA)).size, 77);
+  assert.deepEqual([provinceOfCode('103902'), provinceOfCode('1039'), provinceOfCode('830101'), provinceOfCode('990101'), provinceOfCode('10'), provinceOfCode(''), provinceOfCode(null)], ['BKK', 'BKK', 'PKT', '', '', '', '']);
+  const asked = [], heard = []; let down = true;
+  const store = createSubareaStore({base: 'x/', onLoad: code => heard.push(code), onError: code => heard.push(`no ${code}`), fetchJSON: async url => { asked.push(url); if (down) throw new Error('503'); return SUB_FILE; }});
+  assert.equal(await store.ensure('BKK'), null); assert.equal(store.stateOf('BKK'), 'failed'); assert.deepEqual(store.unitsOf('1039'), []); assert.equal(store.at([100.505, 13.705], 'BKK'), null);
+  down = false;
+  const [a, b] = await Promise.all([store.ensure('BKK'), store.ensure('BKK')]); assert.equal(a, b); await store.ensure('BKK');
+  assert.deepEqual(asked, ['x/BKK.json', 'x/BKK.json'], 'once for the failure, once for all who ask after it'); assert.deepEqual(heard, ['no BKK', 'BKK']);
+  assert.deepEqual(store.unitsOf('1039').map(u => u.code), ['103901', '103902']); assert.deepEqual(store.districtsOf('BKK').map(d => [d.code, d.units.length]), [['1039', 2], ['1047', 1]]);
+  assert.equal(store.find('103902').name, 'คลองตันเหนือ'); assert.equal(store.find('1039').level, 'D'); assert.equal(store.find('103999'), null);
+  assert.equal(await store.ensure('XXX'), null); assert.throws(() => decodeProvince({...SUB_FILE, province: 'PKT'}, 'BKK')); assert.throws(() => decodeProvince({schema: 'other/1'}, 'BKK'));
+});
+
+test('subareas: a point stands in one subdistrict; just outside every outline it goes to the nearest within 150 m, never further', async () => {
+  const store = await subStore(), code = (lon, lat) => store.at([lon, lat], 'BKK')?.code || null;
+  assert.deepEqual([code(100.505, 13.705), code(100.515, 13.705), code(100.521, 13.705)], ['103901', '103902', '104701']);
+  assert.equal(code(100.51, 13.705), code(100.51, 13.705), 'a point on a shared edge always gets the same one');
+  assert.equal(code(100.505, 13.7109), '103901', '100 m north of the outline'); assert.equal(code(100.505, 13.7125), null, '277 m away');
+  assert.equal(code(100.525, 13.705), '104701', 'in the hole, 108 m from its edge'); assert.equal(code(NaN, 13.7), null); assert.equal(store.at(null, 'BKK'), null); assert.equal(store.at([100.505, 13.705], 'PKT'), null);
+});
+
+test('subareas: every row is counted once — by its own code, else its point; a point in another district never moves a row', async () => {
+  const store = await subStore(), rows = [
+    {id: 'code', sub: '103902', d: '1039', at: [100.505, 13.705]}, {id: 'point', at: [100.505, 13.705]}, {id: 'code of another district', sub: '104701', d: '1039', at: [100.505, 13.705]},
+    {id: 'point elsewhere', d: '1039', at: [100.523, 13.702]}, {id: 'none', d: '1039'}, {id: 'sea', d: '1039', at: [100.505, 13.6]}, {id: 'unknown code', sub: '103977', at: [100.515, 13.705]}, {id: 'other', p: 'PKT', at: [98.3, 7.9]}];
+  const got = assignSubareas(rows, store, {codeOf: r => r.sub, pointOf: r => r.at, provinceOf: r => r.p || 'BKK', districtOf: r => r.d});
+  const ids = list => (list || []).map(r => r.id);
+  assert.deepEqual(ids(got.byCode.get('103901')), ['point', 'code of another district']); assert.deepEqual(ids(got.byCode.get('103902')), ['code', 'unknown code']); assert.equal(got.byCode.has('104701'), false);
+  assert.deepEqual([ids(got.conflict), ids(got.noPoint), ids(got.outside), ids(got.unread)], [['point elsewhere'], ['none'], ['sea'], ['other']]);
+  assert.equal([...got.byCode.values()].flat().length + got.conflict.length + got.noPoint.length + got.outside.length + got.unread.length, rows.length);
+  assert.deepEqual(got.placeOf.get(rows[3]), {district: '1039', code: '', why: 'conflict'}, 'it stays in the district it states'); assert.deepEqual(got.placeOf.get(rows[1]), {district: '1039', code: '103901', why: 'point'});
+});
+
+test('subareas: an address opens what exists — an unknown subdistrict its district, an unknown district its province', async () => {
+  const store = await subStore(), open = value => { const {province, district, sub} = openedBy(parseAt(value), store); return [province, district, sub].join('/'); };
+  assert.deepEqual(['BKK', 'BKK/D/1039', 'BKK/S/103902', 'BKK/S/103999', 'BKK/D/1099', 'BKK/S/109901', 'PKT/S/103902'].map(open), ['BKK//', 'BKK/1039/', 'BKK/1039/103902', 'BKK/1039/', 'BKK//', 'BKK//', 'PKT//']);
+  assert.deepEqual(openedBy(null, store), {province: '', district: '', sub: ''});
+  const crumbs = buildBreadcrumb({province: 'BKK', area: {id: '1039', name: 'วัฒนา', province: 'BKK'}, sub: {id: '103902', name: 'คลองตันเหนือ', province: 'BKK', district: '1039'}},
+    {provinceByCode: c => ({code: c, th: 'กรุงเทพมหานคร'}), areaWord: p => levelWord('D', p), subWord: p => levelWord('S', p)});
+  assert.equal(breadcrumbText(crumbs), 'ประเทศไทย › กรุงเทพมหานคร › เขตวัฒนา › แขวงคลองตันเหนือ');
+});
+
+test('subareas: the edge of a district is the edge of its subdistricts without the lines between them', async () => {
+  const store = await subStore(), [line, ...more] = outerEdge(store.unitsOf('1039'));
+  assert.equal(more.length, 0); assert.deepEqual(line[0], line.at(-1)); assert.equal(line.length, 7, 'six corners, two of them on the shared edge');
+  const inner = line.slice(1).some((p, i) => p[0] === 100.51 && line[i][0] === 100.51); assert.equal(inner, false, 'the shared edge is not drawn');
+  assert.deepEqual(areaBounds(store.find('1039')), [[100.5, 13.7], [100.52, 13.71]]); assert.equal(areaPoints(store.find('103901')).length, 5);
+});
+
+test('subareas: names, sizes and shares in the words of a reader, Thai and English', async () => {
+  const store = await subStore(), sub = store.find('103902'), district = store.find('1039'), upcountry = {...sub, province: 'KKN'};
+  assert.deepEqual([areaName(sub), areaName(district), areaName(upcountry), areaName({...upcountry, level: 'D'}), areaName(sub, 'en'), areaName(store.find('104701'), 'en')], ['แขวงคลองตันเหนือ', 'เขตวัฒนา', 'ตำบลคลองตันเหนือ', 'อำเภอคลองตันเหนือ', 'Khlong Tan Nuea', 'บางนาเหนือ']);
+  assert.deepEqual([areaText(0.8e6), areaText(12.4e6), areaText(1.2e6), areaText(253e6), areaText(0.8e6, 'en'), areaText(0)], ['500 ไร่', '12.4 ตร.กม. (7,750 ไร่)', '1.2 ตร.กม. (750 ไร่)', '253 ตร.กม. (158,125 ไร่)', '0.8 km²', '']);
+  assert.deepEqual([densityText(23, 12.4e6), densityText(3, 253e6), densityText(1, 2530e6), densityText(230, 12.4e6), densityText(0, 1e6)], ['1.9', '0.01', 'ไม่ถึง 0.01', '19', '0']);
+  // Sparse ground is said per 100 square kilometres, one unit for a whole list.
+  assert.deepEqual([densityPer([0.3, 0.02]), densityPer([0.07, 0]), densityPer([]), densityText(68, 984.5e6, 'th', 100), densityText(3, 253e6, 'en', 100)], [1, 100, 100, '6.9', '1.2']);
+  assert.deepEqual([shareText(1, 4), shareText(1, 400), shareText(399, 400), shareText(400, 400), shareText(0, 4), shareText(1, 0), shareText(1, 400, 'en')], ['25%', 'ไม่ถึง 1%', '99%', '100%', '0%', '', 'under 1%']);
+  assert.equal(boundaryText(sub, {district, provinceName: 'กรุงเทพมหานคร'}), 'ขอบเขตแขวง: คลองตันเหนือ เขตวัฒนา กรุงเทพมหานคร, CityMETER');
+  assert.equal(boundaryText(district, {provinceName: 'Bangkok', lang: 'en'}), 'District boundary: Vadhana, Bangkok, CityMETER');
+  const names = subareaNames(store.get('BKK')); assert.ok(names.english.some(([th, en]) => th === 'แขวงคลองตันเหนือ' && en === 'Khlong Tan Nuea')); assert.deepEqual(names.thai, ['บางนาเหนือ', 'แขวงบางนาเหนือ']);
+});
+
+test('subareas: the list ranks every subdistrict with a row, says zero only when it is one, and ends with the rows no one can place', async () => {
+  const store = await subStore(), n = {103901: 3, 103902: 0}, base = {areas: store.unitsOf('1039'), countOf: c => n[c], colorOf: () => '#123456', unit: 'สาขา'};
+  const text = html => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const known = subareaListHtml({...base, total: 3});
+  assert.match(text(known), /^แขวงในเขตนี้ 1\/2 แขวง 1 คลองเตยเหนือ 100% ของเขต · 2\.5\/ตร\.กม\. 3 ไม่พบสาขา 1 แขวง คลองตันเหนือ$/);
+  assert.match(known, /<button type="button" class="subarea-row" data-action="select-subarea" data-id="103901" aria-label="อันดับ 1 แขวงคลองเตยเหนือ 3 สาขา, 100% ของเขต, 2\.5 สาขา\/ตร\.กม\.">/);
+  const wide = {...store.find('103901'), areaSqm: 253e6}; assert.match(text(subareaListHtml({...base, areas: [wide], total: 3})), /· 1\.2 ต่อ 100 ตร\.กม\. 3/); assert.match(text(subareaHead({area: wide, n: 3, total: 3, unit: 'สาขา'})), /· 1\.2 สาขา ต่อ 100 ตร\.กม\.$/);
+  const part = text(subareaListHtml({...base, total: 6, unplaced: {noPoint: 2, conflict: [{}], outside: 0}}));
+  assert.match(part, /50% ของเขต/); assert.match(part, /ยังไม่พบสาขาที่ระบุแขวงได้ 1 แขวง/); assert.match(part, /ไม่ระบุแขวง 3 สาขา ไม่มีพิกัดที่ใช้ได้ 2 · พิกัดอยู่คนละเขต 1$/); assert.doesNotMatch(part, /ไม่พบสาขา 1/);
+  const en = text(subareaListHtml({...base, areas: store.get('BKK').units, countOf: () => 1, total: 5, unplaced: {noPoint: 2}, unit: 'branches', lang: 'en'}));
+  assert.match(en, /^Subdistricts 3\/3 subdistricts 1 /); assert.match(en, /Subdistrict not known 2 branches no point 2$/); assert.match(en, /20% of the district/);
+  assert.match(subareaListHtml({...base, areas: store.get('BKK').units, countOf: () => 1, total: 3, lang: 'en'}), /<span lang="th">บางนาเหนือ<\/span>/, 'a name without English is marked as Thai');
+  assert.match(text(subareaListHtml({...base, areas: store.districtsOf('BKK'), countOf: () => 2, total: 4})), /^เขตในจังหวัดนี้ 2\/2 เขต 1 .* 50% ของจังหวัด/); assert.equal(subareaListHtml({}), '');
+  const head = subareaHead({area: store.find('103901'), district: store.find('1039'), provinceName: 'กรุงเทพมหานคร', n: 3, total: 6, unit: 'สาขา'});
+  assert.equal(text(head), 'แขวง · เขตวัฒนา · กรุงเทพมหานคร แขวงคลองเตยเหนือ Khlong Toei Nuea 1.2 ตร.กม. (750 ไร่) · 3 สาขา · 50% ของเขต · 2.5 สาขา/ตร.กม.');
+  assert.match(head, /data-action="select-district" data-id="1039"/);
+  assert.doesNotMatch(subareaListHtml({...base, areas: [{...store.find('103901'), name: '<b>', code: '"x"'}]}), /<b>|data-id=""x""/);
+});
+
+test('subareas: chips never cover each other, the page’s own boxes or the edge; the one without room is left out', () => {
+  const bounds = {left: 0, top: 0, right: 400, bottom: 300}, at = (id, x, y) => ({id, x, y, w: 100, h: 24}), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const items = [at('a', 200, 150), at('b', 205, 152), at('c', 210, 150), at('d', 20, 20), at('e', 200, 150)], page = [{left: 150, right: 260, top: 100, bottom: 140}];
+  for (const least of [0, 44]) {
+    const placed = [...placeChips(items, bounds, page, {least}).values()];
+    placed.forEach((p, i) => { assert.ok(p.box.left >= 0 && p.box.right <= 400 && p.box.top >= 0 && p.box.bottom <= 300); assert.ok(!hit(p.box, page[0])); placed.slice(i + 1).forEach(q => assert.ok(!hit(p.box, q.box))); });
+    if (least) assert.ok(placed.every(p => p.box.bottom - p.box.top >= 44), 'room for a finger');
+  }
+  assert.equal(placeChips([at('a', 200, 150)], bounds, [{left: 0, right: 400, top: 0, bottom: 300}]).size, 0); assert.deepEqual([...placeChips(items, bounds, [], {max: 1}).keys()], ['a'], 'the first is the most important');
+});
+
+test('subareas: the map gets the page’s own colours, a hatch for “not known”, an outline for zero, and tells which area was pressed', async () => {
+  const store = await subStore(), states = new Map(), on = new Map(), layers = new Map(), sources = new Map([['water', {}]]);
+  const map = {addImage() {}, hasImage: () => false, removeImage() {}, addSource: (id, s) => sources.set(id, {...s, setData(d) { this.data = d; this.sets = (this.sets || 0) + 1; }}), getSource: id => sources.get(id), removeSource: id => sources.delete(id),
+    addLayer: (l, before) => layers.set(l.id, {...l, before}), getLayer: id => layers.get(id), removeLayer: id => layers.delete(id), setLayoutProperty: (id, k, v) => { layers.get(id)[k] = v; }, setFeatureState: ({source, id}, s) => states.set(`${source}:${id}`, {...states.get(`${source}:${id}`), ...s}),
+    removeFeatureState() {}, on: (type, a, b) => on.set(`${type}:${b ? a : ''}`, b || a), off: (type, a, b) => on.delete(`${type}:${b ? a : ''}`), getCanvas: () => ({style: {}}), queryRenderedFeatures: () => [{properties: {area: '103901'}}]};
+  const picked = []; let free = true;
+  const sub = installSubareaLayers(map, {beforeId: 'missing', onPick: code => picked.push(code), accept: () => free, colors: () => ({outline: 'black'})});
+  const fill = code => states.get(`subareas:${code}`), line = code => states.get(`subarea-lines:${code}`), counts = {103901: 4, 103902: 0};
+  sub.update({areas: store.unitsOf('1039'), countOf: c => counts[c], colorOf: c => (counts[c] ? '#0A0B0C' : ''), selected: '103901'});
+  assert.deepEqual([fill('103901').fill, fill('103901').filled, line('103901').selected, line('103902').zero, fill('103902').unknown], ['#0A0B0C', true, true, true, false]);
+  assert.equal(layers.get(SUBAREA_LAYERS.fill).paint['fill-opacity'][2], 1, 'a data colour is solid or not there'); assert.equal(layers.get(SUBAREA_LAYERS.fill).visibility, 'visible');
+  assert.deepEqual(sources.get('subarea-lines').data.features.map(f => f.properties.role), ['area', 'area', 'frame'], 'with the edge of the district round them');
+  sub.update({areas: store.unitsOf('1039'), countOf: c => counts[c], colorOf: () => '#0A0B0C', unplaced: 2});
+  assert.deepEqual([fill('103902').unknown, fill('103902').filled, line('103902').zero, line('103901').selected], [true, false, false, false], 'one of the rows without a place may stand there');
+  assert.equal(sources.get('subareas').sets, 1, 'the same areas are not sent again');
+  on.get(`click:${SUBAREA_LAYERS.hit}`)({features: [{properties: {code: '103902', area: '103902'}}]}); free = false; on.get(`click:${SUBAREA_LAYERS.hit}`)({features: [{properties: {area: '103901'}}]});
+  assert.deepEqual(picked, ['103902'], 'a press the page has taken (a pin, a building) is not an area’s'); assert.equal(sub.hitTest({x: 1, y: 1}), '103901');
+  sub.update({areas: store.unitsOf('1039'), countOf: () => 1, colorOf: () => '#0A0B0C', fill: c => c === '103901'});
+  assert.deepEqual([fill('103901').filled, fill('103902').filled, fill('103902').unknown], [true, false, false], 'inside one subdistrict only its own colour stays');
+  sub.update({areas: store.districtsOf('BKK'), countOf: () => 1, colorOf: () => '#0A0B0C'});
+  assert.deepEqual(sources.get('subareas').data.features.map(f => f.properties.area), ['1039', '1039', '1047'], 'districts of a province are drawn from the same outlines'); assert.equal(sources.get('subareas').sets, 2);
+  sub.update({visible: false}); assert.ok(Object.values(SUBAREA_LAYERS).every(id => layers.get(id).visibility === 'none')); assert.equal(sub.hitTest({x: 1, y: 1}), '');
+  sub.dispose(); assert.equal(layers.size, 0); assert.equal(on.size, 0); assert.deepEqual([...sources.keys()], ['water']);
+});
+
+test('subareas.css and subareas.js write no colour value and no faded one, use only tokens every theme defines, and keep caption size and 44 px targets', () => {
+  const read = rel => readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'), js = read('js/shell/subareas.js'), css = read('subareas.css').replace(/\/\*[\s\S]*?\*\//g, ''), theme = read('assets/theme.css');
+  for (const text of [js, css]) assert.doesNotMatch(text, /#[0-9a-fA-F]{6}\b|rgba?\(|hsla?\(/);
+  assert.doesNotMatch(css, /opacity|border-left|border-inline-start/, 'no faded colour, no coloured side rail');
+  for (const m of [...css.matchAll(/var\((--[a-z0-9-]+)\)/g), ...js.matchAll(/token\('(--[a-z0-9-]+)'\)/g)]) assert.match(theme, new RegExp(`${m[1]}\\s*:`), `${m[1]} is defined in assets/theme.css`);
+  for (const m of css.matchAll(/font-size: ([^;]+);/g)) assert.ok(parseFloat(m[1]) >= 0.75 && m[1].endsWith('rem'), `font-size ${m[1]} is caption or larger`);
+  assert.match(css, /button\.subarea-row \{[^}]*min-block-size: 44px;/); assert.match(css, /\.subarea-zero > summary \{[^}]*min-block-size: 44px;/);
+  assert.match(css, /@media \(pointer: coarse\) \{\s*button\.subarea-chip::after \{ block-size: 44px; \}\s*button\.subarea-link \{[^}]*min-block-size: 44px;/);
+});
+
+test('shell: every GeoJSON source of the shell sets its maxzoom (MapLibre 5.6.2 throws under a pitched camera above the default of a source)', () => {
+  let n = 0;
+  for (const name of readdirSync(new URL('../js/shell/', import.meta.url)).filter(f => f.endsWith('.js'))) {
+    const src = readFileSync(new URL(`../js/shell/${name}`, import.meta.url), 'utf8');
+    for (const [call] of src.matchAll(/addSource\([^;]*?type: 'geojson'[^;]*?\);/g)) { n++; assert.match(call, /maxzoom: GEOJSON_MAXZOOM/, `${name}: ${call.slice(0, 90)}`); }
+    if (/maxzoom: GEOJSON_MAXZOOM/.test(src)) assert.match(src, /const GEOJSON_MAXZOOM = 24;/, `${name}: the constant is 24, the most geojson-vt allows`);
+  }
+  assert.ok(n >= 4, `found ${n} GeoJSON sources in the shell`);
 });

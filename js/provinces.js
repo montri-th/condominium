@@ -4,7 +4,7 @@
  * (js/measure.js): a price on the page's one national scale, or a count by its rank among the provinces (LDS `count`).
  *
  * Thailand: every frame with a figure filled; the first finding's provinces carry the focus stroke. With a จังหวัด filter
- * that frame is filled until its districts are drawn over it (js/districts.js), and the others go quiet (outline only — a
+ * that frame is filled until its districts are drawn over it (js/shell/subareas.js), and the others go quiet (outline only — a
  * data colour is never made paler). The fill is a hard switch at PROVINCE_FILL_MAX_ZOOM (never a fade): from there up the
  * condominiums and their buildings carry the reading, and the outline thins out until PROVINCE_OUTLINE_MAX_ZOOM.
  *

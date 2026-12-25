@@ -1,5 +1,6 @@
 /**
- * What an area shows under the measure in use (js/measure.js) and the district outlines that carry it (js/districts.js).
+ * What an area shows under the measure in use (js/measure.js). The districts and subdistricts that carry it on the map are
+ * drawn by the family's shared module with the page's cues over them: tests/sublevel.test.js.
  * A price is drawn on the one national scale; a count by its rank among the areas being read. n stands beside every
  * figure; a price from fewer than five condominiums keeps its colour with a dashed outline and “จาก N แห่ง”; records
  * without a residential price are “no price” (a hatch), an area without a record is bare — never 0 for a price.
@@ -11,7 +12,7 @@ import {join} from 'node:path';
 import {load, ROOT} from './helpers.js';
 import {filterUnits, districtsOf, provinceRows, METRICS, DEFAULT_METRIC, metricOf, isPrice, valueOf} from '../js/model.js';
 import {buildMeasure, figureText, areaTitle} from '../js/measure.js';
-import {FRAMES_BASE, framesFile, decodeFrames, installDistrictLayers, DISTRICT_LAYERS, DISTRICT_FILL_MAX_ZOOM} from '../js/districts.js';
+
 import {renderInsightChart} from '../js/charts.js';
 import {textOf} from './helpers.js';
 
@@ -70,55 +71,6 @@ test('the figure of a row or a tag: the value with its n; fewer than five reads 
   assert.equal(areaTitle('Bangkok', bkk, 'top', 'baht/sq m', 'en'), 'Bangkok · 812 condominiums with top-tier units · median 38,300 baht/sq m · upper level 108,800 · from 3,933 condominiums');
   assert.equal(areaTitle('x', {records: 0}, 'median', 'u', 'th'), 'x · บัญชีไม่มีรายการในพื้นที่นี้ตามตัวกรอง');
   assert.equal(areaTitle('x', {records: 2, price: null}, 'median', 'u', 'en'), 'x · 2 records · no residential price');
-});
-
-test('district outlines: read by relative URL from CityMETER · Hospital, never copied; a file of another shape is refused', () => {
-  assert.equal(FRAMES_BASE, '../hospital/data/frames/');
-  assert.equal(framesFile('BKK'), '../hospital/data/frames/BKK.json');
-  assert.throws(() => readFileSync(join(ROOT, 'data/frames/BKK.json')), /ENOENT/, 'this repository ships no outline of its own');
-  const square = [[[100, 13], [100.1, 13], [100.1, 13.1], [100, 13.1], [100, 13]]];
-  const file = {areas: {type: 'FeatureCollection', features: [
-    {type: 'Feature', id: 1007, properties: {province: 'BKK'}, geometry: {type: 'Polygon', coordinates: square}},
-    {type: 'Feature', properties: {id: '1039'}, geometry: {type: 'Polygon', coordinates: square}},
-    {type: 'Feature', id: 1101, properties: {province: 'SPK'}, geometry: {type: 'Polygon', coordinates: square}},
-    {type: 'Feature', id: 1040, properties: {province: 'BKK'}, geometry: null}]}};
-  const frames = decodeFrames(file, 'BKK');
-  assert.deepEqual(frames.features.map(f => [f.id, f.properties.id]), [['1007', '1007'], ['1039', '1039']], 'the province’s districts with a geometry, ids as text');
-  assert.throws(() => decodeFrames({}, 'BKK'), /Invalid district frames/);
-  assert.throws(() => decodeFrames({areas: {features: []}}, 'BKK'), /Invalid district frames/);
-});
-
-test('the district layers: the data colour as it is, a hatch for no price, dashes for fewer than five, an outline for a hidden top group', () => {
-  const sources = new Map(), layers = [], states = new Map(), images = new Set();
-  const map = {
-    style: {}, getStyle: () => ({layers: [{id: 'road', type: 'line'}]}), hasImage: id => images.has(id), addImage: id => images.add(id),
-    addSource: (id, def) => sources.set(id, {...def, setData(d) { this.data = d; }}), getSource: id => sources.get(id),
-    addLayer: (def, before) => layers.push({...def, before}), getLayer: id => layers.find(l => l.id === id),
-    setFeatureState: (target, state) => states.set(target.id, state), queryRenderedFeatures: () => [{id: 1007}],
-    removeLayer: id => layers.splice(layers.findIndex(l => l.id === id), 1), removeSource: id => sources.delete(id),
-  };
-  const layer = installDistrictLayers(map);
-  assert.deepEqual(layers.map(l => l.id), [DISTRICT_LAYERS.fill, DISTRICT_LAYERS.hatch, DISTRICT_LAYERS.outline, DISTRICT_LAYERS.zero, DISTRICT_LAYERS.few, DISTRICT_LAYERS.hidden, DISTRICT_LAYERS.selected]);
-  assert.ok(Number.isFinite(sources.get('districts').maxzoom));
-  const fill = map.getLayer(DISTRICT_LAYERS.fill);
-  assert.deepEqual(fill.paint['fill-color'], ['coalesce', ['feature-state', 'fill'], '#000000']);
-  assert.deepEqual(fill.paint['fill-opacity'], ['case', ['boolean', ['feature-state', 'filled'], false], 1, 0], 'a district is filled with its colour or not at all: never thinned');
-  assert.equal(fill.maxzoom, DISTRICT_FILL_MAX_ZOOM, 'closer in, the condominiums carry the reading');
-  assert.deepEqual(map.getLayer(DISTRICT_LAYERS.few).paint['line-dasharray'], [2.2, 1.8]);
-  const square = [[[100, 13], [100.1, 13], [100.1, 13.1], [100, 13.1], [100, 13]]];
-  const frames = {type: 'FeatureCollection', features: ['1007', '1040', '1041', '1042'].map(id => ({type: 'Feature', id, properties: {id}, geometry: {type: 'Polygon', coordinates: square}}))};
-  layer.update({frames, selected: '1040', states: new Map([['1007', {fill: '#216D58', state: 'measured', few: false, hidden: false}], ['1040', {fill: '#D6E8D6', state: 'measured', few: true, hidden: true}], ['1041', {fill: null, state: 'no_data'}]])});
-  assert.equal(sources.get('districts').data, frames);
-  assert.deepEqual(states.get('1007'), {fill: '#216D58', filled: true, nodata: false, zero: false, few: false, hidden: false, shown: true, selected: false});
-  assert.deepEqual(states.get('1040'), {fill: '#D6E8D6', filled: true, nodata: false, zero: false, few: true, hidden: true, shown: true, selected: true});
-  assert.deepEqual([states.get('1041').filled, states.get('1041').nodata], [false, true], 'records without a residential price: the hatch, no colour');
-  assert.deepEqual([states.get('1042').filled, states.get('1042').nodata, states.get('1042').shown], [false, false, true], 'no record: bare, its outline only');
-  // While a district or a record is open the fills step back; the open district keeps its outline.
-  layer.update({frames, selected: '1040', filled: false, states: new Map([['1007', {fill: '#216D58', state: 'measured'}]])});
-  assert.deepEqual([states.get('1007').filled, states.get('1040').selected], [false, true]);
-  assert.equal(layer.at({x: 1, y: 1}), '1007');
-  layer.dispose();
-  assert.equal(layers.length, 0);
 });
 
 test('the comparison chart: a price from fewer than five condominiums takes no place; it is named under the bars with its n', () => {

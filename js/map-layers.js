@@ -1,5 +1,5 @@
 /**
- * Map helpers shared by the layers of this page, and its HTML labels: the province and district chips (a name over its
+ * Map helpers shared by the layers of this page, and its HTML labels: the province, district and subdistrict chips (a name over its
  * figure and the n behind it) and the price tags of the records.
  */
 /**
@@ -66,13 +66,13 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
     let shown = 0;
     for (const e of labels) {
       const p = project(e.center);
-      e.button.hidden = !(e.visible && inWindow && shown < maxLabels && p.x > 0 && p.x < width && p.y > 48 && p.y < height);
+      e.button.hidden = !(e.visible && inWindow && zoom < e.maxZoom && shown < maxLabels && p.x > 0 && p.x < width && p.y > 48 && p.y < height);
       if (e.button.hidden) continue;
       // A chip's size never changes after it is built: measure once (no forced layout on every frame of a move).
       if (!e.size) e.size = {w: e.button.offsetWidth, h: e.button.offsetHeight};
       const {w, h} = e.size;
       let position = null;
-      for (const [dx, dy] of tries || [[0, 0], [0, -26], [0, 26], [-36, 0], [36, 0]]) {
+      for (const [dx, dy] of e.tries || tries || [[0, 0], [0, -26], [0, 26], [-36, 0], [36, 0]]) {
         const x = p.x + offset[0] + dx, y = p.y + offset[1] + dy;
         const box = {left: x - w / 2 - 4, right: x + w / 2 + 4, top: y - h / 2 - 3, bottom: y + h / 2 + 3};
         if (box.left < 4 || box.right > width - 4 || box.top < 48 || box.bottom > height || placed.some(b => overlaps(box, b)) || chrome.some(b => overlaps(box, b))) continue;
@@ -85,7 +85,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
   }
   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(layout); };
 
-  /** items: [{id, name, value, note?, title, state, quiet, few?, selected, swatch?, center:[lng,lat]}] in priority order; `note` is the n behind the figure. */
+  /** items: [{id, name, value, note?, title, state, quiet, few?, selected, swatch?, center:[lng,lat]}] in priority order; `note` is the n behind the figure; `maxZoom`: an item that leaves before the host does (a district's chip beside those of the subdistricts); `tries`: the item's own places round its point. */
   function update(items, {visible = true} = {}) {
     host.replaceChildren();
     labels = [];
@@ -106,7 +106,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
       if (a.swatch) button.style.setProperty('--label-swatch', a.swatch);
       button.onclick = () => onSelect?.(a.id);
       host.append(button);
-      labels.push({button, center: a.center, visible});
+      labels.push({button, center: a.center, visible, maxZoom: a.maxZoom ?? Infinity, tries: a.tries || null});
     }
     schedule();
   }

@@ -14,14 +14,44 @@
   "liveUrl": "https://montri-th.github.io/condominium/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
   "published": false,
-  "releaseTag": "20261225-r3",
+  "releaseTag": "20261225-r4",
   "delivery": {
-    "cacheTag": "?v=20261225-r3"
+    "cacheTag": "?v=20261225-r4"
   },
   "shell": {
     "name": "citymeter-shell",
     "version": "0.8.0",
-    "note": "js/shell/venue-campus.js (installPlaceBuildings) is the final file of citymeter-shell 0.8.0; the manifest is the one published with it. The district → subdistrict part of 0.8.0 was not final when this release was cut and is not in this tree"
+    "build": 2,
+    "manifestSha256": "babbbedb6973fec9fd52dd52602a44a1a9c9595728632808d370302ff4389584",
+    "note": "the whole of citymeter-shell 0.8.0 (build 2), byte for byte: js/shell/venue-campus.js (installPlaceBuildings: the 3D building of a record) and js/shell/subareas.js with subareas.css (the districts and subdistricts of a province: createSubareaStore, assignSubareas, installSubareaLayers). The page keeps its own chips (the price, its colour and the n) and adds three cues that are not a colour over the shell's outlines (js/area-cues.js)"
+  },
+  "levels": {
+    "path": "province → district → subdistrict (เขต/อำเภอ → แขวง/ตำบล); addresses at=BKK, at=BKK/D/1039, at=BKK/S/103902",
+    "outlines": "CityMETER · Administrative Area, data/subdistricts/<CODE>.json (citymeter-subdistricts/1), read at run time by relative URL through js/shell/subareas.js; never copied here, and no geometry code in this repository",
+    "placement": "a record stands in a subdistrict by the official subdistrict code the research register gives it, checked against the record's own district (js/sublevel.js#placeRecords → js/shell/subareas.js#assignSubareas); never by a name; a point places a record only when someone verified it, and this release holds no such point",
+    "counts": {
+      "records": 8559,
+      "inDistrict": 8559,
+      "inSubdistrict": 8060,
+      "notPlaceableInSubdistrict": 499,
+      "notPlaceableByStatus": {
+        "area_conflict": 286,
+        "no_area": 213
+      },
+      "districtsWithRecords": 179,
+      "subdistrictOutlinesInThoseDistricts": 1699,
+      "subdistrictsWithRecords": 532,
+      "subdistrictsWithPrice": 531,
+      "subdistrictsWithMedian": 273,
+      "subdistrictsBelowFivePrices": 258,
+      "subdistrictsWithRecordsAndNoPrice": 1,
+      "subdistrictsWhoseMedianHidesAnUpperGroup": 25,
+      "districtsWithUnplacedRecords": 90,
+      "checked": "worked out with the shell's own assignment against the outline files of Administrative Area's branch subdistricts-20261225 (commit e8f72c4) on 2026-12-25: every one of the 532 codes of the records is in those files; counts of outlines change when that demo changes its files"
+    },
+    "belowFive": "a subdistrict with fewer than 5 priced condominiums has no median: the n is stated, its records are listed one by one, the map gives it no price colour; a count (condominiums with top-tier units, records) stays a count",
+    "unplaced": "a record without a subdistrict stays counted in its district and is named in one line (ยังระบุแขวง/ตำบลไม่ได้ N แห่ง); a subdistrict no record is placed in while such records exist is not a known zero",
+    "withoutOutlines": "a site that does not carry Administrative Area's outline files says so once, keeps the province's own colour, the district chips and every list, and does not open the subdistrict level"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/housingestate",
@@ -690,10 +720,11 @@
       "en": "People in the civil register by month"
     },
     {
-      "measure": "district outlines",
+      "measure": "district and subdistrict outlines",
       "kind": "file",
-      "path": "../hospital/data/frames/<CODE>.json",
-      "use": "the outlines of a province's districts for the price fills; without the file the province shows its marks and lists only"
+      "path": "../administrativearea/data/subdistricts/<CODE>.json",
+      "schema": "citymeter-subdistricts/1",
+      "use": "the outlines of a province's districts and subdistricts for the price fills and the subdistrict level, through js/shell/subareas.js; without the file the province keeps its own colour, the district chips and the lists"
     },
     {
       "rule": "context for the area, another register and another unit than the appraisal records; never added to them; no forecast; where the registrations file shows none in a province the list holds records in, the view says the two sources disagree"
@@ -720,7 +751,8 @@
     "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 9 of 10 on the 371 records whose building is known). 2,509 records match a building another record matches too and keep the ring.",
     "The height of a 3D building is the base map's; where the map has none, the floors are drawn at 3.2 m each and the page says the height is estimated from the number of floors.",
     "A count of units comes from the Department of Lands' register by exact name and district; it is stated only where the join is sure and reads “at least” where it is partial.",
-    "499 records wait for a check by the research register; they are shown with their status at the owner's request.",
+    "499 records wait for a check by the research register; they are shown with their status at the owner's request. None of them has a subdistrict: each is counted in its district and in no subdistrict.",
+    "A subdistrict is the one the research register's code names for a record; among the 8,060 placed records the appraisal list itself names another district for 187, and these stand where the register's code puts them. Outlines are navigation frames, not an official boundary certificate.",
     "A reference point is the point the appraisal list holds for the record id; its position is not verified, and a shared point is not the position of each record.",
     "The page shows no people, dayparts, competitors, complements or forecast: those come with the family's shared market module.",
     "Public access to a record does not establish a redistribution or commercial reuse right; the research register records no licence for redistributing the points."
