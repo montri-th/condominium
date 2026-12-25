@@ -68,6 +68,7 @@ import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {REGISTRATIONS_FILE, REGISTRATIONS_MONTH_FILE, REGISTRATIONS_MONTH_UNITS_FILE, REGISTRATIONS_ID, REGISTRATIONS_MONTH_ID, REGISTRATIONS_MONTH_UNITS_ID, POPULATION_ID, trendAt, provinceAt as trendProvince, populationFile, populationDoc, monthlyDocs, registrationsBlock, populationBlock, trendSources, validTrend, registrationsAllZero} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {LOOK} from './look.js';
 import {decodeRecordPoints, installRecordPoints, marksOf, markCollection, markText, recordsAtPoint, OPEN_ZOOM, MARK_ZOOM} from './record-points.js';
 
 const $ = id => document.getElementById(id);
@@ -1448,7 +1449,7 @@ function installSpatialLayers() {
   // BEFORE the grey context in the drawing order: a see-through building writes its depth, so whatever is drawn after it and
   // stands behind it is lost. Drawn first, the open building shows through every building that stands in front of it.
   try {
-    state.places = installPlaceBuildings(map, {fetchJSON, beforeId: CITY_LAYER, locateSites: false, reachM: 0,
+    state.places = installPlaceBuildings(map, {fetchJSON, beforeId: CITY_LAYER, scene: LOOK, locateSites: false, reachM: 0,
       colors: () => ({fill: cssVar('--data-no-data', '#D5DAD6'), near: cssVar('--map-selected-stroke', '#176B82')}), onChange: onPlaces, onError: e => console.warn('Building', e)});
     // Every building here comes from the data's own list, so the shell's sign for “listed” on the ground would tell nothing apart.
     if (map.getLayer(PLACE_GROUND_LAYER)) map.setLayoutProperty(PLACE_GROUND_LAYER, 'visibility', 'none');
