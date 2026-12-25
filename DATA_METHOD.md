@@ -1,8 +1,10 @@
 # CityMETER Condominium — data method
 
-Release 0.1.0 · 2026-12-25 · data read 2026-12-24 · `data/condos.json` `meta` carries every figure below.
+Release 0.2.0 · 2026-12-25 · data read 2026-12-24 (buildings on the base map read 2026-12-25) · `data/condos.json` `meta` carries every figure below.
 
 **สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการผ่านเกณฑ์นับของทะเบียนวิจัย** และ **499 รายการรอตรวจ** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
+
+**รุ่น 0.2.0 เริ่มจากราคา.** แผนที่ใช้สเกลราคาเดียวทั้งประเทศ (LDS `price` 41 ระดับ วางตามอันดับราคาของคอนโดทั้งประเทศ) ราคาเท่ากันจึงสีเดียวกันทุกที่ ทั้งจังหวัด เขต·อำเภอ แขวง·ตำบล จุด ชั้นในภาพตัดขวาง และชั้นบนอาคาร 3 มิติ ทุกตัวเลขมีจำนวนคอนโดที่ใช้คำนวณกำกับ พื้นที่ที่มีราคาน้อยกว่า 5 แห่งใช้เส้นประและเขียนว่า “จาก N แห่ง” หน้านี้อ่านให้ไกลกว่าค่ากลาง: ระดับบนของพื้นที่ การกระจายตาม 5 ระดับราคาของประเทศ และพื้นที่ที่ค่ากลางต่ำแต่มีห้องระดับบนสุด ทุกข้อสรุปติดป้าย **อนุมาน** และบอกตัวแทนที่ใช้: ราคาประเมินของรัฐ ใช้แทนระดับราคาที่อยู่อาศัย ไม่ใช่รายได้ของผู้อยู่ แต่ละรายการมีราคาทีละชั้นตามที่บัญชีเขียน และผูกกับอาคารบนแผนที่เฉพาะเมื่อจับคู่ได้ชัดพอ
 
 ## 1. Sources
 
@@ -10,10 +12,13 @@ Release 0.1.0 · 2026-12-25 · data read 2026-12-24 · `data/condos.json` `meta`
 |---|---|---|---|
 | Research master “CityMETER Condominium Thailand — Research Master” (dataset registry `research.TH.condominium`, group Land) | Three tabs: `07_PRODUCTION` (8,346 rows: one per appraisal record id the register read from CityMETER's area listings, with its area, its area status, its point status and its second point check), `19_POINT_QUEUE` (273 rows: the ids whose point is under review), `MCP_SPATIAL_POLICY` (the count rule). No tab of internal analysis is read. | 2026-12-24 | one export, SHA-256 `849d32bde89ae6ea954c0ed987c204ae1352273f23cf27b9f702303e6635aedb` |
 | The appraisal export: the Treasury Department's official appraisal prices of condominium units, as CityMETER's condominium dataset holds them | 246,397 rows (one per record × building × floor × effective date) of 8,559 record ids: name, the list's own district and province, use, building and floor counts, announcement and effective dates, prices, and the point the list holds for the record id | 2026-12-24 | SHA-256 `4cb9a6a84010e46bf6caef12b7be5cf83a4798c0ed2bf313495ee7f9526add6a` |
+| The same master, tab `16_PLACE_HISTORY_DOL_CONDO` | 21,536 rows of the Department of Lands' pages of registered condominiums: name, district, province, units. Used for the number of units of a record only (§8) | 2026-12-17 (the tab's own read date) | the same export |
+| The building study | one row per record it matched to a building of the base map (7,367 rows): the method, the probability, one interior point per building, the distance from the list's point. Base map: OpenStreetMap through OpenFreeMap and the national extract of 24 December 2026 (names), and CityMETER Building V4 (§4) | 2026-12-25 | SHA-256 `f06ad347cbfc537da31df4fe6ed2f9536e55812dd02cb5649e25ff632a6aeeba` |
 | The family's frames (`data/area-index.json`, `data/provinces.geojson`) | province and district codes, Thai and English names, province outlines for the country view | as the family carries them | taken from `montri-th/housingestate` at commit `f7e08ebf56b3a3b0732e091d70c994db0bc537c0` (`meta.frames`) |
-| CityMETER · Administrative Area (read by the page at run time, by relative URL) | condominiums registered by year (Department of Lands) and people in the civil register by month | the dates each file states | §9 |
+| CityMETER · Administrative Area (read by the page at run time, by relative URL) | condominiums registered by year and by report month (Department of Lands) and people in the civil register by month | the dates each file states | §13 |
+| CityMETER · Administrative Area, outlines (read by the page at run time, by relative URL) | the outlines of a province's districts and subdistricts (`../administrativearea/data/subdistricts/<CODE>.json`, format `citymeter-subdistricts/1`), through the family's shared module `js/shell/subareas.js` | as that demo carries them (its files name their own source and date) | §3 Subdistricts, §11 |
 
-Neither the master nor the appraisal export is in this repository. A source is named by its title, tab, read date and SHA-256, never by a link.
+Neither the master, the appraisal export nor the building study is in this repository. A source is named by its title, tab, read date and SHA-256, never by a link.
 
 ## 2. The unit, the count rule and both numbers
 
@@ -26,7 +31,7 @@ Neither the master nor the appraisal export is in this repository. A source is n
   - **213 not in the area listings** — ids of the appraisal export (8,559 − 8,346) that the area listings the register read do not hold. The register has no row for them.
 - Why three numbers: the appraisal export has 8,559 ids; the register read 8,346 of them from the area listings; its count rule keeps 8,060.
 
-**What the page shows.** At the owner's request the default view shows every record (N), each labelled with its status and the reason, and every total gives both numbers: N records · M that pass the count rule. Area totals, map colours and the first finding use all records. The status filter gives the 8,060, the 499, or each reason. No record is called open, operating, verified or current: a record is an entry of a price list.
+**What the page shows.** At the owner's request the default view shows every record (N), each labelled with its status and the reason, and every total gives both numbers: N records · M that pass the count rule. Area totals, map colours and the first finding use all records; a figure about prices counts the records that carry a residential price (8,423; the page's word is “แห่ง”) and says that number beside it. The status filter gives the 8,060, the 499, or each reason. No record is called open, operating, verified or current: a record is an entry of a price list.
 
 No row is marked by the register as a duplicate or as a component of another, and every record has a province: no “province not stated” group exists in this release. No source of this master is recorded as closed to outside use, and no row is withheld.
 
@@ -34,10 +39,24 @@ No row is marked by the register as a duplicate or as a component of another, an
 
 Every record is shown in exactly one province and one district.
 
-- **A record that passes the count rule** is shown where CityMETER's appraisal map shows it: the subdistrict code of `07_PRODUCTION` (its first four digits are the district, its first two the province). This is the area of the count rule.
+- **A record that passes the count rule** is shown where CityMETER's appraisal map shows it: the subdistrict code of `07_PRODUCTION` (its first four digits are the district, its first two the province). This is the area of the count rule. One exception, below: the appraisal list names another district.
 - **A record that waits** is shown in the district and province the appraisal list itself states for it (the export's own labels, matched to the area index by the exact official name; all 499 resolve). The register's area for an area-conflict record comes from the point it holds, so it is not used to place the record; it is shown beside the list's statement on the record.
-- The record's panel names the basis of its area and, where they differ, the other statement. Among the 8,060 the list's province differs from the map's for 17 records and the list's district for 187; they stay in the area of the count rule and the difference is shown.
+- **A counted record whose list names another district.** For 187 of the 8,060 the two area statements name different districts: the register's code, which comes from a point nobody has verified, and the appraisal list's own label (17 of them name another province too). Such a record stands in the district and province the list states, because the list is what prices it. It has no subdistrict, no pin (the point is held: “the appraisal list names another district than the one the point stands in”) and therefore no 3D building, and its panel shows both statements. It still passes the register's count rule, so the totals stay 8,559 · 8,060 · 499. Example: a condominium named after Sukhumvit 52 stands in เขตพระโขนง, not in แขวงปทุมวัน. Evidence that the list's label is the better statement: points shared by records of several list districts went from 19 places (92 records) to 0, and the name and district join with the land register (§8) found 19 more registrations (3,658 → 3,677). It is not a verification: the research sheet keeps the 187 to be checked.
+- The record's panel names the basis of its area and, where they differ, the other statement.
 - Boundaries are CityMETER's administrative frames, for navigation and aggregation — not an official boundary certificate.
+
+### Subdistricts (แขวง/ตำบล)
+
+A province opens into its districts and a district into its subdistricts: the same reading, one level down (`js/sublevel.js`). Addresses: `at=BKK` · `at=BKK/D/1039` · `at=BKK/S/103902` (the official codes; a code names its province, and a code the outlines do not hold opens the level above).
+
+- **Outlines.** The districts and subdistricts of a province come from the file CityMETER · Administrative Area publishes for it, read by relative URL through the family's shared module (`js/shell/subareas.js`); nothing is copied here and this repository has no geometry code for them. They are navigation frames, not an official boundary certificate.
+- **Where a record stands.** By the official subdistrict code the research register gives it (the same code that places it in its district, above), checked against the record's own district by the shared module (`assignSubareas`). Never by a name. A point places a record only when someone has verified it, and this release holds no verified point (every drawn point is the list's reference point, “position not verified”), so no record is placed by a point.
+- **Counts per level (this release).** 8,559 records stand in a district; 7,873 of them in a subdistrict; 686 in none — the 499 waiting records and the 187 counted records whose list names another district, both placed by the appraisal list's own district label. They stay counted in their district and are named in one line of the district and of each of its subdistricts (“ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”); none is dropped and none is spread over the subdistricts.
+- **Checked against the outlines on 2026-12-25** (Administrative Area's branch `subdistricts-20261225`, commit `e8f72c4`, with the shared module's own assignment): every one of the 524 subdistrict codes of the records is in those files and lies in the record's district. The 176 districts with records hold 1,670 subdistricts in the outlines: 524 with records, 523 of them with a residential price; 1,146 without a record, of which 494 lie in the 105 districts that hold a record without a subdistrict.
+- **A figure from few prices: the one rule of the page (§6), the same for a province, a district and a subdistrict.** A subdistrict with one priced condominium or more is coloured by its median on the national scale, with “จาก N แห่ง” beside the value; from fewer than 5 its outline is dashed and it takes no place in a ranking; from 5 the outline is solid. No subdistrict with a price stays without a colour: of the 1,670 subdistricts, 523 are coloured — 269 with a solid outline, 254 with a dashed one. Two things alone wait for five prices at this level: the block that reads the price tiers (the median and the upper level on the scale, the five national tiers, the place among the subdistricts of the district) and the line of an upper group a low median hides (24 subdistricts, each with five prices or more). Below five the panel gives the median with its n and lists the records one by one, each with its own price, instead. How many of its condominiums hold a top-tier unit, and how many records it has, are counts at any n.
+- **Not known is not zero.** A subdistrict no record is placed in, in a district that holds a record without a subdistrict, is hatched and reads “ยังไม่ทราบ”; in a district without such a record it is bare: the list holds no record there. One subdistrict has a record and no residential price (hatch, “ไม่มีราคา”).
+- **Two statements of the district.** The 187 counted records above have no subdistrict: the code that would give one points into another district than the list states.
+- **Without the outlines** (a site that does not carry Administrative Area's files) the page says so once, keeps the province's own colour, the district chips and every list, lists a district's subdistricts by the records' own codes without opening them, and an address of a subdistrict opens its district.
 
 Area sizes are not shown in this release; a later one that adds them gives them in ไร่ or ตร.กม. for Thai readers.
 
@@ -45,21 +64,44 @@ Area sizes are not shown in this release; a later one that adds them gives them 
 
 The point drawn for a record is **the point the appraisal export records for that record id itself** (for the 8,163 ids whose point the register also holds, the two are within 50 m).
 
-The register has **selected no point for publication**: its spatial policy lists no coordinate field, the role of every point it holds is “candidate link”, its status for them is “observed in the provider's tile, not an independent site confirmation”, and it records no licence for redistributing the geometry. **At the owner's request the page draws the points all the same**, each with the cue of a position that is **not verified**: a ring without a centre dot (the dot is the mark of a verified position; this data has none) and the words “ตำแหน่งยังไม่ยืนยัน / position not verified” in the legend, on the record and in the provenance line.
+The register has **selected no point for publication**: its spatial policy lists no coordinate field, the role of every point it holds is “candidate link”, its status for them is “observed in the provider's tile, not an independent site confirmation”, and it records no licence for redistributing the geometry. **At the owner's request the page draws the points all the same**, each with the cue of a position that is **not verified**: a ring with an open centre and the words “ตำแหน่งยังไม่ยืนยัน / position not verified” in the legend, on the record and in the provenance line. Since 0.2.0 a record that is tied to a building of its own (below) stands on that building as a solid disc instead; every other record keeps its ring at the list's point.
 
 | Records | Drawn | Why |
 |---|---|---|
-| 7,950 | yes, not verified | 7,932 that pass the count rule (7,805 observed in the provider's tile; 127 with no unambiguous point in the register, whose point comes from the appraisal export) and 18 not in the area listings |
+| 7,774 | yes, not verified | 7,756 that pass the count rule (7,629 observed in the provider's tile; 127 with no unambiguous point in the register, whose point comes from the appraisal export) and 18 not in the area listings |
 | 286 | no | the register holds the area of every area-conflict record |
-| 42 | no | the register holds the point: duplicate name, several candidate points or a floor disagreement |
-| 80 | no | the register's point queue (79) or second check (1) finds the point's province in conflict |
+| 187 | no | the appraisal list names another district than the one the point stands in (they pass the count rule, §3) |
+| 37 | no | the register holds the point: duplicate name, several candidate points or a floor disagreement |
+| 77 | no | the register's point queue (76) or second check (1) finds the point's province in conflict |
 | 3 | no | the register's second check: no point can be linked yet |
-| 19 | no | the point lies more than 2 km outside the province the appraisal list states (3 that pass the count rule, 16 not in the area listings) |
+| 16 | no | the point lies more than 2 km outside the province the appraisal list states (all not in the area listings) |
 | 179 | no | the appraisal export holds no point (all not in the area listings) |
 
 A record without a drawn point stays in its area totals and lists.
 
-**What kind of point.** None of the points is the centre of an administrative area standing in for a building. The 7,950 drawn records stand on 5,566 points: 4,436 hold one record; 1,130 are shared by 3,514 records (the largest by 36). A shared point is drawn once, with the number of records it holds, as a shared reference — often the buildings or phases of one project registered as separate condominiums — and never as the position of each record. For 1,111 shared points (3,422 records) every record names the same district in the list; 19 points (92 records) are shared across districts of the list. A point is never an entrance, a sales office or a unit.
+**What kind of point.** None of the points is the centre of an administrative area standing in for a building. The 7,774 drawn records stand on 5,458 points: 4,353 hold one record; 1,105 are shared by 3,421 records (the largest by 36). A shared point is drawn once, with the number of records it holds, as a shared reference — often the buildings or phases of one project registered as separate condominiums — and never as the position of each record. At every shared point all records name the same district in the list (before the rule of §3, 19 points with 92 records were shared across districts of the list). A point is never an entrance, a sales office or a unit.
+
+### The building of a record (since 0.2.0)
+
+A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,207 of the 7,774 drawn records):
+
+- **by name** — the building in OpenStreetMap carries the record's name (467 rows: 368 from the map tiles, and 99 from the national extract of 24 December 2026, where one building within 450 m of the list's point carries exactly the same name with the same numbers in it, in the record's own district);
+- **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,900 rows).
+
+**How often a link by size is right.** The names of the national extract were read after the size links were made, so they check them from outside: of 80 records with a size link at probability 0.5 or more and a building of exactly their name, the link stood on that building (within 40 m of it) in 67 cases, 84% (95% range 74 to 90%); 76 (95%) stood within 120 m, mostly on another building of the same project. The fit's own figure on its sample of 371 records was 91.6%; it is too high, because that sample holds no record whose point lies far from its building. The page therefore says “about 8 of 10”. The 99 records are now linked by the name: 67 links confirmed, 13 moved to the named building, 19 new.
+
+**Published:** a link by name, or at probability ≥ 0.5 — 5,469 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (8 records lose their link this way), and a building that several records match stays with all of them and says so.
+
+| Link status | Records | On the page |
+|---|---|---|
+| own — a building no other record matches | 3,045 | a solid disc on the building; the 3D building is drawn (§12) |
+| shared — a building other records match too | 2,416 | the ring stays at the list's point; the panel says how many records match the building |
+| named as another record's in OpenStreetMap | 8 | ring |
+| below the threshold | 1,738 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
+| no building near the point | 567 | ring |
+| no drawn point | 785 | no mark |
+
+The 5,461 published links (465 by name, 4,996 by size) name 4,755 buildings; 674 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -76,48 +118,83 @@ The appraisal list writes a use label on each record. The page groups the labels
 ## 6. Appraisal prices and dates
 
 - A price is the **Treasury Department's official appraisal in baht per square metre** (บาทต่อตารางเมตร). It is never a market price, an asking price or a transaction, and the page never calls it one.
-- Each record carries one **announcement date** (the appraisal round) and its price rows under up to four **effective dates**. The set of the latest effective date is shown first; the sets of earlier effective dates are listed on the record under their own date, as the list states them, and are **never read as a trend**. This dataset therefore has no series of its own.
-- Classes are kept apart: residential units, commercial or office or factory units, private parking. Nothing is averaged across classes. A row without a price or priced 0 enters no range.
-- An area's figure is the **median of the records' own medians** for residential units (latest set), shown only from 5 records up, with n and the range of the announcement dates beside it; below 5 the median is left out, never estimated.
-- 8,423 records carry a residential price (7,936 of those that pass the count rule); 6,019 carry at least one earlier set. 539 records have no announcement date and 7 no effective date: they are shown as “not stated”. For 595 records the latest effective date is earlier than the announcement date; both dates are shown as the list states them.
+- Each record carries one **announcement date** (the appraisal round) and its price rows under up to four **effective dates**. The set of the latest effective date is the record's price; the sets of earlier effective dates are listed on the record under their own date, as the list states them, and are **never read as a trend**. This dataset therefore has no series of its own. The latest effective year differs by record (2023: 2,733 records · 2021: 2,069 · 2020: 1,643 · 2024: 1,534 · others 444, from 2001), so the round is written beside every price.
+- Classes are kept apart: residential units, commercial or office or factory units, private parking. Nothing is averaged across classes. A row without a price or priced 0 enters no figure.
+- **A record's price** is the median of its residential rows of the latest set, with their lowest and highest price beside it. 8,423 records carry one (7,936 of those that pass the count rule); 6,019 carry at least one earlier set. 539 records have no announcement date and 7 no effective date: they are shown as “not stated”.
+- **An area's figures** (province, district, subdistrict; `condos.json` `pa`/`pc`): the **median** of its records' own medians; the **upper level**, the 90th percentile (nearest rank) of its records' highest residential prices — nine condominiums in ten of the area have their highest price at or below it; and the number of its condominiums that **hold a unit in the country's top 10%** (highest price ≥ 80,500). n stands beside every figure. A figure is shown from one record up; from fewer than 5 it keeps its colour, carries a dashed outline and the words “จาก N แห่ง”, and takes no place in a ranking.
+- **One national scale** (`meta.price.scale`): the 8,423 medians in order; 40 cuts at the percentiles 1.25, 3.75 … 98.75 part the 41 samples of the LDS scale `price`; a price takes the sample after the last cut it reaches. Legend ticks in baht: P10 9,800 · P25 15,000 · P50 34,150 · P75 56,500 · P90 80,500 · P99 171,000 (lowest median 3,050, highest 433,500; the highest single price 506,400). Percentiles are by nearest rank, so each is a price of the list.
+- **Five national tiers** (`meta.price.tiers`), each from its first price: ล่าง 25% (from 3,050) · กลางล่าง (15,000) · กลางบน (34,150) · บน 25% (56,500) · บนสุด 10% (80,500). A condominium is in the tier of its own median: 2,072 · 2,134 · 2,111 · 1,260 · 846. 1,048 condominiums hold at least one unit priced in the top tier.
 - A missing building or floor count is shown as missing, never as zero.
 
-## 7. The first finding
+## 7. Floors: the section of a building
 
-The share of the records held by the provinces with the most of them (at most three; a tie is never cut, and not every province that holds records is named), with numerator and denominator: 5,559 of 8,559 records (65%) are in Bangkok, Chon Buri and Samut Prakan. In a province, the same for its districts. The appraisal list holds no record in 26 provinces: a measured zero of this list, never “no condominium”.
+- **The rows.** The appraisal export has one row per record × building × floor name × class × effective date. The builder reads each floor name into levels (`scripts/floor_labels.py`, with its worked cases): 12A = 12.5 (and a range such as “11–14” in a building with a 12A has no 13); ล่าง / G / Ground = 0.5; a mezzanine = 1.5 or n + 0.5; basements negative (B1 = −1, “ใต้ดิน 3 ชั้น” = −3…−1); a parking floor P*n* is a basement when the list says so or when the building also has a floor *n*, and a floor above ground otherwise; ดาดฟ้า = 900; lists and ranges are expanded; among a building's numbered floors, a number more than twice the one below it (from floor 10 up — “315” after 30) is a slip of the list and is not placed.
+- **Never dropped, never guessed.** A name no rule reads is kept as written with what the list prices there and listed under the drawing as “ชั้นที่ระบุไม่ได้” (27 names on 95 records, among them the row without any floor name). A floor the list names without a price keeps its word (common area, parking, …). A floor the list does not name inside the building it describes reads “ไม่มีในบัญชี”. Nothing is 0.
+- **Floors of another round.** A floor that another price round of the record names and the open one does not — above the open round's top floor too — is drawn as a row of its own, without a price and without a colour of the scale: “ไม่มีในบัญชีรอบนี้”, with what that round calls it in small text (“รอบปี 2562: ส่วนกลาง”; where several rounds name it, the latest speaks). The section so lists every floor the building on the map is divided into. 185 ราชดำริ: the 2563 round prices floors 7–33; floors 34–35 and 2–6 are common floors of the 2562 round.
+- **Classes** are the list's own labels grouped by explicit lists (`scripts/dataset.json` `section`): residential unit, with balcony, penthouse, shop, office, factory, private parking, common parking, common area, other; a unit of two or more floors (“แบบ 2 ชั้นควบ”) spans its floors; a view (sea, river, pool, …) stays with its price.
+- **Files.** `data/floors/<xx>.json`, 64 files by the first two hexadecimal digits of the record id modulo 64 (3.8 MB in all, the largest 73 KB), read when a record opens: per record its sets (latest first), per set its buildings, per building its levels from the top down. They hold 15,395 buildings in the latest sets and 14,699 sets; 8,552 records have a priced floor, 8,423 a residential one, on 115,079 building-floors; the highest floor is 86.
+- **The drawing** (`js/section.js`): one slab per level from the roof to the last basement, a ground line between; the price on every priced slab, in the national colour; the classes of a floor side by side; three or more unpriced floors alike fold into one labelled slab; one width — the number of prices of a floor says nothing of the building's shape; no window is drawn. Above it: the highest and the lowest residential price with their floors, and “ชั้นสูงขึ้น 1 ชั้น แพงขึ้นราว N บาท/ตร.ม.” only when a least-squares line over 8 priced floors or more fits (R² ≥ 0.9), said to be computed from the list. “ดูเป็นตาราง” holds every row.
+- `data/records.json` carries per record the number of floors with a residential price and the top floor the latest round names (`pf`, `tf`). The export's own floor count is the number of floor names, not the height, so the page reads the top listed floor; an earlier round may name floors above it, and the section shows them.
 
-## 8. Colour and marks
+## 8. Units of the land register
 
-LDS 0.9.7: the `count` scale with all 41 samples, the same HEX in the light and the dark theme, by rank among the provinces with a record; zero has its own outline. Use groups take a categorical series with a shape cue. Status is told by words and by the outline of its chip (solid: passes; dashed: waits), never by colour alone. Reference points are neutral rings, not a data colour.
+A second declared exception to “join by id only”. The number of units of a record comes from the Department of Lands' page of its condominium (master tab `16_PLACE_HISTORY_DOL_CONDO`, read 2026-12-17; 7,181 registrations): the same name once the words for condominium, spaces and marks are taken out, in the same district — or in the same province where the page states no district — and only where that name is alone on both sides. 3,677 records join (2,220 by name and district, 1,302 by name and province, 155 more once tone marks are left out); 3,674 of them state units. Where more registrations of the district begin with the record's name the page says “อย่างน้อย” (58 records). A record without a sure join shows no number of units. Units are another register's count and are never added to the records.
 
-## 9. The area's context over time
+## 9. Reading beyond the average (an inference)
 
-Two readings published by CityMETER · Administrative Area are read by relative URL and shown under their own headings as the area's context. They are another register and another unit than the appraisal records and are never added to them.
+The page helps to read the purchasing power of a location from the price of its homes — and not from the average alone, because a business can live on a few households in expensive homes. **The proxy is named wherever this is read: “ราคาประเมินของรัฐ ใช้แทนระดับราคาที่อยู่อาศัย ไม่ใช่รายได้ของผู้อยู่”.** Every conclusion carries the chip “อนุมาน / Inference”; the page never states what residents earn, spend or want.
 
-- **Condominiums registered by year** (`../administrativearea/data/trend/condo-registrations.json`): condominiums registered with the Department of Lands, by the registration date and the province on the department's page for each condominium; the country and the 77 provinces, 1980–2024 (2025 is not yet complete in the file and is not drawn). A district reads its province's line.
+- **The spread**: for any area, its condominiums over the five national tiers with counts, and the units of its top-tier condominiums where known (“ห้องชุดในคอนโดระดับบนสุดอย่างน้อย N ห้อง จาก M แห่งที่รู้จำนวนห้อง”).
+- **The upper level beside the median**, and the area's place by each among the areas of its level with 5 prices or more (`js/reading.js#standingOf`): an area can stand in the middle by its median and near the front by its upper level.
+- **“พื้นที่ที่ค่ากลางซ่อนกลุ่มบน”**: areas whose median is below the national median and that hold condominiums with top-tier units, ranked by their number of top-tier condominiums, then by those holding a top-tier unit, never by the median. 22 districts today (12 in Bangkok); e.g. บางพลี — median 15,000 from 157, upper level 39,500, 4 condominiums holding top-tier units; บางกอกน้อย — 27,800 from 44, upper level 100,600, 8.
+- **Round a building**: the condominiums within 1 km (straight line, by the points the page draws) with their median and how many are in the top tier, and the nearest top-tier condominium.
+- **What it means for a decision**: one plain sentence at the end of an area's and a building's view, chosen by the figures alone (`js/reading.js`: areas — few · top · hidden · low · mixed · middle; buildings — no_price · top_alone · top_cluster · top_thin · top_single · beside_top · some_floors · level; `tests/reading.test.js` holds a case of each).
+- Not on this page: people, dayparts, competitors, complements and a forecast. They come with the family's shared market module.
+
+## 10. The first finding
+
+Every view starts from the price. The country: the share of the top price tier held by the provinces with most of it (at most three; a tie is never cut) with numerator and denominator — 776 of 846 top-tier condominiums (92%) are in Bangkok, Phuket and Nakhon Ratchasima — then the national median with n (34,150 from 8,423) and the number of districts whose median hides top-tier units (22). A province: its median with n, its highest and lowest district, its top tier. A district: its median and upper level beside the country's. A record: its median, range, tier and place among the 8,423. The appraisal list holds no record in 26 provinces: a measured zero of this list, never “no condominium”.
+
+## 11. Colour and marks
+
+LDS 0.9.7. **Price**: the `price` scale, all 41 samples, the same HEX in the light and the dark theme, no opacity, placed by national percentile (§6) — one colour for one price on provinces, districts, subdistricts, marks, slabs and floors. **Counts** (records; condominiums holding top-tier units): the `count` scale with all 41 samples by rank among the areas being read; zero has its own outline. The districts of a province and the subdistricts of an open district are drawn by the family's shared module from the outlines CityMETER · Administrative Area publishes (§3), filled with the same measure on the same scale — solid, never thinned; the page adds three cues that are not a colour as lines over those outlines (`js/area-cues.js`). What carries the reading goes level by level: the districts until zoom 13, the subdistricts of an open district until zoom 14.5 (the shared module's limit), then — or as soon as a subdistrict or a record is open — the condominiums. Data states: fewer than 5 — the colour of the median under a dashed outline, at every level (§6); records without a residential price, or a subdistrict that is not known — hatch; no record — bare; a count of 0 that was measured — the zero outline. **Marks** carry the colour of the record's own median and an ink edge; the shape says where the mark stands: a solid disc on the record's own building, a ring at the list's reference point (position not verified), a number in a ring for records that share the point; a record without a residential price is a neutral mark. Use groups take a categorical series with a shape cue. Status is told by words and by the outline of its chip (solid: passes; dashed: waits), never by colour alone.
+
+## 12. The 3D building by floor
+
+For a record tied to a building of its own, the shared module `installPlaceBuildings` (citymeter-shell 0.8.0, `js/shell/venue-campus.js`) finds the footprint and the height from the interior points in `records.json` `lk`. The page then draws one slab per floor of the section in the colour of its price, grey where the list prices nothing (`js/floor-stack.js`). The height is the base map's, divided evenly by the floors the section lists — those of the open round and those another round names (grey, like every floor without a price) — so a slab is a floor of the list, not a surveyed floor. Where the map has only a default height, or one that would give less than 2.2 m or more than 6.5 m a floor, the floors are drawn at 3.2 m each and the page says “ความสูงโดยประมาณจากจำนวนชั้น”. Several buildings: each takes its own floors only when their floor counts differ by 15% or more and agree with the heights on the map, or when every list is the same; otherwise the buildings stay in the colour of the record's median and the page says so. A building that several records match is never drawn by floor. Pressing a slab on the building reads the same floor in the section, and the other way round. The linked buildings and the floors are drawn before the grey context, so a building standing in front of the open one lies over it as a thin veil and never hides it.
+
+## 13. The area's context over time
+
+Readings published by CityMETER · Administrative Area are read by relative URL and shown under their own headings as the area's context. They are another register and another unit than the appraisal records and are never added to them.
+
+- **Condominiums registered by year** (`../administrativearea/data/trend/condo-registrations.json`, measure `condo-registrations`): condominiums registered with the Department of Lands by registration date; the country and the 77 provinces. A district reads its province's line. Where the file has two segments — the department's page for each condominium, then its monthly registration reports — the shared trend module never joins them, and the page prints each segment's own definition.
+- **A year that is not over is never compared with a full year.** The bars, the direction and the table stop at the last full year (a file that marks the year `not_yet` already does; a file that gives it a figure has that figure taken out of every comparison). Under the chart stand two lines whose every figure is read from the files, never typed: the plain counts of the last full years of the file's last segment and the year that is not over — “ปี 2567 N แห่ง · ปี 2568 N แห่ง · ปี 2569 ยังไม่ครบปี” — under that segment's own definition; and, from the two monthly files of the same reports (`condo-registrations-month.json`, measure `condo-registrations-month`; `condo-registrations-month-units.json`, measure `condo-registrations-month-units`), the reports of the year so far and the latest 12 reports against the 12 before, the same months of the year on both sides, with the units. The monthly files count by the month of the report, not of the registration: their own definition stands under the figures. A site that does not carry the monthly files keeps the yearly reading and the first line.
 - **People in the civil register by month** (`../administrativearea/data/trend/population-pack/<CODE>.json`): the country, the province and the district.
+- **A subdistrict shows no context over time.** The registrations end at the province and the people at the district; the page does not print a district's line under a subdistrict's name.
 
 Each reading names its source and the day it was read in the view's provenance line. Where the registrations file shows no condominium registered in a province in which this list holds records, the view says that the two sources disagree and that the cause has not been checked.
 
-## 10. Not published
+## 14. Not published
 
-The street address; the second, unclassified name field of the appraisal base; building and floor labels; internal area ids; the price percentiles the register copied (they mix every class and set); every source and tile address of the register; the research coordinates and review notes of the point queue; every tab of internal analysis (brand profiles, offers, resident opportunity, resident and retail links, review evidence and samples). No telephone number, e-mail address, personal name or researcher note is in any file.
+The street address; the second, unclassified name field of the appraisal base; unit and house numbers inside floor names; internal area ids; the price percentiles the register copied (they mix every class and set); every source and tile address of the register; the research coordinates and review notes of the point queue; the names of buildings in OpenStreetMap; every tab of internal analysis (brand profiles, offers, resident opportunity, resident and retail links, review evidence and samples). Building and floor names of the appraisal list are published since 0.2.0: the section is made of them. No telephone number, e-mail address, personal name or researcher note is in any file.
 
-## 11. What the data cannot say
+## 15. What the data cannot say
 
 - A record is an entry of an appraisal price list: it does not establish that a building is complete, occupied, on sale or still registered.
 - The count is not the number of condominium projects, buildings or units in an area, and not a market size.
-- A reference point is not a verified position.
-- An appraisal price is not a market price, and presence is not sales, footfall, income or demand.
+- A reference point is not a verified position, and a link to a building is a match that is right in about nine cases of ten, not a survey.
+- An appraisal price is not a market price. A price level is a proxy for the price level of the homes: not the income of the people who live in them, not their spending, not demand; presence is not sales or footfall.
+- The rounds differ by record: two prices in one view may come from different effective years.
 - Coverage is what the appraisal export holds on the day it was read.
 
-## 12. Rebuild
+## 16. Rebuild
 
 ```
 python3 -I scripts/build-data.py --master <export of the research master> --master-sha256 <its SHA-256> \
   --appraisal <the appraisal export> --appraisal-sha256 <its SHA-256> \
+  --links <the building study> --links-sha256 <its SHA-256> --links-read-on <YYYY-MM-DD> \
   --family <checkout of montri-th/housingestate at the pinned commit> --family-commit <that commit> \
-  --read-on <YYYY-MM-DD>
+  --read-on <YYYY-MM-DD> [--check] [--sheet <folder for the tables that go back to the research sheet>]
 ```
 
-What is read from each tab and column is declared in `scripts/dataset.json`. The builder stops when a SHA-256 does not match, when an id of the register is missing from the export, or when a waiting record's district label does not resolve; `data/build-report.json` records the counts and example ids for the research sheet.
+What is read from each tab and column is declared in `scripts/dataset.json`. The builder stops when a SHA-256 does not match, when an id of the register is missing from the export, or when a waiting record's district label does not resolve. `--check` builds into a temporary folder and compares it with `data/` byte for byte (70 files). `--sheet` writes four tables for the research sheet, one row per record: the building links, the price summary, the units join and the floor names that are not placed. `data/build-report.json` records the counts, the hashes and example ids for the research sheet. `python3 -I scripts/floor_labels.py` runs the worked cases of the floor-name reader.

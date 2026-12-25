@@ -4,18 +4,27 @@
     python3 -I scripts/build-data.py --master <xlsx export of the research master> --master-sha256 <receipt> \
         --appraisal <csv, the appraisal export> --appraisal-sha256 <receipt> \
         --family <checkout of montri-th/housingestate at the commit of handoff/product-brief.json builtFrom> \
-        --family-commit <that commit> --read-on YYYY-MM-DD [--alias NAME=COLUMN] [--no-points] [--out data]
+        --family-commit <that commit> --read-on YYYY-MM-DD --links <csv, the building study> --links-sha256 <receipt> \
+        --links-read-on YYYY-MM-DD [--alias NAME=COLUMN] [--no-points] [--sheet <folder>] [--out data | --check]
 
 Inputs (none of them enters the repository):
   --master     the research master “CityMETER Condominium Thailand — Research Master” (registry research.TH.condominium)
                as one .xlsx export. Three tabs are read: 07_PRODUCTION (one row per appraisal record id the master read
                from CityMETER's area listings: the area CityMETER shows it in, the master's area and point statuses and
-               its second point check), 19_POINT_QUEUE (the ids whose point is under review) and MCP_SPATIAL_POLICY
-               (the count rule). No tab of internal analysis is read.
+               its second point check), 19_POINT_QUEUE (the ids whose point is under review), MCP_SPATIAL_POLICY
+               (the count rule) and 16_PLACE_HISTORY_DOL_CONDO (the Department of Lands' page of each condominium: its
+               number of units). No tab of internal analysis is read.
   --appraisal  the appraisal export: the Treasury Department's official appraisal prices of condominium units as
                CityMETER's condominium dataset holds them, one row per record × building × floor × effective date.
                Read as a stream, one pass.
+  --links      the study that matched the drawn records with buildings on the map (dataset.json `building`): the method,
+               the probability, the distance and one point inside each building. Its building names stay out.
   --family     the frames of the family (data/area-index.json, data/provinces.geojson), never drawn here.
+
+What it writes: data/condos.json, data/records.json, data/record-points.json, data/floors/<xx>.json (64 files: the prices
+of every record floor by floor), the family's frames and data/build-report.json. `--check` builds the same files into a
+temporary folder and compares them with the tree byte for byte. `--sheet <folder>` also writes the tables that go back to
+the research sheet (building links, price summary, units, floor names that do not read).
 
 What the builder reads is declared in scripts/dataset.json, never in code:
   count     the master's own count rule (MCP_SPATIAL_POLICY count_unit, count_eligibility): a distinct appraisal record
@@ -27,8 +36,9 @@ What the builder reads is declared in scripts/dataset.json, never in code:
             `no_area` (an id of the appraisal export that the area listings the master read do not hold). The numbers
             of both are in every total: N records · M that pass the count rule.
   area      where the page shows a record (dataset.json `area`): a counted record in the area of the count rule; a
-            waiting record in the district and province the appraisal list itself states for it, matched to the
-            family's index by the exact official name. Every record is in exactly one province and one district.
+            waiting record, and a counted one whose list names another district than the register's code while nobody has
+            verified the point of that code, in the district and province the appraisal list itself states for it, matched
+            to the family's index by the exact official name. Every record is in exactly one province and one district.
   point     the point the appraisal export records for the record id itself. The master has selected no point for
             publication (its points are candidate links observed in the provider's tile); at the owner's request the
             point is drawn with the cue “position not verified”, unless the master holds the point or the record's
@@ -42,15 +52,21 @@ four effective dates; each effective date is one set. The set shown first is tha
 earlier sets are listed under their own effective date and are never read as a trend. The classes of dataset.json
 `floorClasses` keep residential units apart from commercial and office units and from private parking, and nothing is
 averaged across them. A row without a price or priced 0 enters no range. A median over several records is the median
-of their own medians for residential units (latest set), shown only from `price.minRecords` records up, with n and the
-range of the announcement dates beside it.
+of their own medians for residential units (latest set), with n and the range of the announcement dates beside it.
+Every price is read on one national scale (dataset.json `price`): percentiles of those medians. A record is of the tier
+its own median falls in; an area also says its upper level (the 90th percentile of its records' highest residential
+price) and how many of its records hold a unit priced in the country's top 10 %.
 
-Not published (dataset.json `notPublished`): the street address, the unclassified second name of the base, building and
-floor labels, internal area ids, the price percentiles the master copied from production (they mix every class and
-set), every source and tile address of the master, the research coordinates and notes of the point queue, and every tab
-of internal analysis.
+Floors. scripts/floor_labels.py reads the floor names of a building into levels; dataset.json `section` says what a row
+prices (room, two-floor unit, balcony, shop, parking …). Prices that are equal on one floor stand together. A floor name
+that does not read is listed as it stands with its price, never dropped.
+
+Not published (dataset.json `notPublished`): the street address, the unclassified second name of the base, the class label
+of a price row and the unit numbers some floor names carry, internal area ids, the price percentiles the master copied
+from production (they mix every class and set), every source and tile address of the master, the research coordinates and
+notes of the point queue, the names buildings have in OpenStreetMap, and every tab of internal analysis.
 """
-import argparse, csv, hashlib, json, math, re, sys
+import argparse, csv, hashlib, importlib.util, json, math, re, sys, tempfile, unicodedata
 from collections import Counter, defaultdict
 from datetime import date, datetime
 from pathlib import Path
@@ -61,6 +77,9 @@ from shapely.prepared import prep
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((Path(__file__).resolve().parent / 'dataset.json').read_text(encoding='utf-8'))
+_spec = importlib.util.spec_from_file_location('floor_labels', Path(__file__).resolve().parent / 'floor_labels.py')
+floor_labels = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(floor_labels)
 csv.field_size_limit(10 ** 9)
 
 APPRAISAL_COLUMNS = ['id', 'name_th', 'name_en', 'address', 'building_count', 'floor_count', 'condo_use', 'building_name', 'floor_name',
@@ -74,6 +93,9 @@ PERSON = re.compile(r'^\s*(?:นาย|นางสาว|นาง|น\.ส\.)\
 TH_BOX = (97.0, 5.3, 106.0, 20.8)
 COHORTS = ['counted', 'area_conflict', 'no_area']
 POINT_CODES = ['verified', 'unverified', 'held', 'conflict', 'outside', 'none']
+LINK_METHODS = ['name', 'size']
+LINK_STATUS = ['own', 'shared', 'named_as_another_record', 'below_threshold', 'no_building_near', 'no_point']
+SHARDS = 64
 
 
 def sha256_file(path):
@@ -158,6 +180,284 @@ def floor_class(tokens):
     return ''
 
 
+def percentile(ordered, p):
+    """The p-th percentile (0–100) of an ascending list by nearest rank: always a value of the list."""
+    return ordered[max(0, math.ceil(p / 100 * len(ordered)) - 1)] if ordered else None
+
+
+# ---- floor by floor ------------------------------------------------------------------------------------------------
+KINDS = CONFIG['section']['kinds']
+KIND_ORDER = {k['id']: i for i, k in enumerate(KINDS)}
+STOREYS = CONFIG['section']['storeys']
+ROOMS = re.compile(r'(?:room|penthouse)(?:[*+@]|$)')
+VIEWS = [v for v in CONFIG['section']['views'] if v['words']]
+LATIN = {'เอ': 'A', 'บี': 'B', 'ซี': 'C', 'จี': 'G', 'เอ็ม': 'M', 'แอล': 'L', 'แอลจี': 'LG', 'พี': 'P', 'เอ็กซ์': 'X', 'ก': 'A'}
+
+
+def kinds_of(tokens, label):
+    """What a price row prices: one main kind, with the kinds priced together with it (dataset.json `section.kinds`)."""
+    held, words = set(tokens), re.sub(r'[\s|]+', '', label)
+    main, extra = '', []
+    for k in KINDS:
+        if not held & set(k['any']) or held & set(k.get('unless', [])) or (k.get('with') and not set(k['with']) <= held) or held & set(k.get('without', [])):
+            continue
+        if k.get('words') and not re.search(k['words'], words):
+            continue
+        if not main:
+            main = k['id']
+        elif k.get('adds'):
+            extra.append(k['id'])
+    return [main or 'other', *extra]
+
+
+def storeys_of(kind, label):
+    """How many floors one unit of the row takes: the number its label states, 1 when it states none (dataset.json `section.storeys`)."""
+    words = re.sub(r'[\s|]+', '', label)
+    if kind not in STOREYS['of']:
+        return 1
+    m = re.search(STOREYS['count'], words)
+    return int(m[1]) if m else 2 if re.search(STOREYS['two'], words) else 1
+
+
+def view_of(label, part):
+    words = re.sub(r'[\s|]+', '', f'{label} {part}')
+    return next((v['id'] for v in VIEWS if re.search(v['words'], words)), '')
+
+
+def building_label(raw):
+    """A building's name as the list means it: '' for the only building. A spreadsheet turned names such as “1-4” into dates and stored their serial numbers: read back."""
+    name = floor_labels.tidy(raw)
+    if name in ('', '(อาคารเดียว)'):
+        return ''
+    if re.fullmatch(r'\d{5}', name):
+        d = date.fromordinal(date(1899, 12, 30).toordinal() + int(name))
+        return f'{d.month}-{d.day}' if d.year >= 2018 else f'{d.month}-{d.year % 100}'
+    return name
+
+
+def default_floor(level):
+    """The name a level has when the list's own name says nothing more: '12A', 'G', 'B1', 'roof' (the page words them)."""
+    if level >= floor_labels.ATTIC or level in (floor_labels.GROUND, floor_labels.MEZZANINE):
+        return ''
+    if level < 0:
+        return f'B{int(-level)}' if level == int(level) else ''
+    return str(int(level)) if level == int(level) else (f'{int(level)}A' if level * 2 == int(level * 2) else '')
+
+
+def own_floor_name(token):
+    """A floor name of one floor as the list writes it, in the letters the page uses: ชั้น12เอ → 12A, พี3 → P3."""
+    t = re.sub(r'^(?:สำนักงาน)?(?:ชั้นที่|ชั้น|ที่)\s*', '', floor_labels.public_name(token)).strip()
+    t = re.sub(r'(แอลจี|เอ็กซ์|เอ็ม|แอล|เอ|บี|ซี|จี|พี|(?<=\d)ก)', lambda m: LATIN[m[1]], t)
+    return re.sub(r'\s+', '', t) if re.fullmatch(r'[A-Z]{0,2}\s*\d{0,3}(?:\.\d)?\s*[A-Z]{0,2}', t) else ''
+
+
+def class_word(kinds, storeys, views):
+    """One class of the drawing as a word: 'room', 'room+balcony', 'penthouse*2' (a unit of two floors), 'room@sea' (one view of the floor)."""
+    views = views - {''}
+    kinds = sorted(kinds, key=KIND_ORDER.get)
+    return '+'.join(kinds) + (f'*{storeys}' if storeys > 1 else '') + (f'@{next(iter(views))}' if len(views) == 1 else '')
+
+
+def section_of(rows, readers):
+    """
+    The buildings of one price set, each [name, levels, unpriced, units of several floors, unread, floor names] without its empty tail:
+      levels       [level, class, price, class, price …] from the top down: the prices of a floor side by side
+      unpriced     [class, from, to]: runs of floors the list names without a price
+      units of several floors   [class, price, lowest level, highest level]
+      unread       [floor name, class, price]: names no rule reads
+      floor names  {level: the list's own name} where it says more than the level (P3, 12B)
+    """
+    by_name = defaultdict(list)
+    for r in rows:
+        by_name[r['building']].append(r)
+    out, unread = [], Counter()
+    for raw, items in by_name.items():
+        reader = readers[raw]
+        cells, plain, lost, names = defaultdict(lambda: defaultdict(lambda: [set(), set(), 1])), defaultdict(set), Counter(), {}
+        tall = defaultdict(lambda: [set(), set(), 2])
+        read = []
+        for r in items:
+            levels, part, placed = reader.read(r['floor'])
+            kinds, view = kinds_of(r['tokens'], r['label']), view_of(r['label'], part)
+            token = floor_labels.tidy(r['floor'])
+            if len(levels) == 2 and levels[1] - levels[0] == 0.5 and re.search(r'ลอย|เอ็ม|M|\.5|ครึ่ง', token, re.I):
+                levels, view = levels[:1], view or 'loft'          # “10,ชั้นลอย”: one unit of floor 10 with its own mezzanine
+            read.append([r, levels, kinds, storeys_of(kinds[0], r['label']), view, token])
+        own = defaultdict(set)                                      # the residential prices a floor has alone
+        for r, levels, kinds, storeys, view, token in read:
+            if len(levels) == 1 and r['price'] and kinds[0] in ('room', 'penthouse'):
+                own[levels[0]].add(r['price'])
+        for r, levels, kinds, storeys, view, token in read:
+            price = r['price']
+            if len(levels) == 1 and price and re.fullmatch(r'(?:ชั้น)?(?:ลอย|เอ็ม|M)', token):
+                # A mezzanine named alone at the price of one floor is the mezzanine of that floor's units.
+                same = [lv for lv, prices in own.items() if price in prices and lv != levels[0] and lv >= 1]
+                if len(same) == 1:
+                    levels, view = same, view or 'loft'
+            steps = [b - a for a, b in zip(levels, levels[1:])]
+            beside = bool(steps) and all(0 < x <= 1.5 for x in steps) and levels[-1] < floor_labels.ATTIC
+            if beside and len(levels) == 2 and storeys == 1 and kinds[0] == 'room' and price and not view and all(own.get(lv, set()) - {price} for lv in levels):
+                storeys = 2                                         # “10,11” where floors 10 and 11 have their own prices: one unit on two floors
+            if not levels:
+                shown = floor_labels.public_name(r['floor'])
+                lost[(shown, class_word(kinds, storeys, {view}), int(round(price)) if price else 0)] += 1
+                unread[shown] += 1
+                continue
+            one = own_floor_name(r['floor']) if len(levels) == 1 else ''
+            if one and one != default_floor(levels[0]) and one not in ('G', 'L', 'M'):
+                names.setdefault(levels[0], one)
+            if re.search(r'(?:^|[^A-Z])(?:P|พี)\s*\d', token) and len(levels) > 1:
+                for lv in levels:
+                    if lv >= 2:
+                        names.setdefault(lv, f'P{int(lv)}' + ('' if lv == int(lv) else 'B'))
+            if beside and price and 2 <= storeys and len(levels) <= 5:
+                unit = tall[(levels[0], levels[-1], int(round(price)))]
+                unit[0].update(kinds)
+                unit[1].add(view)
+                unit[2] = len(levels)
+                continue
+            for lv in levels:
+                if price:
+                    cell = cells[lv][int(round(price))]
+                    cell[0].update(kinds)
+                    cell[1].add(view)
+                    cell[2] = max(cell[2], storeys)
+                else:
+                    plain[lv].add(kinds[0])
+        # A two-floor unit written once on each of its floors: exactly two floors, one above the other, at one price.
+        twice = defaultdict(list)
+        for lv in cells:
+            for price, (kinds, views, storeys) in cells[lv].items():
+                if storeys == 2:
+                    twice[(price, class_word(kinds, 2, views))].append(lv)
+        for (price, _), lvs in twice.items():
+            low, high = min(lvs), max(lvs)
+            if len(lvs) == 2 and 0 < high - low <= 1.5:
+                kinds, views, _ = cells[low].pop(price)
+                cells[high].pop(price)
+                tall[(low, high, price)] = [kinds, views, 2]
+        rank = {'room': 0, 'penthouse': 2, 'shop': 4, 'office': 5, 'factory': 6, 'balcony': 7, 'parking': 8}
+        levels_out = []
+        for lv in sorted((lv for lv in cells if cells[lv]), reverse=True):
+            row = [lv]
+            for price, (kinds, views, storeys) in sorted(cells[lv].items(), key=lambda t: (min(rank.get(k, 9) for k in t[1][0]), t[1][2], -t[0])):
+                row += [class_word(kinds, storeys, views), price]
+            levels_out.append(row)
+        # Floors without a price, as runs of one kind: whole floors one after the other, a floor between two (12A, a mezzanine) alone.
+        runs = []
+        for kind in KIND_ORDER:
+            for lv in sorted(lv for lv, held in plain.items() if kind in held):
+                if runs and runs[-1][0] == kind and lv - runs[-1][2] == 1:
+                    runs[-1][2] = lv
+                elif lv == int(lv) and len(runs) > 1 and runs[-2][0] == kind and lv - runs[-2][2] == 1:
+                    runs[-2][2] = lv
+                else:
+                    runs.append([kind, lv, lv])
+        several = [[class_word(kinds, n, views), price, low, high] for (low, high, price), (kinds, views, n) in sorted(tall.items(), key=lambda t: (-t[0][0], -t[0][2]))]
+        known = {row[0] for row in levels_out} | set(plain) | {lv for low, high, _ in tall for lv in (low, high)}
+        entry = [building_label(raw), levels_out, runs, several, [[a, b, c] for (a, b, c) in sorted(lost)], {f'{lv:g}': n for lv, n in sorted(names.items()) if lv in known}]
+        while len(entry) > 2 and not entry[-1]:
+            entry.pop()
+        out.append(entry)
+
+    def order(entry):
+        # The buildings people live in first (those with a residential price), then by name.
+        rooms = any(isinstance(c, str) and ROOMS.match(c) for row in entry[1] for c in row[1:]) or any(ROOMS.match(u[0]) for u in (entry[3] if len(entry) > 3 else []))
+        num = re.search(r'\d+', entry[0])
+        return (0 if rooms else 1, 0 if entry[1] else 1, re.sub(r'\d+.*', '', entry[0]), int(num[0]) if num else 0, entry[0])
+    out.sort(key=order)
+    return out, unread
+
+
+def section_facts(buildings):
+    """What a record's row says of its latest section: floors with a residential price (over its buildings), the top floor, basements, floors in all."""
+    priced, top, deep = 0, None, 0
+    for entry in buildings:
+        rooms = {row[0] for row in entry[1] if any(isinstance(c, str) and ROOMS.match(c) for c in row[1:])}
+        levels = {row[0] for row in entry[1]}
+        for _, a, b in (entry[2] if len(entry) > 2 else []):
+            levels |= {a + i for i in range(int(b - a) + 1)}
+        for word, _, a, b in (entry[3] if len(entry) > 3 else []):
+            levels |= {a, b}
+            if ROOMS.match(word):
+                rooms |= {a, b}
+        priced += len(rooms)
+        over = [lv for lv in levels if 1 <= lv < floor_labels.ATTIC]
+        top = max([top or 0, *(int(lv) for lv in over)]) if over or top else top
+        deep = max(deep, len({lv for lv in levels if lv <= -1}))
+    return {'priced': priced, 'top': top or None, 'basements': deep}
+
+
+def compact(sections, classes):
+    """The class words of a record's sets → indexes into the shard's list."""
+    def at(word):
+        if word not in classes:
+            classes[word] = len(classes)
+        return classes[word]
+    done = []
+    for effective, buildings in sections:
+        rows = []
+        for b in buildings:
+            b = list(b)
+            b[1] = [[int(v) if isinstance(v, float) and v == int(v) else at(v) if isinstance(v, str) else v for v in row] for row in b[1]]
+            if len(b) > 2:
+                b[2] = [[at(k), *(int(v) if v == int(v) else v for v in span)] for k, *span in b[2]]
+            if len(b) > 3:
+                b[3] = [[at(k), price, *(int(v) if v == int(v) else v for v in span)] for k, price, *span in b[3]]
+            if len(b) > 4:
+                b[4] = [[label, at(k), price] for label, k, price in b[4]]
+            rows.append(b)
+        done.append([effective, rows])
+    return done
+
+
+# ---- names of the land register ------------------------------------------------------------------------------------
+def plain_name(v, loose=False):
+    """A condominium's name without the words for condominium, spaces and marks (`loose`: without tone marks and the word for building)."""
+    s = unicodedata.normalize('NFC', str(v or '')).translate(floor_labels.THAI_DIGITS).lower()
+    s = re.sub(r'(อาคารชุด|คอนโดมิเนียม|คอนโดมีเนียม|คอนโด|condominium|condo)', ' ', s)
+    s = re.sub(r'[\s\.\-–—_,/\'"“”‘’\(\)\[\]&:;|*+#ฯ]+', '', s).replace('เเ', 'แ').replace('ํา', 'ำ')
+    return re.sub(r'(อาคาร|เฟส|phase|โครงการ)', '', re.sub(r'[่้๊๋์็]', '', s)) if loose else s
+
+
+def join_units(records, registrations, dopa_of):
+    """
+    {record id: {units, rule, atLeast}}: a record and a registration of one name, alone on both sides — in the same district, then in
+    the same province where the register's page states no district; the same again without tone marks. Every step takes what the
+    step before left. A registration of another district is never taken.
+    """
+    left = {r['id']: r for r in records}
+    free = dict(registrations)
+    out = {}
+    for rule, loose, by_district in (('name_district', False, True), ('name_province_district_not_stated', False, False),
+                                     ('name_without_tone_marks_district', True, True), ('name_without_tone_marks_province_district_not_stated', True, False)):
+        mine, theirs = defaultdict(list), defaultdict(list)
+        for r in left.values():
+            key = plain_name(r['name'], loose)
+            if key:
+                mine[(dopa_of[r['province']], r['district'] if by_district else '', key)].append(r['id'])
+        for k, g in free.items():
+            key = plain_name(g['name'], loose)
+            if key and (g['district'] or not by_district):
+                theirs[(g['province'], g['district'] if by_district else '', key)].append(k)
+        for key, ids in mine.items():
+            hits = theirs.get(key, [])
+            if len(ids) == 1 and len(hits) == 1 and (by_district or not registrations[hits[0]]['district']):
+                out[ids[0]] = {'key': hits[0], 'units': registrations[hits[0]]['units'], 'rule': rule}
+        for rid, v in out.items():
+            left.pop(rid, None)
+            free.pop(v['key'], None)
+    # More registrations of the place that begin with the record's name and belong to no other record: the number is a lower bound.
+    rest = defaultdict(list)
+    for g in free.values():
+        rest[g['province']].append((g['district'], plain_name(g['name'])))
+    by_id = {r['id']: r for r in records}
+    for rid, v in out.items():
+        r, key = by_id[rid], plain_name(by_id[rid]['name'])
+        v['atLeast'] = len(key) >= 6 and any(n.startswith(key) and n != key and d in ('', r['district']) for d, n in rest[dopa_of[r['province']]])
+    return out
+
+
 def write(path, obj):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
@@ -177,12 +477,21 @@ def main():
                     help="read the master's COLUMN of 07_PRODUCTION under NAME (for a column whose own name stays with the "
                          'master): `level` = the column that marks the rows the research catalog serves, checked against the '
                          'count; `levelReason` = the column that says why the catalog serves a row at that level')
+    ap.add_argument('--links', required=True, help='the building study: one row per record it matched (dataset.json `building`)')
+    ap.add_argument('--links-sha256', default='', help='stop unless the study has this SHA-256')
+    ap.add_argument('--links-read-on', required=True, help='the day the map was read for the study (YYYY-MM-DD)')
     ap.add_argument('--no-points', action='store_true', help='publish no point (the counts and the table are unchanged)')
+    ap.add_argument('--sheet', default='', help='also write the tables that go back to the research sheet into this folder')
     ap.add_argument('--out', default=str(ROOT / 'data'))
+    ap.add_argument('--check', action='store_true', help='build into a temporary folder and compare it with --out byte for byte')
     a = ap.parse_args()
     out = Path(a.out)
-    if not ISO.match(a.read_on):
-        sys.exit('--read-on is YYYY-MM-DD')
+    for day_given in (a.read_on, a.links_read_on):
+        if not ISO.match(day_given):
+            sys.exit('--read-on and --links-read-on are YYYY-MM-DD')
+    links_sha = sha256_file(a.links)
+    if a.links_sha256 and a.links_sha256 != links_sha:
+        sys.exit(f'The building study is not the one of the receipt: {links_sha}')
     master_sha = sha256_file(a.master)
     if a.master_sha256 and a.master_sha256 != master_sha:
         sys.exit(f'The export is not the one of the receipt: {master_sha}')
@@ -247,6 +556,7 @@ def main():
     master_rows, tab_records = table(wb, CONFIG['tabs']['records'], cols['records'])
     queue_rows, tab_queue = table(wb, CONFIG['tabs']['pointQueue'], cols['pointQueue'])
     policy_rows, tab_policy = table(wb, CONFIG['tabs']['policy'], {'key': 'key', 'value': 'value'})
+    register_rows, tab_register = table(wb, CONFIG['tabs']['registrations'], cols['registrations'])
     policy = {text(r['key']): text(r['value']) for r in policy_rows}
     for key in ('count_unit', 'count_eligibility', 'metric_id', 'geometry_method', 'rights_gate', 'coordinate_fields'):
         if not policy.get(key):
@@ -319,6 +629,14 @@ def main():
         if mismatch:
             sys.exit(f'The catalog level column and the count rule disagree on {mismatch} rows')
 
+    # The land register: one registration per page of the Department of Lands, with its number of units where the page states it.
+    registrations, register_read = {}, Counter()
+    for r in register_rows:
+        g = registrations.setdefault(text(r['key']), {'name': text(r['name']), 'province': text(r['province']), 'district': text(r['district']), 'units': None})
+        if text(r['measure']) == CONFIG['units']['measure']:
+            g['units'] = whole(r['value'])
+        register_read[day(r['readAt'])] += 1
+
     # ---- the appraisal export: one streaming pass -------------------------------------------------------------------
     known_uses = {u: g['id'] for g in CONFIG['groups'] for u in g['uses']}
     known_tokens = set(CONFIG['floorClasses']['tokens'])
@@ -337,14 +655,16 @@ def main():
             if rec is None:
                 if not UUID.match(rid):
                     sys.exit(f'appraisal export: not a record id: {rid!r}')
-                rec = recs[rid] = {'fixed': fixed, 'loads': defaultdict(list)}
+                rec = recs[rid] = {'fixed': fixed, 'loads': defaultdict(list), 'labels': defaultdict(list)}
             elif rec['fixed'] != fixed:
                 sys.exit(f'appraisal export: {rid} changes its name, counts, use, point, announcement date or area between rows')
             tokens = tuple(t for t in row['floor_condo_type'].strip('{}').split(',') if t)
             if any(t not in known_tokens for t in tokens):
                 sys.exit(f'appraisal export: a floor class token the config does not name: {row["floor_condo_type"]!r}')
             price = row['appraisal_price'].strip()
-            rec['loads'][row['effective_date']].append((tokens, None if price == '' else float(price)))
+            rec['loads'][row['effective_date']].append({'tokens': tokens, 'price': None if price == '' or float(price) <= 0 else float(price), 'zero': price != '' and float(price) <= 0,
+                                                        'building': row['building_name'], 'floor': row['floor_name'], 'label': row['floor_type']})
+            rec['labels'][row['building_name']].append(row['floor_name'])
     missing = [i for i in master if i not in recs]
     if missing:
         sys.exit(f'{len(missing)} ids of the master are not in the appraisal export, e.g. {missing[:3]}')
@@ -387,7 +707,10 @@ def main():
         list_district = hits[0] if len(hits) == 1 else ''
         if not list_district:
             list_area_unknown += 1
-        if cohort == 'counted':
+        # Two statements of the area, and nobody has verified the point the register's code came from: the record stands where
+        # the list that prices it says it is. It has no subdistrict and no pin then, and its panel shows both statements.
+        moved = cohort == 'counted' and list_district != m['district'] and m['pointStatus'] not in st['verified']
+        if cohort == 'counted' and not moved:
             province, district, sub, sub_name, basis = m['province'], m['district'], m['sub'], m['subName'], 'map'
         else:
             if not list_district:
@@ -397,22 +720,18 @@ def main():
         # Price sets: one per effective date the export holds for the record; the latest is the set shown first.
         def spans(rows, count=False):
             classes = defaultdict(list)
-            for tokens, price in rows:
+            for row in rows:
                 if count:
                     price_rows['used'] += 1
-                if price is None:
+                if row['price'] is None:
                     if count:
-                        price_rows['noPrice'] += 1
+                        price_rows['zero' if row['zero'] else 'noPrice'] += 1
                     continue
-                if price <= 0:
-                    if count:
-                        price_rows['zero'] += 1
-                    continue
-                cls = floor_class(tokens)
+                cls = floor_class(row['tokens'])
                 if count:
                     price_rows[cls or 'otherClass'] += 1
                 if cls:
-                    classes[cls].append(int(round(price)))
+                    classes[cls].append(int(round(row['price'])))
             return classes
         effective = max(rec['loads'])
         classes = spans(rec['loads'][effective], count=True)
@@ -428,6 +747,16 @@ def main():
             s = span('residential', True, spans(rec['loads'][eff]))
             if s:
                 earlier.append([eff, *s])
+
+        # The section: every set of the record, building by building and floor by floor, the latest set first.
+        readers = {k: floor_labels.Building(labels) for k, labels in rec['labels'].items()}
+        sections, unread = [], Counter()
+        for eff in sorted(rec['loads'], reverse=True):
+            built, lost = section_of(rec['loads'][eff], readers)
+            sections.append([eff, built])
+            if eff == effective:
+                unread = lost
+        facts = section_facts(sections[0][1])
 
         buildings, floors = whole(b), whole(fl)
         lon_c, lat_c = num(lng), num(lat)
@@ -452,6 +781,8 @@ def main():
             point, why = 'none', 'no point in the appraisal export'
         elif cohort == 'area_conflict':
             point, why = 'held', 'the master holds the record for an area conflict'
+        elif moved:
+            point, why = 'held', 'the appraisal list names another district than the one the point stands in'
         elif m and m['pointStatus'] in st['held']:
             point, why = 'held', f"the master holds the point: {m['pointStatus']}"
         elif m and queue.get(rid) in q_conflict:
@@ -476,17 +807,18 @@ def main():
 
         # The other area statement, shown beside the page's area when the two differ.
         other = ''
-        if cohort == 'counted':
-            if list_district != district:
-                other = f'|{base_district}|{base_province}'
-        elif cohort == 'area_conflict':
+        if moved or cohort == 'area_conflict':
             other = f"{m['subName']}|{district_name[m['district']]}|{prov_by_dopa[m['sub'][:2]]['name']}"
+        elif cohort == 'counted' and list_district != district:
+            other = f'|{base_district}|{base_province}'
         records.append({
             'id': rid, 'name': name, 'cohort': cohort, 'province': province, 'district': district, 'sub': sub, 'subName': sub_name,
             'basis': basis, 'use': use, 'group': known_uses[use], 'buildings': buildings, 'floors': floors,
             'announced': announced, 'effective': effective,
             'res': span('residential', True), 'com': span('nonresidential'), 'park': span('parking'), 'earlier': earlier or None,
-            'other': other, 'listProvince': list_province, 'listDistrict': list_district,
+            'other': other, 'listProvince': list_province, 'listDistrict': list_district, 'moved': moved,
+            'codeProvince': m['province'] if moved else province,
+            'sections': sections, 'facts': facts, 'unread': unread, 'pricedRows': sum(1 for r in rec['loads'][effective] if r['price']),
             'point': point, 'xy': xy, 'queue': queue.get(rid, ''), 'pointStatus': m['pointStatus'] if m else ''})
     if point_far:
         sys.exit(f'{point_far} ids carry a point in the appraisal export more than 50 m from the point of the master')
@@ -502,16 +834,82 @@ def main():
     prov_order = {c: i for i, c in enumerate(prov_codes)}
     records.sort(key=lambda r: (prov_order[r['province']], r['district'], r['name'], r['id']))
 
-    # ---- areas: records by status and use group, and the price summaries ---------------------------------------------
-    min_n = CONFIG['price']['minRecords']
+    # ---- the national scale: percentiles of the records' own medians ------------------------------------------------
+    price_cfg = CONFIG['price']
+    medians = sorted(r['res'][2] for r in records if r['res'])
+    tiers = [{'id': t['id'], 'from': t['from'], 'value': percentile(medians, t['from']) if t['from'] else medians[0], 'th': t['th'], 'en': t['en']} for t in price_cfg['tiers']]
+    top_from = tiers[-1]['value']
+    scale = {'of': len(medians), 'cuts': [percentile(medians, (i + 0.5) / 40 * 100) for i in range(40)],
+             'ticks': [[p, percentile(medians, p)] for p in price_cfg['ticks']], 'lowest': medians[0], 'highest': medians[-1],
+             'highestPrice': max(r['res'][1] for r in records if r['res'])}
 
+    def tier_of(price):
+        return max(i for i, t in enumerate(tiers) if i == 0 or price >= t['value'])
+
+    # ---- units of the land register --------------------------------------------------------------------------------
+    dopa_of = {p['id']: p['code'] for p in provinces}
+    joined = join_units(records, registrations, dopa_of)
+    for r in records:
+        hit = joined.get(r['id'])
+        r['units'] = hit['units'] if hit else None
+        r['unitsAtLeast'] = bool(hit and hit['units'] and hit['atLeast'])
+
+    # ---- the building of a record: the study, one row per record --------------------------------------------------
+    build_cfg = CONFIG['building']
+    by_id = {r['id']: r for r in records}
+    study = {}
+    with open(a.links, encoding='utf-8-sig', newline='') as f:
+        for row in csv.DictReader(f):
+            rid, how = row['record_id'], {'name': 'name', 'position_size_floors': 'size'}.get(row['how'])
+            if rid not in by_id or not how or rid in study:
+                sys.exit(f'building study: a row the builder cannot place: {rid} {row["how"]!r}')
+            spots = list(dict.fromkeys(tuple(int(round(float(v) * 1e5)) for v in pt.split()) for pt in row['points_lon_lat'].split(';') if pt.strip()))
+            study[rid] = {'how': how, 'p': float(row['p']), 'metres': whole(row['nearest_m']), 'points': spots}
+    passes = {rid: v for rid, v in study.items() if v['points'] and by_id[rid]['xy'] and (v['how'] == 'name' or v['p'] >= build_cfg['minProbability'])}
+    named, claims = defaultdict(set), defaultdict(set)
+    for rid, v in passes.items():
+        for spot in v['points']:
+            claims[spot].add(rid)
+            if v['how'] == 'name':
+                named[spot].add(rid)
+    def owners(spot):
+        return named[spot] if spot in named else claims[spot]
+    link_status = {}
+    for r in records:
+        v = study.get(r['id'])
+        r['link'] = None
+        if not r['xy']:
+            link_status[r['id']] = 'no_point'
+        elif not v or not v['points']:
+            link_status[r['id']] = 'no_building_near'
+        elif r['id'] not in passes:
+            link_status[r['id']] = 'below_threshold'
+        else:
+            # A building that carries the name of a record in OpenStreetMap is not another record's.
+            mine = [spot for spot in v['points'] if r['id'] in owners(spot)]
+            if not mine:
+                link_status[r['id']] = 'named_as_another_record'
+                continue
+            sharing = set().union(*(owners(spot) for spot in mine))
+            link_status[r['id']] = 'shared' if len(sharing) > 1 else 'own'
+            r['link'] = {'how': v['how'], 'p': v['p'], 'metres': v['metres'], 'points': mine, 'shared': len(sharing) if len(sharing) > 1 else 0}
+
+    # ---- areas: records by status and use group, and the price summaries ---------------------------------------------
     def price_summary(rows):
-        """[n, median or None below the minimum, first and last announcement date, records without one] of the rows' residential medians."""
+        """
+        [] for no price, else [records with a residential price, median of their medians, first and last announcement date, records without
+        one, upper level (percentile of their highest prices), records holding a unit in the country's top tier, records per tier (five
+        numbers), units of the records of the top tier, of how many of them the units are known].
+        """
         priced = [r for r in rows if r['res']]
+        if not priced:
+            return []
         dates = sorted(r['announced'] for r in priced if r['announced'])
-        n = len(priced)
-        return [n, median([r['res'][2] for r in priced]) if n >= min_n else None, dates[0] if dates else '', dates[-1] if dates else '',
-                sum(1 for r in priced if not r['announced'])]
+        per_tier = Counter(tier_of(r['res'][2]) for r in priced)
+        known = [r['units'] for r in priced if tier_of(r['res'][2]) == len(tiers) - 1 and r['units']]
+        return [len(priced), median([r['res'][2] for r in priced]), dates[0] if dates else '', dates[-1] if dates else '',
+                sum(1 for r in priced if not r['announced']), percentile(sorted(r['res'][1] for r in priced), price_cfg['upperPercentile']),
+                sum(1 for r in priced if r['res'][1] >= top_from), *(per_tier[i] for i in range(len(tiers))), sum(known), len(known)]
 
     def area_block(rows):
         """m: records by status (row) and use group (column); pa / pc: price summaries of all and of the counted, [any group, each group]."""
@@ -574,7 +972,17 @@ def main():
         'old': [[[date_at[e[0]], *e[1:]] for e in r['earlier']] if r['earlier'] else None for r in records],
         'oa': [other_at[r['other']] if r['other'] else -1 for r in records],
         'pt': [POINT_CODES.index(r['point']) for r in records],
+        'pf': [r['facts']['priced'] for r in records], 'tf': [r['facts']['top'] for r in records],
+        'un': [r['units'] for r in records],
+        'lk': [[LINK_METHODS.index(r['link']['how']), r['link']['metres'], int(round(r['link']['p'] * 100)), r['link']['shared'],
+                *(v for spot in r['link']['points'] for v in spot)] if r['link'] else None for r in records],
     }
+
+    # ---- the prices floor by floor: 64 files by the first letters of the record id -----------------------------------
+    shards = {f'{i:02x}': {'classes': {}, 'records': {}} for i in range(SHARDS)}
+    for r in sorted(records, key=lambda r: r['id']):
+        shard = shards[f"{int(r['id'][:2], 16) % SHARDS:02x}"]
+        shard['records'][r['id']] = compact(r['sections'], shard['classes'])
 
     # ---- meta ---------------------------------------------------------------------------------------------------------
     announced_dates = sorted(r['announced'] for r in records if r['announced'])
@@ -602,13 +1010,29 @@ def main():
                    'selectedCoordinateFields': len(selected_fields)},
         'pointQueue': dict(Counter(queue.values())),
         'price': {'withResidential': country['pa'][0][0], 'countedWithResidential': country['pc'][0][0],
-                  'withEarlierSet': sum(1 for r in records if r['earlier']), 'rows': dict(price_rows)},
+                  'withEarlierSet': sum(1 for r in records if r['earlier']), 'rows': dict(price_rows),
+                  'tiers': country['pa'][0][7:7 + len(tiers)], 'holdingTop': country['pa'][0][6],
+                  'effectiveYears': dict(sorted(Counter(r['effective'][:4] for r in records if r['res']).items()))},
+        'floors': {'recordsWithPrice': sum(1 for r in records if any(entry[1] or len(entry) > 3 and entry[3] for entry in r['sections'][0][1])),
+                   'recordsWithResidentialFloor': sum(1 for r in records if r['facts']['priced']),
+                   'pricedFloors': sum(r['facts']['priced'] for r in records), 'buildings': sum(len(r['sections'][0][1]) for r in records),
+                   'sets': sum(len(r['sections']) for r in records), 'highestFloor': max(r['facts']['top'] or 0 for r in records),
+                   'unread': {'names': len({n for r in records for n in r['unread']}), 'rows': sum(sum(r['unread'].values()) for r in records),
+                              'records': sum(1 for r in records if r['unread'])}},
+        'links': {**{k: sum(1 for v in link_status.values() if v == k) for k in LINK_STATUS},
+                  'byName': sum(1 for r in records if r['link'] and r['link']['how'] == 'name'),
+                  'bySize': sum(1 for r in records if r['link'] and r['link']['how'] == 'size'),
+                  'buildings': len({spot for r in records if r['link'] for spot in r['link']['points']}),
+                  'severalBuildings': sum(1 for r in records if r['link'] and len(r['link']['points']) > 1)},
+        'units': {'registrations': len(registrations), 'joined': len(joined), 'withUnits': sum(1 for r in records if r['units']),
+                  'atLeast': sum(1 for r in records if r['unitsAtLeast']), 'rules': dict(Counter(v['rule'] for v in joined.values()))},
         'rounds': {'setsPerId': {str(k): v for k, v in sorted(rounds.items())}, 'announcementDatesPerId': 1,
                    'effectiveBeforeAnnounced': sum(1 for r in records if r['announced'] and r['effective'] and r['effective'] < r['announced']),
                    'noAnnouncementDate': sum(1 for r in records if not r['announced']),
                    'noEffectiveDate': sum(1 for r in records if not r['effective'])},
-        'listAreaDiffers': {'district': sum(1 for r in counted if r['listDistrict'] != r['district']),
-                            'province': sum(1 for r in counted if r['listProvince'] != r['province']),
+        # Counted records whose list names another district (or province) than the register's code: they stand in the list's district.
+        'listAreaDiffers': {'district': sum(1 for r in counted if r['moved']),
+                            'province': sum(1 for r in counted if r['moved'] and r['listProvince'] != r['codeProvince']),
                             'areaConflictProvince': sum(1 for r in records if r['cohort'] == 'area_conflict' and r['other'].split('|')[2] != prov_by_dopa_name(prov_by_dopa, r['province']))},
         'listDistrictUnknown': list_area_unknown,
         'namesCleaned': dict(cleaned),
@@ -623,7 +1047,8 @@ def main():
         'dataset': 'CityMETER Condominium', 'registryId': CONFIG['registryId'], 'registryGroup': CONFIG['registryGroup'],
         'productionDataset': CONFIG['productionDataset'],
         'master': {'title': CONFIG['masterTitle'], 'exportedOn': a.read_on, 'exportSha256': master_sha,
-                   'tabs': {CONFIG['tabs']['records']: tab_records, CONFIG['tabs']['pointQueue']: tab_queue, CONFIG['tabs']['policy']: tab_policy},
+                   'tabs': {CONFIG['tabs']['records']: tab_records, CONFIG['tabs']['pointQueue']: tab_queue, CONFIG['tabs']['policy']: tab_policy,
+                            CONFIG['tabs']['registrations']: tab_register},
                    'rows': tab_records['rows']},
         'appraisal': {'what': 'the appraisal export: the Treasury Department’s official appraisal prices of condominium units, as CityMETER’s condominium dataset holds them',
                       'whatTh': 'บัญชีราคาประเมินห้องชุดของกรมธนารักษ์ ตามที่ชุดข้อมูลอาคารชุดของ CityMETER เก็บ',
@@ -651,9 +1076,17 @@ def main():
         'pointCodes': POINT_CODES,
         'groups': [{'id': g['id'], 'th': g['th'], 'en': g['en'], 'short': g.get('short', g['th']), 'shortEn': g.get('shortEn', g['en']), 'uses': g['uses']} for g in CONFIG['groups']],
         'floorClasses': {k: {'th': CONFIG['floorClasses'][k]['th'], 'en': CONFIG['floorClasses'][k]['en']} for k in CONFIG['floorClasses']['order']},
-        'price': {'minRecords': min_n, 'unit': CONFIG['price']['unit'],
+        'price': {'unit': price_cfg['unit'], 'fewBelow': price_cfg['fewBelow'], 'upperPercentile': price_cfg['upperPercentile'], 'scale': scale, 'tiers': tiers,
+                  'summary': ['records', 'median', 'announcedFrom', 'announcedTo', 'noAnnouncementDate', 'upper', 'holdingTop',
+                              *(f"tier:{t['id']}" for t in tiers), 'topUnits', 'topUnitsKnown'],
                   'rule': 'the residential rows of the latest effective date the export holds for the record; a median over records is the median of their medians',
                   'earlier': 'the sets of earlier effective dates are listed per record under their own date and are never read as a trend'},
+        'section': {'kinds': [{k: v for k, v in kind.items() if k in ('id', 'th', 'en', 'short', 'shortEn')} for kind in KINDS],
+                    'views': [{k: v for k, v in view.items() if k != 'words'} for view in CONFIG['section']['views']],
+                    'levels': {'ground': floor_labels.GROUND, 'mezzanine': floor_labels.MEZZANINE, 'attic': floor_labels.ATTIC, 'roof': floor_labels.ROOF}},
+        'building': {'readOn': a.links_read_on, 'studySha256': links_sha, 'minProbability': build_cfg['minProbability'], 'checked': build_cfg['checked'],
+                     'method': LINK_METHODS, 'status': LINK_STATUS, 'words': build_cfg['methods'], 'sources': build_cfg['sources']},
+        'units': {'th': CONFIG['units']['th'], 'en': CONFIG['units']['en'], 'tab': CONFIG['tabs']['registrations'], 'readOn': max(register_read) if register_read else ''},
         'counts': counts,
         'frames': family_meta,
         'notPublished': CONFIG['notPublished'],
@@ -667,7 +1100,12 @@ def main():
                  'records': len(records), 'counted': len(counted), 'order': 'by province, district, name and id', 'idsSha256': ids_sha},
         'provinces': prov_codes, 'districts': district_ids,
         'subdistricts': {'code': [s for s, _ in subs], 'name': [n for _, n in subs]},
-        'uses': uses, 'dates': dates, 'otherAreas': others, 'cols': cols_out})
+        'uses': uses, 'dates': dates, 'otherAreas': others, 'unitsAtLeast': [i for i, r in enumerate(records) if r['unitsAtLeast']], 'cols': cols_out})
+    floor_files = {}
+    for name, shard in shards.items():
+        floor_files[f'{name}.json'] = write(out / 'floors' / f'{name}.json', {
+            'meta': {'dataset': meta['dataset'], 'part': 'floors', 'shard': name, 'readOn': a.read_on, 'appraisalSha256': appraisal_sha, 'records': len(shard['records'])},
+            'classes': list(shard['classes']), 'records': shard['records']})
     sizes['record-points.json'] = write(out / 'record-points.json', {
         'meta': {'dataset': meta['dataset'], 'part': 'record-points', 'readOn': a.read_on,
                  'source': meta['geometry']['source'], 'drawn': meta['geometry']['drawn'],
@@ -680,19 +1118,30 @@ def main():
     sizes['area-index.json'] = write(out / 'area-index.json', area_index)
     sizes['provinces.geojson'] = write(out / 'provinces.geojson', frames_out)
 
+    district_median = {d: (blk[0][1] if blk[0] else None) for d, blk in zip(district_ids, districts['pa'])}
+
     def first(pred, n=5):
         return [r['id'] for r in records if pred(r)][:n]
     examples = {
         'no_area': first(lambda r: r['cohort'] == 'no_area'),
         'area_conflict': first(lambda r: r['cohort'] == 'area_conflict'),
-        'countedListProvinceDiffers': first(lambda r: r['cohort'] == 'counted' and r['listProvince'] != r['province'], 17),
-        'countedListDistrictDiffers': first(lambda r: r['cohort'] == 'counted' and r['listProvince'] == r['province'] and r['listDistrict'] != r['district']),
+        'countedListProvinceDiffers': first(lambda r: r['moved'] and r['listProvince'] != r['codeProvince'], 17),
+        'countedListDistrictDiffers': first(lambda r: r['moved'] and r['listProvince'] == r['codeProvince']),
         'pointHeldStatus': first(lambda r: r['cohort'] == 'counted' and r['point'] == 'held'),
         'pointQueueConflict': first(lambda r: r['cohort'] == 'counted' and r['point'] == 'conflict'),
         'pointOutside': first(lambda r: r['point'] == 'outside', 8),
         'effectiveBeforeAnnounced': first(lambda r: r['announced'] and r['effective'] and r['effective'] < r['announced']),
         'noAnnouncementDate': first(lambda r: not r['announced']),
         'noResidentialPrice': first(lambda r: r['cohort'] == 'counted' and not r['res']),
+        'highestPrice': [r['id'] for r in sorted((r for r in records if r['res']), key=lambda r: (-r['res'][1], r['id']))[:5]],
+        'mostBuildings': [r['id'] for r in sorted(records, key=lambda r: (-len(r['sections'][0][1]), r['id']))[:5]],
+        'unitsOfSeveralFloors': first(lambda r: any(len(entry) > 3 and entry[3] for entry in r['sections'][0][1])),
+        'unreadFloorNames': first(lambda r: r['unread']),
+        'linkedByName': first(lambda r: r['link'] and r['link']['how'] == 'name' and not r['link']['shared']),
+        'linkedBySize': first(lambda r: r['link'] and r['link']['how'] == 'size' and not r['link']['shared']),
+        'linkShared': first(lambda r: r['link'] and r['link']['shared']),
+        'linkSeveralBuildings': first(lambda r: r['link'] and len(r['link']['points']) > 1 and not r['link']['shared']),
+        'topTierInLowMedianDistrict': first(lambda r: r['res'] and tier_of(r['res'][2]) == len(tiers) - 1 and district_median[r['district']] < tiers[2]['value'], 12),
         'largestSharedPoint': [x['id'] for x in max(at.values(), key=len)][:5] if at else [],
     }
     write(out / 'build-report.json', {
@@ -701,8 +1150,40 @@ def main():
                    'countedEqualsCountRule': counts['counted'] == len(counted_ids),
                    'everyRecordInOneProvinceAndDistrict': sum(sum(sum(row) for row in m) for m in districts['m']) == len(records),
                    'everyDrawnPointUnverifiedOrVerified': all(r['point'] in ('verified', 'unverified') for r in drawn)},
-        'files': {f'data/{k}': {'bytes': v, 'sha256': sha256_file(out / k)} for k, v in sizes.items()}})
-    print(json.dumps({'counts': counts, 'sizes': sizes, 'notes': notes}, ensure_ascii=False, indent=1))
+        'files': {f'data/{k}': {'bytes': v, 'sha256': sha256_file(out / k)} for k, v in sizes.items()},
+        'floorFiles': {'files': len(floor_files), 'bytes': sum(floor_files.values()), 'largest': max(floor_files.values()),
+                       'sha256': hashlib.sha256('\n'.join(f"{k} {sha256_file(out / 'floors' / k)}" for k in sorted(floor_files)).encode()).hexdigest()}})
+    if a.sheet:
+        sheet_tables(Path(a.sheet), records, joined, study, link_status, tiers, tier_of, a.links_read_on, build_cfg)
+    print(json.dumps({'sizes': {**sizes, 'floors': {'files': len(floor_files), 'bytes': sum(floor_files.values()), 'largest': max(floor_files.values())}},
+                      'counts': {k: counts[k] for k in ('records', 'counted', 'price', 'floors', 'links', 'units')}, 'scale': scale['ticks'],
+                      'tiers': [t['value'] for t in tiers], 'notes': notes}, ensure_ascii=False))
+
+
+def sheet_tables(folder, records, joined, study, link_status, tiers, tier_of, read_on, build_cfg):
+    """The tables that go back to the research sheet: one row per record (floor names: one per name), UTF-8, tab separated, a header row."""
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def save(name, head, rows):
+        clean = lambda v: '' if v is None else re.sub(r'[\t\r\n]+', ' ', str(v))
+        (folder / name).write_text('\n'.join('\t'.join(clean(v) for v in row) for row in [head, *rows]) + '\n', encoding='utf-8')
+
+    links = []
+    for r in records:
+        v, status = study.get(r['id']), link_status[r['id']]
+        spots = r['link']['points'] if r['link'] else []
+        links.append([r['id'], status, {'name': 'same_name_in_openstreetmap', 'size': 'position_size_floors'}[v['how']] if v else '', f"{v['p']:.3f}" if v else '',
+                      v['metres'] if v else '', len(spots), '; '.join(f'{x / 1e5:.5f} {y / 1e5:.5f}' for x, y in spots), r['link']['shared'] if r['link'] else '',
+                      'OpenStreetMap via OpenFreeMap / CityMETER Building V4', read_on])
+    save('building_links.tsv', ['record_id', 'link_status', 'method', 'probability', 'nearest_m', 'buildings_linked', 'points_lon_lat', 'records_on_the_same_building', 'source', 'read_on'], links)
+    save('price_summary.tsv', ['record_id', 'effective_date', 'announced_date', 'priced_rows', 'priced_floors', 'top_floor', 'basement_levels', 'unplaced_labels',
+                               'min', 'median', 'max', 'tier_of_median', 'tier_of_max'],
+         [[r['id'], r['effective'], r['announced'], r['pricedRows'], r['facts']['priced'], r['facts']['top'], r['facts']['basements'], len(r['unread']),
+           *([r['res'][0], r['res'][2], r['res'][1], tiers[tier_of(r['res'][2])]['id'], tiers[tier_of(r['res'][1])]['id']] if r['res'] else ['', '', '', '', ''])] for r in records])
+    save('units_join.tsv', ['record_id', 'units', 'registrations_joined', 'match_rule', 'at_least'],
+         [[r['id'], r['units'], 1 if r['id'] in joined else 0, joined[r['id']]['rule'] if r['id'] in joined else 'no_sure_match', 'yes' if r['unitsAtLeast'] else ('no' if r['units'] else '')] for r in records])
+    save('floor_labels_unplaced.tsv', ['record_id', 'effective_date', 'floor_name', 'rows'],
+         [[r['id'], r['effective'], name, n] for r in records for name, n in sorted(r['unread'].items())])
 
 
 def prov_by_dopa_name(prov_by_dopa, province_id):
@@ -710,5 +1191,25 @@ def prov_by_dopa_name(prov_by_dopa, province_id):
     return next(p['name'] for p in prov_by_dopa.values() if p['id'] == province_id)
 
 
+def run():
+    """Build, or with --check build beside the tree and compare: the same files, byte for byte."""
+    if '--check' not in sys.argv:
+        return main()
+    argv, tree = sys.argv[:], ROOT / 'data'
+    if '--out' in argv:
+        i = argv.index('--out')
+        tree = Path(argv[i + 1])
+        del argv[i:i + 2]
+    with tempfile.TemporaryDirectory() as folder:
+        sys.argv = [*argv, '--out', folder]
+        main()
+        built = {str(f.relative_to(folder)): f.read_bytes() for f in Path(folder).rglob('*') if f.is_file()}
+        held = {str(f.relative_to(tree)): f.read_bytes() for f in tree.rglob('*') if f.is_file()}
+        differ = sorted(k for k in set(built) | set(held) if built.get(k) != held.get(k))
+        if differ:
+            sys.exit(f'--check: {len(differ)} of {len(built)} files differ from {tree.name}/: {differ[:6]}')
+        print(f'--check: {len(built)} files, the same bytes as {tree.name}/')
+
+
 if __name__ == '__main__':
-    main()
+    run()

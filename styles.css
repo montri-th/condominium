@@ -341,26 +341,6 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
 
 /* Neighborhood labels */
 .area-labels { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
-.neighborhood-label, .province-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; min-height: 0; padding: 4px 5px 4px 10px; font: 700 12px/1.3 var(--font-display); letter-spacing: 0; color: var(--area-label-ink); background: var(--area-label-bg); border: 1px solid var(--area-label-border); border-radius: 6px; max-width: 204px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
-.neighborhood-label::before, .province-label::before { content: ""; width: 8px; height: 8px; flex: 0 0 8px; border: 1.5px solid var(--area-label-ink); border-radius: 2px; opacity: .85; }
-.neighborhood-label .label-name, .province-label .label-name { overflow: hidden; text-overflow: ellipsis; }
-.neighborhood-label .label-count, .province-label .label-count { font: 400 11px/1.3 var(--font-mono); flex: 0 0 auto; min-width: 22px; padding: 1px 6px; border-radius: 4px; background: var(--area-label-ink); color: var(--area-label-bg); text-align: center; }
-.neighborhood-label.is-zero .label-count, .province-label.is-zero .label-count { background: transparent; color: var(--area-label-ink); border: 1.5px solid var(--data-zero-outline); }
-.neighborhood-label:hover, .province-label:hover { border-color: var(--map-hover-stroke); }
-.neighborhood-label.is-selected, .province-label.is-selected { border: 2px solid var(--map-selected-stroke); }
-.neighborhood-label:focus-visible, .province-label:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
-.neighborhood-label.is-quiet, .province-label.is-quiet { font-weight: 600; font-size: 11px; opacity: .72; box-shadow: none; }
-.neighborhood-label.is-quiet::before, .province-label.is-quiet::before { opacity: .6; }
-.province-label::before { border-radius: 50%; }
-.province-label { padding-left: 9px; }
-.pictograms-ready .province-label::before { content: "\E7F1"; width: 14px; height: 14px; flex-basis: 14px; border: 0; border-radius: 0; font: 300 14px/1 "LDS Material Symbols Rounded Pictogram"; opacity: 1; }
-.neighborhood-label.is-quiet .label-count, .province-label.is-quiet .label-count { background: transparent; color: var(--area-label-ink); border: 1px solid var(--area-label-ink); opacity: .8; }
-/* เขต/อำเภอ chips: the swatch is the area's 41-sample count ramp colour (the legend link). Areas outside the
-   focus get a light chip so the focused areas keep the ink. */
-.neighborhood-label::before { background: var(--label-swatch, transparent); border: 1px solid var(--area-label-ink); opacity: 1; }
-.neighborhood-label.is-quiet { background: color-mix(in srgb, var(--surface-card) 94%, transparent); color: var(--text-secondary); border-color: var(--border-default); opacity: 1; font-weight: 600; }
-.neighborhood-label.is-quiet::before { border-color: var(--border-emphasis); opacity: 1; }
-.neighborhood-label.is-quiet .label-count { color: var(--text-secondary); border-color: var(--border-default); opacity: 1; }
 
 /* Pins */
 .store-pin-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
@@ -507,7 +487,7 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
      button its corner. */
   .map-dock { position: absolute; left: 8px; right: 8px; bottom: calc(var(--bottom-panel-height) + var(--attrib-height, 32px) + 4px); z-index: 5; display: flex; flex-direction: column; background: var(--surface-card); border: 1px solid var(--border-default); border-radius: var(--radius-sm); overflow: hidden; }
   .map-panel.is-attrib-compact .map-dock { right: 46px; bottom: calc(var(--bottom-panel-height) + 8px); }
-  .map-panel.is-detail-zoom .map-dock:has(> .map-aha[hidden]), .map-panel.is-tight .map-dock:has(> .map-aha[hidden]) { display: none; }
+  .map-panel.is-tight .map-dock:has(> .map-aha[hidden]) { display: none; }
   .map-dock .map-legend { position: static; max-width: none; padding: 6px 10px 6px; gap: 4px; border: 0; border-radius: 0; background: transparent; }
   .map-dock .map-aha:not([hidden]) + .map-legend { border-top: 1px solid var(--border-hairline); }
   /* Legend in one row: the measure switch, then the level (with the zero swatch at its end) over the ramp. */
@@ -582,7 +562,6 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
   .insight-heading button { padding: 5px 9px; }
   .results { padding: 8px 10px; max-height: min(75%, calc(100% - var(--bottom-panel-height) - 8px)); }
   .results-heading h2 { font-size: 14px; }
-  .neighborhood-label, .province-label { max-width: 196px; font-size: 12px; }
   .bar-row { grid-template-columns: 16px minmax(70px, 110px) minmax(0, 1fr) 70px; gap: 6px; }
   .bar-row.is-share { grid-template-columns: minmax(70px, 120px) minmax(0, 1fr) 64px; }
   .mix-list li { grid-template-columns: minmax(0, 132px) minmax(0, 1fr) minmax(56px, max-content); }
@@ -601,9 +580,7 @@ td small { display: block; color: var(--text-metadata); font-size: 12px; margin-
   .map-panel .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { max-width: max(200px, calc(100cqw - 470px)); }
 }
 .map-panel.is-tight .map-legend, .map-panel.is-tight .map-status { display: none; }
-/* At detail zoom the choropleth is off, so its legend steps step aside; pins and buildings remain explained. */
-.map-panel.is-detail-zoom #legend-areas { display: none; }
-@media (max-width: 760px) and (orientation: portrait) { .map-panel.is-detail-zoom .map-legend { display: none; } }
+/* One price scale for areas, marks, buildings and floors: its legend stays at every zoom. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0s !important; transition-duration: 0s !important; }
 }
@@ -749,8 +726,6 @@ td.num, th.num { text-align: right; }
 .category-cues { display: inline-flex; align-items: center; gap: 2px; margin-right: 6px; }
 .category-cues .cue-shape { width: 10px; height: 10px; flex-basis: 10px; margin: 0; }
 /* Area chips: the measure's pictogram stands for the unit (E55B = แปลง, F20E = รายการ); the title says it in words. */
-.pictograms-ready .area-label .label-count::before { content: "\E55B"; display: inline-block; margin-right: 3px; font: 300 12px/1 "LDS Material Symbols Rounded Pictogram"; font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20; vertical-align: -2px; }
-.pictograms-ready .map-panel[data-metric="records"] .area-label .label-count::before { content: "\F20E"; }
 /* Project names near the middle of the view (js/labels.js; class names kept from the School family). */
 .school-labels { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
 .school-label { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 5px; max-width: 230px; min-height: 0; padding: 3px 7px 3px 4px; background: var(--surface-card); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 6px; font: 600 12px/1.25 var(--font-body); white-space: nowrap; pointer-events: auto; cursor: pointer; opacity: 0; transition: opacity .18s ease; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
@@ -864,10 +839,8 @@ h2.is-quiet { font-style: normal; color: var(--text-secondary); }
    mark of a verified position; this data has none. A shared point carries the number of records it holds. */
 .legend-record.is-unverified { background: var(--surface-card); }
 .legend-shared { box-sizing: border-box; display: inline-block; min-width: 20px; height: 20px; padding: 0 4px; border: 1.4px solid var(--text-secondary); border-radius: 999px; background: var(--surface-card); color: var(--text-secondary); font: 600 12px/17px var(--font-body); font-style: normal; text-align: center; }
-.map-panel:not(.has-points) .legend-record-item { display: none; }
 .point-status { flex-wrap: nowrap; align-items: flex-start; line-height: 1.55; }
 .point-status > span { min-width: 0; }
-.point-status .legend-record { flex: 0 0 auto; margin: 3px 6px 0 2px; }
 .point-status .fact-icon { flex: 0 0 auto; margin-top: 1px; }
 /* The status of a record: the words, and an outline that tells waiting (dashed) from counted (solid) without colour. */
 .status-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 1px 8px; border: 1px solid var(--border-emphasis); border-radius: 999px; background: var(--surface-raised); color: var(--text-secondary); font-size: 12px; font-weight: 600; line-height: 1.5; font-style: normal; white-space: normal; text-align: left; }
@@ -908,12 +881,10 @@ p.both-line .both-numbers > span { display: inline; }
 .area-facts dd .hint { font-size: 12px; }
 .subdistrict-list .mix-label { white-space: normal; }
 .keep-thai { font-style: normal; }
-.map-status .legend-record { flex: 0 0 auto; margin-right: 3px; }
 @media (max-width: 760px) and (orientation: portrait) {
   /* The rings are named on the map itself where the legend is under the sheet: a short line below the toolbar. */
-  .map-panel.has-points .map-status:not(:empty) { display: inline-flex; top: 62px; bottom: auto; left: 8px; max-width: calc(100% - 16px); background: var(--surface-card); color: var(--text-secondary); border: 1px solid var(--border-hairline); }
+  .map-panel .map-status:not(:empty) { display: inline-flex; top: 62px; bottom: auto; left: 8px; max-width: calc(100% - 16px); background: var(--surface-card); color: var(--text-secondary); border: 1px solid var(--border-hairline); }
   /* The longest province name with a four-digit count fits its chip whole (กรุงเทพมหานคร · 4,010). */
-  .province-label { max-width: 216px; }
   .aha h2 .both-numbers .aha-number { font-size: 26px; }
   /* The dock headline: all three numbers, inline so the line clamp of the family applies (three lines here). */
   .map-aha h2 { -webkit-line-clamp: 3; }
@@ -922,3 +893,185 @@ p.both-line .both-numbers > span { display: inline; }
   .map-aha .btn { white-space: normal; max-width: 132px; line-height: 1.3; text-align: center; }
   .status-list .mix-row { grid-template-columns: minmax(0, 168px) minmax(0, 1fr) minmax(44px, max-content); }
 }
+
+/* 14. Condominium 0.2.0 — the price first: one national scale, the spread over its tiers, floors, buildings --------- */
+/* A price: its colour beside its figure. The colour is data (the same HEX on both themes); the hairline keeps the pale end visible. */
+.price-swatch, .tier-swatch { display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border: 1px solid var(--border-emphasis); border-radius: 3px; }
+.price-swatch.is-big { width: 18px; height: 18px; border-radius: 4px; align-self: center; }
+.price-mark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.inference-chip { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 1px 8px; border: 1px dashed var(--border-emphasis); border-radius: 999px; color: var(--text-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; }
+.price-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 6px 0 2px; }
+.price-line strong { font-size: 30px; line-height: 1.15; font-weight: 400; }
+.detail-head > .price-line + .aha-copy { margin-top: 4px; }
+.detail-head > .hint { margin: 0; }
+h4 { margin: 6px 0 0; font-size: 13px; line-height: 1.4; font-weight: 600; }
+
+/* The first finding: one sentence with its figure. */
+.aha h2 .aha-line { display: block; font-size: 17px; line-height: 1.45; }
+.aha h2 .aha-line .aha-number { font-size: 38px; line-height: 1.1; margin-right: 4px; }
+.aha h2 .aha-line small { font: 400 13px/1.4 var(--font-body); color: var(--text-metadata); }
+.aha h2 .aha-where { font: 600 14px/1.45 var(--font-body); color: var(--text-secondary); }
+
+/* The middle and the upper level on the national scale. */
+.price-ladder { display: grid; gap: 3px; padding: 2px 0; }
+.price-ladder .ramp-bar { height: 14px; }
+.ladder-over { position: relative; height: 46px; font-size: 12px; line-height: 18px; }
+.ladder-mark { position: absolute; bottom: 0; width: 0; border-left: 1.5px solid var(--text-primary); }
+.ladder-mark.is-upper { height: 44px; } .ladder-mark.is-median { height: 24px; }
+.ladder-mark > span { position: absolute; top: 0; left: 0; padding: 0 5px; white-space: nowrap; transform: translateX(-50%); background: var(--surface-card); }
+.ladder-mark.is-start > span { transform: none; } .ladder-mark.is-end > span { transform: translateX(-100%); }
+.ladder-mark.is-start > span { padding-left: 4px; } .ladder-mark.is-end > span { padding-right: 4px; }
+.ladder-mark b { font-size: 13px; }
+.ladder-under { position: relative; height: 24px; font-size: 12px; line-height: 16px; color: var(--text-metadata); }
+.ladder-base { position: absolute; top: 5px; white-space: nowrap; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.ladder-base.is-end { transform: translateX(-62%); }
+.ladder-base::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 5px; background: var(--border-emphasis); }
+.ladder-base.is-end::before { left: 62%; }
+
+/* The spread over the five national tiers. */
+.tier-block { display: grid; gap: 8px; }
+.tier-bar { display: flex; gap: 1px; height: 18px; border: 1px solid var(--border-emphasis); border-radius: 3px; overflow: hidden; background: var(--border-emphasis); }
+.tier-bar i { flex: 0 1 0; min-width: 3px; }
+.tier-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tier-list li { display: grid; justify-items: start; align-content: start; gap: 1px; min-width: 0; font-size: 12px; line-height: 1.35; }
+.tier-list b { font-size: 17px; line-height: 1.2; font-weight: 400; }
+.tier-list small { font-size: 12px; color: var(--text-metadata); white-space: nowrap; letter-spacing: -.02em; }
+.tier-list li.is-none { color: var(--text-metadata); }
+.units-line, .standing-line, .per-floor, .building-line, .point-line, .lost-line { flex-wrap: nowrap; align-items: flex-start; margin-top: 0; font-size: 13px; line-height: 1.55; }
+.units-line > span, .standing-line > span, .per-floor > span, .building-line > span, .point-line > span, .lost-line > span { min-width: 0; }
+/* “ยังระบุแขวง/ตำบลไม่ได้ N แห่ง”: the records of a district no subdistrict is known for, in one line under the figures. */
+.lost-line { margin-top: 8px; }
+.fact-icon.pictogram { flex: 0 0 auto; margin-top: 1px; }
+
+/* Ranked areas: colour, name, figure and the n behind it; a dashed swatch stands on fewer than five. */
+.area-list, .hidden-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.area-row { display: grid; grid-template-columns: 22px 14px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 6px; border: 1px solid transparent; border-radius: var(--radius-sm); background: transparent; color: inherit; text-align: left; white-space: normal; }
+button.area-row:hover, .hidden-row:hover { background: var(--surface-alt); }
+.area-row.is-static { grid-template-columns: 14px minmax(0, 1fr) auto; }
+.area-row.is-few .price-swatch { border-style: dashed; border-width: 1.5px; }
+.area-name { min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.area-name small { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.area-figure { display: grid; justify-items: end; line-height: 1.25; }
+.area-figure b { font-size: 15px; font-weight: 400; }
+.area-figure small { font-size: 12px; color: var(--text-metadata); white-space: nowrap; }
+
+/* Areas whose median hides an upper group. */
+.hidden-section:focus-visible { outline-offset: 6px; border-radius: var(--radius-sm); }
+.hidden-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; min-height: 44px; padding: 7px 8px; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); background: transparent; text-align: left; white-space: normal; }
+.hidden-list { gap: 6px; }
+.hidden-name { font-size: 13px; font-weight: 600; line-height: 1.35; } .hidden-name small { font-size: 12px; font-weight: 400; color: var(--text-metadata); }
+.hidden-top { font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.hidden-prices { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 13px; } .hidden-prices small { margin-left: auto; font-size: 12px; color: var(--text-metadata); }
+.hidden-arrow { width: 18px; height: 0; border-top: 1px solid var(--border-emphasis); position: relative; }
+.hidden-arrow::after { content: ""; position: absolute; right: 0; top: -3.5px; width: 5px; height: 5px; border-top: 1px solid var(--border-emphasis); border-right: 1px solid var(--border-emphasis); transform: rotate(45deg); }
+
+/* The last word: what it means for a decision, always labelled as an inference. */
+.decision-section { padding: 14px 16px; background: var(--state-info-surface); border-radius: var(--radius-md); }
+.decision-text { font-size: 14px; line-height: 1.7; color: var(--text-primary); }
+.decision-section h3, .decision-section .pictogram { color: var(--state-info-content); }
+
+/* Records: the price at the end of the row. */
+.record-list .brand-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.row-price { display: grid; justify-items: end; gap: 1px; font-size: 14px; line-height: 1.3; } .row-price small { font-size: 12px; color: var(--text-metadata); white-space: nowrap; }
+.metrics.compact.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.metrics.compact span { font-size: 12px; }
+
+/* The switch of the round and of the building. */
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 32px; padding: 3px 12px; font-size: 12px; line-height: 1.4; white-space: normal; } .chip small { font-size: 12px; color: inherit; }
+.chip.is-on { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-canvas); }
+.building-select { display: grid; gap: 4px; font-size: 12px; color: var(--text-secondary); } .building-select select { min-height: 40px; font-size: 13px; }
+.section-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; } .section-facts dt { font-size: 12px; color: var(--text-metadata); } .section-facts dd { display: flex; align-items: baseline; gap: 6px; margin: 0; font-size: 18px; line-height: 1.3; } .section-facts small { font-size: 12px; color: var(--text-secondary); } .section-facts .price-swatch { align-self: center; }
+
+/* The section drawing: one slab a floor, the top floor first, one width; the colours are the price scale's. */
+.section-drawing { --section-mark: 46px; --section-lane: 74px; position: relative; display: grid; grid-auto-rows: minmax(16px, auto); row-gap: 1px; column-gap: 0; padding: 6px 0 4px; border-radius: 6px; font-size: 12px; line-height: 15px; }
+.section-drawing:focus-visible { outline: 3px solid var(--interaction-focus-ring); outline-offset: 4px; }
+.slab-mark { grid-column: 1; align-self: center; padding-right: 8px; text-align: right; color: var(--text-secondary); font-size: 12px; white-space: nowrap; }
+.slab-row { display: flex; gap: 1px; min-width: 0; border-inline: 1.5px solid var(--border-emphasis); background: var(--border-emphasis); }
+.slab-row.is-many { flex-wrap: wrap; }
+.slab { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex: 3 1 0; min-width: 0; min-height: 16px; padding: 0 8px; cursor: pointer; overflow: hidden; white-space: nowrap; }
+.slab.is-other { flex-grow: 3; } .slab.is-small { flex-grow: 2; }
+.slab-row.is-many .slab { flex: 1 1 58px; padding: 0 5px; }
+.slab b { font-weight: 400; font-size: 12px; letter-spacing: -.01em; }
+.slab-word { min-width: 0; margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
+.slab .on-plate { padding: 0 3px; border-radius: 3px; background: var(--surface-card); color: var(--text-primary); }
+.slab.is-plain { background: var(--surface-soft); color: var(--text-secondary); cursor: pointer; }
+.slab.is-plain.is-missing { background: var(--surface-card); }
+.slab.is-fold { min-height: 26px; }
+.section-body { grid-column: 2 / -1; border-inline: 1.5px solid var(--border-emphasis); background: var(--surface-soft); }
+.slab-row, .slab.is-tall { position: relative; z-index: 1; }
+.slab-row.is-void { background: var(--surface-card); border-right: 0; }
+.slab.is-tall { flex-direction: column; justify-content: center; gap: 0; margin-left: 1px; padding: 0 6px; border-right: 1.5px solid var(--border-emphasis); text-align: right; align-items: flex-end; }
+.slab.is-tall .slab-word { margin: 0; }
+.slab.is-read, .slab.is-tall.is-read { outline: 2px solid var(--text-primary); outline-offset: 0; box-shadow: inset 0 0 0 1.5px var(--surface-card); z-index: 3; position: relative; }
+.slab-row:has(> .is-read) { z-index: 3; }
+.section-ground { grid-column: 1 / -1; align-self: start; height: 0; border-top: 2px solid var(--text-primary); position: relative; z-index: 2; transform: translateY(-1.5px); pointer-events: none; }
+.section-ground i { position: absolute; left: 0; top: -17px; font-style: normal; font-size: 12px; line-height: 15px; display: none; }
+.slab-tip { position: absolute; left: var(--section-mark); right: 0; z-index: 4; padding: 7px 10px; border: 1px solid var(--border-emphasis); border-radius: 8px; background: var(--surface-card); color: var(--text-primary); font-size: 13px; line-height: 1.5; pointer-events: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); }
+.slab-tip b { font-size: 15px; font-weight: 400; } .slab-tip small { font-size: 12px; color: var(--text-metadata); }
+.section-unread ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; } .section-unread li { display: flex; justify-content: space-between; gap: 10px; }
+.section-table th[scope="row"] { white-space: nowrap; }
+.trend-open { margin-top: 8px; font-size: 13px; line-height: 1.65; color: var(--text-secondary); } .trend-open strong { color: var(--text-primary); }
+
+/* Map: the switch, the price ramp, the marks. */
+.measure-switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); }
+.measure-switch button { flex: 1 1 auto; min-height: 30px; padding: 2px 10px; border: 0; background: transparent; color: var(--text-secondary); font-size: 12px; }
+.measure-switch button[aria-checked="true"] { background: var(--text-primary); color: var(--surface-canvas); }
+.map-legend { max-width: min(400px, calc(100% - 24px)); }
+#legend-areas { display: grid; gap: 4px; }
+.legend-ramp.price-ramp { width: 330px; padding-bottom: 32px; }
+.price-ramp .ramp-ticks { height: 32px; }
+.ramp-tick { font-size: 12px; }
+.price-tick.is-low { top: 17px; } .price-tick.is-low::before { top: -19px; height: 19px; }
+.price-tick.is-end { transform: translateX(calc(-100% + 8px)); } .price-tick.is-end::before { left: auto; right: 7px; }
+.legend-marks { gap: 4px 12px; font-size: 12px; } .legend-marks:empty { display: none; }
+.legend-step, .legend-marks span { font-size: 12px; }
+.legend-few, .legend-marks .legend-nodata, .legend-hidden, .legend-bare { width: 18px; height: 12px; border: 1px solid var(--border-emphasis); border-radius: 2px; }
+.legend-few { border: 1.6px dashed var(--text-secondary); } .legend-hidden { border: 2.4px solid var(--map-focus-stroke); }
+.legend-mark { box-sizing: border-box; display: inline-block; flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; border: 1.2px solid var(--text-primary); background: #74C4C2; }
+.legend-mark.is-loose { background: radial-gradient(circle, var(--surface-card) 0 32%, #74C4C2 36% 100%); }
+.map-status { font-size: 12px; } .map-status .legend-mark { width: 9px; height: 9px; margin-left: 2px; } .map-status:empty { display: none; }
+.maplibregl-ctrl-attrib { font-size: 12px; }
+
+/* Area chips: the name over the figure and the n behind it, on a light card so that the colours under them carry the map. A chip keeps the width of its own words wherever it stands (a chip near the right edge is not squeezed). */
+.neighborhood-label, .province-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; display: grid; grid-template-columns: 8px auto auto; justify-content: start; align-items: center; column-gap: 5px; min-height: 0; width: max-content; max-width: 200px; padding: 2px 7px 2px 5px; border: 1px solid var(--border-emphasis); border-radius: 6px; background: var(--surface-card); color: var(--text-primary); font: 600 12px/1.3 var(--font-body); text-align: left; white-space: nowrap; box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
+.neighborhood-label::before, .province-label::before { content: ""; grid-row: 1 / span 2; width: 8px; height: 26px; border: 1px solid var(--border-emphasis); border-radius: 2px; background: var(--label-swatch, transparent); }
+.neighborhood-label .label-name, .province-label .label-name { grid-column: 2 / -1; overflow: hidden; text-overflow: ellipsis; }
+.neighborhood-label .label-count, .province-label .label-count { grid-column: 2; font-size: 12px; line-height: 1.25; }
+.area-label .label-note { font: 400 12px/1.25 var(--font-body); color: var(--text-secondary); }
+.neighborhood-label.is-few::before, .province-label.is-few::before { border: 1.5px dashed var(--text-secondary); }
+.neighborhood-label:hover, .province-label:hover { border-color: var(--map-hover-stroke); background: var(--surface-alt); }
+.neighborhood-label.is-selected, .province-label.is-selected { border: 2px solid var(--map-selected-stroke); }
+.neighborhood-label:focus-visible, .province-label:focus-visible, .record-tag:focus-visible { outline: 2px solid var(--interaction-focus-ring); outline-offset: 2px; }
+.neighborhood-label.is-quiet, .province-label.is-quiet { color: var(--text-secondary); border-color: var(--border-default); box-shadow: none; }
+/* Price tags over the marks. */
+.record-tag { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; pointer-events: auto; min-height: 0; max-width: 170px; padding: 1px 7px; border: 1px solid var(--border-emphasis); border-radius: 6px; background: var(--surface-card); color: var(--text-primary); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.record-tag:hover { border-color: var(--map-hover-stroke); background: var(--surface-alt); }
+.record-tag .label-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.record-tag .label-count { font-size: 12px; } .record-tag.is-no_data .label-count { font-family: var(--font-body); color: var(--text-metadata); }
+.record-tag.is-selected { border: 2px solid var(--map-selected-stroke); z-index: 3; }
+
+/* Charts: a bar in proportion for the tiers. */
+.bar-row.is-tiers { grid-template-columns: minmax(96px, 170px) minmax(0, 1fr) 78px; }
+.bar-track.is-split { gap: 1px; background: var(--border-emphasis); } .bar-track.is-split i { flex: 0 1 0; min-width: 2px; }
+.bar-row.is-few .bar-fill { outline: 1.5px dashed var(--text-secondary); outline-offset: -1.5px; }
+.bar-label small, .bar-value small, .bar-rank { font-size: 12px; } .tier-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: 12px; color: var(--text-secondary); } .tier-key span { display: inline-flex; align-items: center; gap: 5px; }
+.bar-row { grid-template-columns: 24px minmax(90px, 170px) minmax(0, 1fr) 118px; }
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .map-dock .map-legend { gap: 5px; }
+  .map-dock #legend-areas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  .map-dock .legend-title, .map-dock .legend-ramp, .map-dock .ramp-zero, .map-dock .legend-steps > .hint { grid-row: auto; grid-column: 1; }
+  .map-dock .legend-title { font-size: 12px; }
+  .map-dock .legend-ramp, .map-dock .legend-ramp.price-ramp { width: 100%; max-width: none; }
+  .measure-switch button { min-height: 36px; padding: 2px 6px; }
+  .map-dock .legend-marks { display: flex; }
+  .map-panel .map-status:not(:empty) { display: none; }
+  .aha h2 .aha-line .aha-number { font-size: 32px; }
+  .section-drawing { --section-mark: 42px; --section-lane: 72px; }
+  .bar-row { grid-template-columns: 20px minmax(76px, 116px) minmax(0, 1fr) 100px; } .bar-row.is-tiers { grid-template-columns: minmax(90px, 130px) minmax(0, 1fr) 66px; }
+  .record-tag { max-width: 140px; }
+}
+.chart-after { margin: 10px 0 0; line-height: 1.55; }
+/* A floor another price round names and the open one does not: quiet like any floor without a price, with what that round calls it. */
+.slab-note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text-metadata); }

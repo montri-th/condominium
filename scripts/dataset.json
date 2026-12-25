@@ -7,7 +7,8 @@
   "tabs": {
     "records": "07_PRODUCTION",
     "pointQueue": "19_POINT_QUEUE",
-    "policy": "MCP_SPATIAL_POLICY"
+    "policy": "MCP_SPATIAL_POLICY",
+    "registrations": "16_PLACE_HISTORY_DOL_CONDO"
   },
   "columns": {
     "records": {
@@ -31,6 +32,15 @@
       "id": "UUID ใน production",
       "issue": "ประเด็น",
       "checkedOn": "ตรวจเมื่อ"
+    },
+    "registrations": {
+      "key": "place_key",
+      "name": "place_name_raw",
+      "province": "province_code",
+      "district": "district_code",
+      "measure": "measure",
+      "value": "value",
+      "readAt": "fetched_at_ict"
     }
   },
   "count": {
@@ -63,7 +73,7 @@
     }
   },
   "area": {
-    "about": "Where the page shows a record. A record that passes the count rule: the subdistrict, district and province CityMETER's appraisal map shows it in (the area of the count rule, 07_PRODUCTION). A record that waits: the district and province the appraisal list itself states for it (the export's own labels, matched to the family's area index by the exact official name, never by a near spelling); the other statement is shown beside it.",
+    "about": "Where the page shows a record. A record that passes the count rule: the subdistrict, district and province CityMETER's appraisal map shows it in (the area of the count rule, 07_PRODUCTION) — except where the appraisal list names another district and nobody has verified the point that code came from: then the district and province the list states, without a subdistrict or a point, with both statements shown. A record that waits: the district and province the appraisal list itself states for it (the export's own labels, matched to the family's area index by the exact official name, never by a near spelling); the other statement is shown beside it.",
     "basis": {
       "map": {"th": "พื้นที่ที่แผนที่ราคาประเมินของ CityMETER แสดงรายการนี้", "en": "The area CityMETER’s appraisal map shows this record in"},
       "list": {"th": "เขตหรืออำเภอและจังหวัดที่บัญชีราคาประเมินระบุ", "en": "The district and province the appraisal list states"}
@@ -111,6 +121,7 @@
       "verified": {"th": "ตำแหน่งที่ทะเบียนวิจัยยืนยันแล้ว", "en": "Position the research register has verified"},
       "unverified": {"th": "ตำแหน่งยังไม่ยืนยัน", "en": "Position not verified"},
       "held": {"th": "ไม่แสดงจุด · ทะเบียนวิจัยพักจุดหรือพื้นที่ของรายการนี้", "en": "No point shown · the research register holds this record’s point or area"},
+      "heldListDistrict": {"th": "ไม่แสดงจุด · จุดอยู่คนละเขตกับที่บัญชีราคาประเมินระบุ", "en": "No point shown · the point stands in another district than the one the appraisal list states"},
       "conflict": {"th": "ไม่แสดงจุด · ผลตรวจจุดกับแนวเขตจังหวัดขัดกัน", "en": "No point shown · the checks of the point against province outlines disagree"},
       "outside": {"th": "ไม่แสดงจุด · จุดอยู่นอกจังหวัดของรายการ", "en": "No point shown · the point lies outside the record’s province"},
       "none": {"th": "ไม่มีจุดในบัญชี", "en": "No point in the list"}
@@ -160,9 +171,66 @@
     "tokens": ["RESIDENTIAL", "VACATIONAL", "BALCONY", "COMMERCIAL", "OFFICE", "INDUSTRIAL", "CAR_PARKING", "COMMON_AREA"]
   },
   "price": {
-    "about": "A median over several records is shown only when at least `minRecords` of them carry a price for residential units.",
-    "minRecords": 5,
+    "about": "One national scale for every price of the page. Its levels are the percentiles of the records' own medians for residential units (latest effective set of each record): the 41 samples of the LDS scale `price` stand at equal steps of percentile, so the same price has the same colour in every view and both themes. An area shows its figure from one record up; under `fewBelow` records it says so and carries a dashed outline.",
+    "fewBelow": 5,
+    "ticks": [10, 25, 50, 75, 90, 99],
+    "upperPercentile": 90,
+    "tiers": [
+      {"id": "low", "from": 0, "th": "ล่าง 25%", "en": "Lowest 25%"},
+      {"id": "lowmid", "from": 25, "th": "กลางล่าง", "en": "Lower middle"},
+      {"id": "upmid", "from": 50, "th": "กลางบน", "en": "Upper middle"},
+      {"id": "high", "from": 75, "th": "บน 25%", "en": "Upper 25%"},
+      {"id": "top", "from": 90, "th": "บนสุด 10%", "en": "Top 10%"}
+    ],
     "unit": {"th": "บาทต่อตารางเมตร", "en": "baht per square metre", "short": "บาท/ตร.ม.", "shortEn": "baht/sq m"}
   },
-  "notPublished": ["address", "name_en", "building_name", "floor_name", "district_id", "province_id", "price percentiles of the production tab", "source and tile addresses of the production tab", "research coordinates and review notes of the point queue", "every tab of internal analysis (brand profiles, offers, resident opportunity, resident and retail links, review evidence and samples)"]
+  "section": {
+    "about": "The section drawing of a building, floor by floor. `kinds` are read from the class tokens of the appraisal base (floor_condo_type) and, inside residential units, from the words of its floor_type label (spaces and line marks removed); `views` are the sides and views the list prices apart, from the words of the label or of the floor name. The label itself is never published: some carry unit numbers. The kinds are tried in this order and a row may hold several (a unit priced together with its balcony).",
+    "kinds": [
+      {"id": "shop", "any": ["COMMERCIAL"], "unless": ["OFFICE"], "th": "ห้องชุดพาณิชยกรรม", "en": "Commercial unit", "short": "ร้านค้า", "shortEn": "Shop"},
+      {"id": "office", "any": ["OFFICE"], "th": "ห้องชุดสำนักงาน", "en": "Office unit", "short": "สำนักงาน", "shortEn": "Office"},
+      {"id": "factory", "any": ["INDUSTRIAL"], "th": "ห้องชุดโรงงาน", "en": "Factory unit", "short": "โรงงาน", "shortEn": "Factory"},
+      {"id": "penthouse", "any": ["RESIDENTIAL", "VACATIONAL"], "words": "เพน|เพ้น", "th": "เพนต์เฮาส์", "en": "Penthouse", "short": "เพนต์เฮาส์", "shortEn": "Penthouse"},
+      {"id": "room", "any": ["RESIDENTIAL", "VACATIONAL"], "th": "ห้องชุดพักอาศัย", "en": "Residential unit", "short": "ห้อง", "shortEn": "Unit"},
+      {"id": "balcony", "any": ["BALCONY"], "adds": true, "th": "ระเบียง", "en": "Balcony", "short": "ระเบียง", "shortEn": "Balcony"},
+      {"id": "parking", "any": ["CAR_PARKING"], "unless": ["COMMON_AREA", "RESIDENTIAL", "VACATIONAL", "COMMERCIAL", "OFFICE", "INDUSTRIAL"], "th": "ที่จอดรถส่วนบุคคล", "en": "Private parking", "short": "ที่จอดรถ", "shortEn": "Parking"},
+      {"id": "commonpark", "any": ["COMMON_AREA"], "with": ["CAR_PARKING"], "unless": ["RESIDENTIAL", "VACATIONAL", "COMMERCIAL", "OFFICE", "INDUSTRIAL", "BALCONY"], "th": "ส่วนกลางและที่จอดรถ", "en": "Common area and parking", "short": "ส่วนกลาง · ที่จอดรถ", "shortEn": "Common · parking"},
+      {"id": "common", "any": ["COMMON_AREA"], "without": ["CAR_PARKING"], "adds": true, "th": "พื้นที่ส่วนกลางหรือสระว่ายน้ำ", "en": "Common area or pool", "short": "ส่วนกลาง", "shortEn": "Common area"},
+      {"id": "other", "any": [], "th": "พื้นที่อื่นของห้องชุด (วางแอร์ สวน ห้องเก็บของ)", "en": "Other private area (air-conditioner ledge, garden, storage)", "short": "พื้นที่อื่น", "shortEn": "Other area"}
+    ],
+    "storeys": {
+      "about": "A unit of several floors: the number its label states (“2 ชั้นควบ”), two for a duplex. Two residential floors named together are such a unit when both floors have prices of their own.",
+      "of": ["shop", "office", "factory", "penthouse", "room"], "count": "([2-5])ชั้น", "two": "ดูเพล็|[Dd]uplex|สองชั้น|ควบ(?!คุม)"
+    },
+    "views": [
+      {"id": "nosea", "words": "ไม่เห็นวิวทะเล|ไม่ติดทะเล|วิวธรรมดา", "th": "ไม่เห็นทะเล", "en": "no sea view"},
+      {"id": "part", "words": "เห็นวิวเล็กน้อย", "th": "เห็นวิวบางส่วน", "en": "partial view"},
+      {"id": "sea", "words": "วิวทะเล|ติดทะเล|ติดชายทะเล|ด้านทะเล|ด้านหน้าทะเล", "th": "วิวทะเล", "en": "sea view"},
+      {"id": "river", "words": "แม่น้ำ|ริมน้ำ", "th": "ริมแม่น้ำ", "en": "river side"},
+      {"id": "pool", "words": "ลงสระ|ออกสระ|ติดสระ|ริมสระ", "th": "ติดสระว่ายน้ำ", "en": "pool access"},
+      {"id": "car", "words": "จอดรถในห้อง", "th": "มีที่จอดรถในห้อง", "en": "parking inside the unit"},
+      {"id": "front", "words": "ด้านหน้า", "th": "ด้านหน้า", "en": "front side"},
+      {"id": "back", "words": "ด้านหลัง", "th": "ด้านหลัง", "en": "back side"},
+      {"id": "road", "words": "ริมถนน", "th": "ริมถนน", "en": "road side"},
+      {"id": "loft", "words": "", "th": "มีชั้นลอย", "en": "with a mezzanine"}
+    ]
+  },
+  "building": {
+    "about": "The building of a record: a declared exception to the rule “join by id only” (DATA_METHOD.md §4). The study compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and CityMETER Building V4: the same name in OpenStreetMap, or a score of distance, footprint against units, floors and neighbours. A link is published when the name is the same or the probability is `minProbability` or more. A building OpenStreetMap names as one record's is taken from every other record; a building several records match stays with all of them and says so.",
+    "minProbability": 0.5,
+    "checked": {"records": 80, "right": 0.84, "range95": [0.74, 0.90], "how": "links by position, size and floors at a probability of 0.5 or more against the building that carries exactly the record's name in the national OpenStreetMap extract, read after the links were made; the fit itself gave 0.916 on the 371 records of its own sample"},
+    "methods": {
+      "name": {"th": "อาคารชื่อเดียวกันใน OpenStreetMap", "en": "The building of the same name in OpenStreetMap"},
+      "size": {"th": "จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)", "en": "Matched by position, size and number of floors (right in about 8 of 10)"},
+      "none": {"th": "ยังไม่พบอาคารที่ตรงพอ", "en": "No building matches well enough yet"}
+    },
+    "sources": {"th": "OpenStreetMap ผ่าน OpenFreeMap และ CityMETER Building V4", "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"}
+  },
+  "units": {
+    "about": "Units of a record from the Department of Lands' page of its condominium (tab 16_PLACE_HISTORY_DOL_CONDO), a declared exception to the rule “join by id only”: the same name once the words for condominium, spaces and marks are taken out, in the same district (or in the same province when the page states no district), only where that name is alone on both sides. `atLeast` is said when more registrations of the district begin with the record's name.",
+    "measure": "condominium_unit_count",
+    "th": "ห้องชุดตามทะเบียนอาคารชุด กรมที่ดิน",
+    "en": "Units in the Department of Lands’ condominium register"
+  },
+  "notPublished": ["address", "name_en", "floor_type (the label of a price row)", "unit and house numbers inside floor names", "district_id", "province_id", "price percentiles of the production tab", "source and tile addresses of the production tab", "research coordinates and review notes of the point queue", "names of buildings in OpenStreetMap", "every tab of internal analysis (brand profiles, offers, resident opportunity, resident and retail links, review evidence and samples)"]
 }

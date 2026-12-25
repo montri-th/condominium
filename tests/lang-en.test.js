@@ -63,15 +63,19 @@ test('every title of a control (js/navigation.js) has its English', () => {
   assert.deepEqual(missing, []);
 });
 
-test('the dictionary holds the page’s own promises in English: what is counted, what waits, what a ring is, what a price is', () => {
+test('the dictionary holds the page’s own promises in English: what the page answers, what a mark is, what a price is and is not', () => {
   const e = CONDOMINIUM_EN.exact;
   assert.equal(e['Condominium'], undefined, 'the product name is not translated');
-  assert.equal(e['จุดอ้างอิง · ตำแหน่งยังไม่ยืนยัน'], 'Reference point · position not verified');
-  assert.match(translate(html.match(/<meta name="description" content="([^"]*)"/)[1]), /how many pass the research register’s count rule/);
-  assert.match(translate(html.match(/<meta name="description" content="([^"]*)"/)[1]), /reference points whose positions are not verified/);
+  const description = translate(html.match(/<meta name="description" content="([^"]*)"/)[1]);
+  assert.match(description, /^Where are condominium appraisal prices high or low, and where does a low median hide an expensive group\?/);
+  assert.match(description, /Treasury Department’s appraisal price list .* prices floor by floor on one price scale for the country/);
   const values = Object.values(e).join(' · ');
-  assert.match(values, /not a market or a transaction price/);
-  assert.doesNotMatch(values, /Thailand has|verified position|field-verified|market price of/i);
+  assert.match(values, /an open ring = the list’s reference point, position not verified/);
+  assert.match(values, /A solid mark = on the building matched by name, or by position, size and number of floors \(right in about 8 of 10\)/);
+  assert.match(values, /stands for the price level of the homes, not for what the residents earn, and it is not a market price/, 'the proxy is named');
+  assert.match(values, /a sentence marked “Inference” is a conclusion this page computes itself/);
+  assert.match(values, /an appraisal price is an official price, not a market price/);
+  assert.doesNotMatch(values, /Thailand has|verified position|field-verified|market price of|willingness|spending readiness|income level|purchasing power of residents/i);
   assert.deepEqual(CONDOMINIUM_EN.patterns, [], 'no pattern: built text is written in the page’s language where it is built');
   for (const [th, en] of Object.entries(e)) { assert.ok(THAI.test(th), `key “${th.slice(0, 30)}” is Thai`); assert.ok(!THAI.test(en), `“${th.slice(0, 30)}” → English without Thai`); }
 });
@@ -79,7 +83,7 @@ test('the dictionary holds the page’s own promises in English: what is counted
 test('the containers of built text are left to the page; record names stay Thai without being reported missing', () => {
   const app = readFileSync(join(ROOT, 'js/app.js'), 'utf8');
   const list = JSON.parse(app.match(/const BUILT_TEXT = (\[[^\]]*\]);/)[1].replace(/'/g, '"'));
-  assert.deepEqual(list, ['panel-view', 'map-aha', 'filter-chips', 'legend-areas', 'chart', 'chart-scope', 'result-rows', 'page-label', 'results-title', 'map-status', 'announcement']);
+  assert.deepEqual(list, ['panel-view', 'map-aha', 'filter-chips', 'legend-areas', 'legend-marks', 'measure-switch', 'chart', 'chart-scope', 'result-rows', 'page-label', 'results-title', 'map-status', 'announcement']);
   for (const id of list) assert.match(html, new RegExp(`id="${id}"`), `index.html has #${id}`);
   assert.match(app, /setAttribute\('data-i18n-skip', ''\)/);
   assert.match(app, /if \(mode === 'record' && record\) keepRecordName\(record\.name\);/, 'the tab title of a record keeps its Thai name');

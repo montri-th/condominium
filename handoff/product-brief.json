@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-condominium",
-  "productVersion": "0.1.1",
+  "productVersion": "0.2.0",
   "updatedOn": "2026-12-25",
   "language": "th-TH",
   "languages": [
@@ -14,13 +14,46 @@
   "liveUrl": "https://montri-th.github.io/condominium/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
   "published": false,
-  "releaseTag": "20261225-r2",
+  "releaseTag": "20261225-r5",
   "delivery": {
-    "cacheTag": "?v=20261225-r2"
+    "cacheTag": "?v=20261225-r5"
   },
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.7.8"
+    "version": "0.8.0",
+    "build": 2,
+    "manifestSha256": "babbbedb6973fec9fd52dd52602a44a1a9c9595728632808d370302ff4389584",
+    "note": "the whole of citymeter-shell 0.8.0 (build 2), byte for byte: js/shell/venue-campus.js (installPlaceBuildings: the 3D building of a record) and js/shell/subareas.js with subareas.css (the districts and subdistricts of a province: createSubareaStore, assignSubareas, installSubareaLayers). The page keeps its own chips (the price, its colour and the n) and adds three cues that are not a colour over the shell's outlines (js/area-cues.js)"
+  },
+  "levels": {
+    "path": "province → district → subdistrict (เขต/อำเภอ → แขวง/ตำบล); addresses at=BKK, at=BKK/D/1039, at=BKK/S/103902",
+    "outlines": "CityMETER · Administrative Area, data/subdistricts/<CODE>.json (citymeter-subdistricts/1), read at run time by relative URL through js/shell/subareas.js; never copied here, and no geometry code in this repository",
+    "placement": "a record stands in a subdistrict by the official subdistrict code the research register gives it, checked against the record's own district (js/sublevel.js#placeRecords → js/shell/subareas.js#assignSubareas); never by a name; a point places a record only when someone verified it, and this release holds no such point. A counted record whose appraisal list names another district than the register’s code has no subdistrict",
+    "counts": {
+      "records": 8559,
+      "inDistrict": 8559,
+      "inSubdistrict": 7873,
+      "notPlaceableInSubdistrict": 686,
+      "notPlaceableByStatus": {
+        "area_conflict": 286,
+        "no_area": 213
+      },
+      "notPlaceableBecauseListNamesAnotherDistrict": 187,
+      "districtsWithRecords": 176,
+      "subdistrictOutlinesInThoseDistricts": 1670,
+      "subdistrictsWithRecords": 524,
+      "subdistrictsWithPrice": 523,
+      "subdistrictsColouredByMedian": 523,
+      "subdistrictsSolidOutlineFivePricesOrMore": 269,
+      "subdistrictsDashedOutlineBelowFivePrices": 254,
+      "subdistrictsWithRecordsAndNoPrice": 1,
+      "subdistrictsWhoseMedianHidesAnUpperGroup": 24,
+      "districtsWithUnplacedRecords": 105,
+      "checked": "worked out with the shell's own assignment against the outline files of Administrative Area's branch subdistricts-20261225 (commit e8f72c4) on 2026-12-25: every one of the 524 codes of the records is in those files; counts of outlines change when that demo changes its files"
+    },
+    "belowFive": "the one rule of the page at every level: an area with one priced condominium or more is coloured by its median on the national scale with “จาก N แห่ง” beside the value; below 5 its outline is dashed and it takes no rank; from 5 the outline is solid. At the subdistrict level the block of price tiers and the line of an upper group a low median hides wait for 5 prices: below 5 the panel gives the median with its n and lists the records one by one with their own prices",
+    "unplaced": "a record without a subdistrict stays counted in its district and is named in one line (ยังระบุแขวง/ตำบลไม่ได้ N แห่ง); a subdistrict no record is placed in while such records exist is not a known zero",
+    "withoutOutlines": "a site that does not carry Administrative Area's outline files says so once, keeps the province's own colour, the district chips and every list, and does not open the subdistrict level"
   },
   "builtFrom": {
     "repository": "https://github.com/montri-th/housingestate",
@@ -35,9 +68,9 @@
     "productionDataset": "condo",
     "note": "the registry row carries no product dataset id yet; the page uses the production dataset code for its deep links"
   },
-  "request": "At the owner’s request: a demo web for every dataset that has a research master, showing the data as completely as it is held — every record with its status, including records the research register has not finished checking and reference points whose positions are not verified.",
+  "request": "At the owner’s request: show the appraisal prices floor by floor as a section of the building, tie the marks to the 3D buildings, and make the map answer where prices are high and low and what an area holds beyond its average. Every record stays in the view with its status, as in the first release.",
   "productStatement": "PRODUCT_STATEMENT.md",
-  "job": "รายการอาคารชุดในบัญชีราคาประเมินอยู่ที่ไหน และผ่านเกณฑ์นับของทะเบียนวิจัยกี่รายการ — see where the appraisal list's condominium records concentrate, what the official appraisal of their units is, and how far each record has been checked",
+  "job": "ราคาประเมินคอนโดสูงต่ำที่ไหน และพื้นที่ใดมีกลุ่มราคาสูงซ่อนอยู่ใต้ค่ากลาง — read where the Treasury Department's appraisal prices for condominium units are high and low on one national scale, what an area holds beyond its median, and a condominium's price floor by floor; an appraisal price is a labelled proxy for the price level of the homes, never the residents' income and never a market price",
   "rowScopes": {
     "unit": "appraisal record id",
     "default": "every record of the appraisal export, each with its status",
@@ -48,11 +81,18 @@
       "area_conflict",
       "no_area"
     ],
+    "measures": {
+      "median": "median of the condominiums' medians (default)",
+      "upper": "P90 of the condominiums' highest residential prices",
+      "top": "condominiums that hold a residential price at or above the national top 10%",
+      "records": "records of the appraisal list"
+    },
+    "oldLinks": "an address of the first release opens the same place or record, now on the median; the measure travels in the address and the measure “records” is the first release's map",
     "scopeRows": "district rows after the status and use-group filters and before the province: the first finding's denominator, the province colours, the charts",
     "rows": "the province or district selected: counters, lists, the table"
   },
   "firstAha": {
-    "rule": "both numbers, then the share of the records held by the three provinces with the most of them (a tie is never cut), per selection",
+    "rule": "from the price: the provinces that hold most of the top price tier (a tie is never cut), the national median with n, and the districts whose median hides top-tier units",
     "fixtures": {
       "records": 8559,
       "counted": 8060,
@@ -60,24 +100,33 @@
         "area_conflict": 286,
         "no_area": 213
       },
-      "provinces": [
-        "BKK",
-        "CBI",
-        "SPK"
-      ],
-      "value": 5559,
-      "total": 8559,
-      "inBangkok": {
-        "districts": [
-          "1030",
-          "1039",
-          "1006"
+      "withResidentialPrice": 8423,
+      "topTier": {
+        "provinces": [
+          "BKK",
+          "PKT",
+          "NMA"
         ],
-        "value": 870,
-        "total": 4010
+        "value": 776,
+        "total": 846,
+        "from": 80500
+      },
+      "nationalMedian": 34150,
+      "hiddenTopDistricts": 22,
+      "inBangkok": {
+        "median": 38300,
+        "of": 3933,
+        "districts": [
+          "1039",
+          "1033",
+          "1030"
+        ],
+        "value": 263,
+        "total": 689,
+        "hiddenTopDistricts": 12
       }
     },
-    "camera": "the country framed on the provinces of the finding; a province framed with its district chips; a record at its reference point or, without one, its district"
+    "camera": "the country framed on the provinces of the finding; a province framed with its districts coloured by price; a record framed on its building at an angle that shows the floors, or at its reference point, or, without one, its district"
   },
   "data": {
     "readOn": "2026-12-24",
@@ -85,6 +134,7 @@
       "title": "CityMETER Condominium Thailand — Research Master",
       "tabs": [
         "07_PRODUCTION",
+        "16_PLACE_HISTORY_DOL_CONDO",
         "19_POINT_QUEUE",
         "MCP_SPATIAL_POLICY"
       ],
@@ -143,12 +193,12 @@
         "no_area": 213
       },
       "provinces": 51,
-      "districts": 179,
-      "subdistricts": 532,
+      "districts": 176,
+      "subdistricts": 524,
       "countedAreas": {
         "provinces": 51,
-        "districts": 176,
-        "subdistricts": 532
+        "districts": 173,
+        "subdistricts": 525
       },
       "groups": {
         "residential": 5661,
@@ -165,29 +215,29 @@
         "unstated": 426
       },
       "points": {
-        "drawn": 7950,
+        "drawn": 7774,
         "verified": 0,
-        "unverified": 7950,
-        "places": 5566,
-        "alone": 4436,
-        "sharedPlaces": 1130,
-        "sharedRecords": 3514,
+        "unverified": 7774,
+        "places": 5458,
+        "alone": 4353,
+        "sharedPlaces": 1105,
+        "sharedRecords": 3421,
         "sharedOneListDistrict": {
-          "places": 1111,
-          "records": 3422
+          "places": 1105,
+          "records": 3421
         },
         "sharedSeveralListDistricts": {
-          "places": 19,
-          "records": 92
+          "places": 0,
+          "records": 0
         },
         "largestShare": 36,
         "byStatus": {
           "counted": {
             "verified": 0,
-            "unverified": 7932,
-            "held": 42,
-            "conflict": 80,
-            "outside": 3,
+            "unverified": 7756,
+            "held": 224,
+            "conflict": 77,
+            "outside": 0,
             "none": 3
           },
           "area_conflict": {
@@ -212,13 +262,19 @@
             "status": "counted",
             "point": "unverified",
             "why": "not verified: observed_in_provider_tile_not_independent_site_confirmation",
-            "records": 7805
+            "records": 7629
           },
           {
             "status": "area_conflict",
             "point": "held",
             "why": "the master holds the record for an area conflict",
             "records": 286
+          },
+          {
+            "status": "counted",
+            "point": "held",
+            "why": "the appraisal list names another district than the one the point stands in",
+            "records": 187
           },
           {
             "status": "no_area",
@@ -236,19 +292,19 @@
             "status": "counted",
             "point": "held",
             "why": "the master holds the point: held_duplicate_raw_name_or_multiple_candidate_points_or_floor_disagreement",
-            "records": 42
-          },
-          {
-            "status": "counted",
-            "point": "conflict",
-            "why": "point queue: นอกขอบรูปอย่างน้อยหนึ่งชุด",
             "records": 37
           },
           {
             "status": "counted",
             "point": "conflict",
-            "why": "point queue: ชี้อีกจังหวัดตรงกัน",
+            "why": "point queue: นอกขอบรูปอย่างน้อยหนึ่งชุด",
             "records": 36
+          },
+          {
+            "status": "counted",
+            "point": "conflict",
+            "why": "point queue: ชี้อีกจังหวัดตรงกัน",
+            "records": 34
           },
           {
             "status": "no_area",
@@ -272,12 +328,6 @@
             "status": "counted",
             "point": "none",
             "why": "second point check: no point can be linked yet",
-            "records": 3
-          },
-          {
-            "status": "counted",
-            "point": "outside",
-            "why": "outside the province the appraisal list states",
             "records": 3
           },
           {
@@ -320,6 +370,72 @@
           "parking": 1103,
           "otherClass": 5752,
           "noPrice": 7
+        },
+        "tiers": [
+          2072,
+          2134,
+          2111,
+          1260,
+          846
+        ],
+        "holdingTop": 1048,
+        "effectiveYears": {
+          "2001": 1,
+          "2004": 1,
+          "2006": 1,
+          "2007": 14,
+          "2008": 8,
+          "2009": 16,
+          "2011": 2,
+          "2013": 7,
+          "2014": 7,
+          "2015": 16,
+          "2016": 2,
+          "2017": 6,
+          "2018": 8,
+          "2019": 62,
+          "2020": 1643,
+          "2021": 2069,
+          "2022": 293,
+          "2023": 2733,
+          "2024": 1534
+        }
+      },
+      "floors": {
+        "recordsWithPrice": 8552,
+        "recordsWithResidentialFloor": 8423,
+        "pricedFloors": 115079,
+        "buildings": 15395,
+        "sets": 14699,
+        "highestFloor": 86,
+        "unread": {
+          "names": 27,
+          "rows": 165,
+          "records": 95
+        }
+      },
+      "links": {
+        "own": 3045,
+        "shared": 2416,
+        "named_as_another_record": 8,
+        "below_threshold": 1738,
+        "no_building_near": 567,
+        "no_point": 785,
+        "byName": 465,
+        "bySize": 4996,
+        "buildings": 4755,
+        "severalBuildings": 674
+      },
+      "units": {
+        "registrations": 7181,
+        "joined": 3677,
+        "withUnits": 3674,
+        "atLeast": 58,
+        "rules": {
+          "name_district": 2220,
+          "name_province_district_not_stated": 1302,
+          "name_without_tone_marks_district": 91,
+          "name_without_tone_marks_province_district_not_stated": 64
         }
       },
       "rounds": {
@@ -347,7 +463,7 @@
     "points": {
       "source": "the point the appraisal export records for the record id",
       "drawn": "at the owner’s request, with the cue of a position that is not verified; the master has selected no point for publication",
-      "cue": "a ring without a centre dot · ตำแหน่งยังไม่ยืนยัน / position not verified",
+      "cue": "a ring with an open centre at the list's reference point · ตำแหน่งยังไม่ยืนยัน / position not verified; a solid disc only on a building the record is tied to",
       "masterSelectedCoordinateFields": 0,
       "borderToleranceM": 2000
     },
@@ -360,8 +476,135 @@
       },
       "rule": "the residential rows of the latest effective date the export holds for the record; a median over records is the median of their medians",
       "earlier": "the sets of earlier effective dates are listed per record under their own date and are never read as a trend",
-      "minRecords": 5,
+      "scale": {
+        "of": 8423,
+        "cuts": 40,
+        "ticks": [
+          [
+            10,
+            9800
+          ],
+          [
+            25,
+            15000
+          ],
+          [
+            50,
+            34150
+          ],
+          [
+            75,
+            56500
+          ],
+          [
+            90,
+            80500
+          ],
+          [
+            99,
+            171000
+          ]
+        ]
+      },
+      "tiers": [
+        {
+          "id": "low",
+          "fromPercentile": 0,
+          "fromBaht": 3050
+        },
+        {
+          "id": "lowmid",
+          "fromPercentile": 25,
+          "fromBaht": 15000
+        },
+        {
+          "id": "upmid",
+          "fromPercentile": 50,
+          "fromBaht": 34150
+        },
+        {
+          "id": "high",
+          "fromPercentile": 75,
+          "fromBaht": 56500
+        },
+        {
+          "id": "top",
+          "fromPercentile": 90,
+          "fromBaht": 80500
+        }
+      ],
+      "upperPercentile": 90,
+      "fewBelow": 5,
+      "proxy": "the government's appraisal price stands for the price level of the homes; not the residents' income, not a market, asking or transaction price",
       "never": "a market, asking or transaction price"
+    },
+    "floors": {
+      "files": 64,
+      "bytes": 3809065,
+      "largestBytes": 72796,
+      "shardRule": "first two hex digits of the record id, modulo 64",
+      "counts": {
+        "recordsWithPrice": 8552,
+        "recordsWithResidentialFloor": 8423,
+        "pricedFloors": 115079,
+        "buildings": 15395,
+        "sets": 14699,
+        "highestFloor": 86,
+        "unread": {
+          "names": 27,
+          "rows": 165,
+          "records": 95
+        }
+      },
+      "unread": "a floor name the builder cannot place is listed under the section as it is written, never dropped and never guessed"
+    },
+    "building": {
+      "readOn": "2026-12-25",
+      "studySha256": "f06ad347cbfc537da31df4fe6ed2f9536e55812dd02cb5649e25ff632a6aeeba",
+      "minProbability": 0.5,
+      "checked": {
+        "records": 80,
+        "right": 0.84,
+        "range95": [
+          0.74,
+          0.9
+        ],
+        "how": "links by position, size and floors at a probability of 0.5 or more against the building that carries exactly the record's name in the national OpenStreetMap extract, read after the links were made; the fit itself gave 0.916 on the 371 records of its own sample"
+      },
+      "sources": {
+        "th": "OpenStreetMap ผ่าน OpenFreeMap และ CityMETER Building V4",
+        "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"
+      },
+      "counts": {
+        "own": 3045,
+        "shared": 2416,
+        "named_as_another_record": 8,
+        "below_threshold": 1738,
+        "no_building_near": 567,
+        "no_point": 785,
+        "byName": 465,
+        "bySize": 4996,
+        "buildings": 4755,
+        "severalBuildings": 674
+      },
+      "rule": "a record is drawn on a building only when the link is by the same name or its probability is at least the threshold AND no other record matches the same building; otherwise the ring stays at the reference point"
+    },
+    "units": {
+      "source": "Units in the Department of Lands’ condominium register",
+      "readOn": "2026-12-17",
+      "counts": {
+        "registrations": 7181,
+        "joined": 3677,
+        "withUnits": 3674,
+        "atLeast": 58,
+        "rules": {
+          "name_district": 2220,
+          "name_province_district_not_stated": 1302,
+          "name_without_tone_marks_district": 91,
+          "name_without_tone_marks_province_district_not_stated": 64
+        }
+      },
+      "rule": "exact name and district only; “at least” where the record joins only some of its registrations"
     },
     "frames": {
       "repository": "montri-th/housingestate",
@@ -372,12 +615,76 @@
       }
     },
     "files": {
-      "data/condos.json": "3452e048cfb2afbe21ff90c83c2a56339e4d9434c61f187c49bdcfc0342d50a5",
-      "data/records.json": "61df827a8b9175988a0249f0b24037a79738677c24761f941a6d1c2d5730e36e",
-      "data/record-points.json": "ac4df135fe507b582c65caa3230f180d88d61df887924b04ff1fac12868ed277",
+      "data/condos.json": "fc4b06854d0243811bde83efde2613c84c35657789720b6d48bd9753bf4cd661",
+      "data/records.json": "504d999dfe73cd825b29da0b25deb958e279d224ddffb926e438eec1cdf7741b",
+      "data/record-points.json": "444ea6462a46d26b54582d57703326f7b5746a22997d12cb1ab1c29b3d954932",
       "data/area-index.json": "65fddc78616243d9cde4dd3f2f5c4d7d33499c0a61533cdfdda827dc84080f63",
       "data/provinces.geojson": "137ef0e4ee0a3cb2efe51084a7f9b152ff41472bc052eb6956d75b22c147cedf",
-      "data/build-report.json": "04f9fa24b337c2a18121389c89e63f3f3c5957de4cf1470ef20adb6293b41145"
+      "data/build-report.json": "7b03a26d71c26a9bfb9f5e4adf8bdd378c4d859b8dbc36e171525d51d92a02cb",
+      "data/floors/00.json": "5a1ac648ce230dee28aab10b08a28231077ae2188dbb2b6da498db080d7759d5",
+      "data/floors/01.json": "dea742e8cdd5c15d663c2ec56402f168d3871c3704535c785f9f89e86a3514b9",
+      "data/floors/02.json": "e9364062cc50cc22103c2befb492ece72d4ff1dc0f8fb44f04892d0291fbd1fd",
+      "data/floors/03.json": "29a72a7106c7c9fb1cb39fe5feda3b6a9f47064509c01ba4be91b936f2be0238",
+      "data/floors/04.json": "10075f101c45f7ae02b78054ced78a75df4452d2385d26b8c414c0d24d0e7fed",
+      "data/floors/05.json": "5f009c47a1fb82b1333fd834be93c257f6c49db5d9c4aabf441748c3af24fcb9",
+      "data/floors/06.json": "eb2113f5af4344048a37e5290acb9c620758b3551654ffa410d0d58a5e4fa11c",
+      "data/floors/07.json": "3566a0b52c4aaf9e34e8ddff030b103987582fc7b4eb6b41f4319f8c3ca0c28e",
+      "data/floors/08.json": "2b827e93794084a47263023df07234f29b1a903ec80ec846926b9b0d1f77a742",
+      "data/floors/09.json": "6e99505f02cac8bb8e121c02b647b075f25107be132f67d26f7e525ae2eb94f0",
+      "data/floors/0a.json": "db11a69b43da2d63e59d021ecba542be24bc141fd31f908af4b8af23c1da0851",
+      "data/floors/0b.json": "3889b4697047cee8763384f684a7584e9ce279104781184f51a79330a43c7522",
+      "data/floors/0c.json": "0d662f8808615f6bdff9779d58a0361112081713e74fefc8e4686d195988bef0",
+      "data/floors/0d.json": "5092ca79b81f7d10212a7ee74965266d2cb784d89d2cb715532ab032ec38d926",
+      "data/floors/0e.json": "570fbeb3084a1d52903165aea39b8fd9340035ae77d7a34039dedd738af78919",
+      "data/floors/0f.json": "08354b6ce3137ffd4a20cb910219e9ae82fd04b41023e1850bb5f02906d3a764",
+      "data/floors/10.json": "7ca9f921d6d1555e13f5d6903d09c5dd5396734b4769dc1cdad716fe2a2402e5",
+      "data/floors/11.json": "12fa326698536471cfd18ca54bfbee864172f48a38f1b5bc2d90055eb137e201",
+      "data/floors/12.json": "0790564a49186b0402424937a88b8eca4d67739afe9424e6ebf909d4db75c057",
+      "data/floors/13.json": "d75f30e355730c315aedf58f5937addb98b44a7393ceeebda502d6fd7d3aece9",
+      "data/floors/14.json": "24cc92d19f9cef602f60c7a963bb49cff0d316212726691da3da5b04d7c06493",
+      "data/floors/15.json": "69c5a0b7c3d7c5f542b2a64a9374d558f103332ff0494b05e9ca70019035072a",
+      "data/floors/16.json": "71d9fbc53dff7f5976c42ca9c968fdf8ce75737755422eb945ba83d47c49dbff",
+      "data/floors/17.json": "fcfa8ebaba23e2defec132ae48028cb2ad40f4d433950b460c2f4a080d3a58d1",
+      "data/floors/18.json": "7524c4db498078301af38538c79ea91161ae803113ca7f3d6be179533e85a77d",
+      "data/floors/19.json": "98fa1c4973110934f6fe27e6ea103f103d9feb3fc400491145f17a153bfd4db8",
+      "data/floors/1a.json": "510fb32dc179d91b795900a9f6ba3dc607addc25fccd2433c8879256da040ac0",
+      "data/floors/1b.json": "f61011e54b986780faee66614074b3a215cacef5413c16a898d90862d6389267",
+      "data/floors/1c.json": "5e934a789c5660e2e82cb0e5aeab4177671a0e44ecd74fb1c853e80d400eb010",
+      "data/floors/1d.json": "cd83db5e2df930a8cb8593ebf46364246456db427b310ceb100ee5bc239e833b",
+      "data/floors/1e.json": "a6b416b6138108423d0795fe8001804fa0af7ba7af2747b8e971ccb3562d36d3",
+      "data/floors/1f.json": "765b1b8ff562cc1c530ba4b5e6726b523c90ac3cf3ad80802274eb8d97d174b5",
+      "data/floors/20.json": "ab3021881421d898b8cca373c1797baf522424509a401f5115462fe2e6587447",
+      "data/floors/21.json": "f4117a76171583938da40a79d72ccef3ef4e60a00905d4284d474268182fe40d",
+      "data/floors/22.json": "cc4cca3f670ef2488399eda8840f6242986f4e728ea3aea0898aea69bc43a5a6",
+      "data/floors/23.json": "24127836e4415883910a2c2cb41fbdbb26771dbc8e7656f1bcb12f6806afe14b",
+      "data/floors/24.json": "7a0564307990f13c5ffc41aa16d53cdaffb9b504276d9593be2cbc4c838e668c",
+      "data/floors/25.json": "caec8dd757ebb39b8897878d09a755370acc475b7deaa3939b82b9a4a0fb70cb",
+      "data/floors/26.json": "f4ae12f33949720d3e63c9fecd54d61ad20a66a1321cb1a92645e8946fc485d1",
+      "data/floors/27.json": "a7a46317562c0bc59b2388e6048dac3ab1a590fce92ac6deb8d81c905977dd2e",
+      "data/floors/28.json": "c45afa11803db64e8eeb53beb437016a2f1fad644d886fc02ddd7bb8d8860733",
+      "data/floors/29.json": "f31a9d50f77c660e286344ce46c93758e1bb1a3fdec63b5fc3c29acc5604e3f3",
+      "data/floors/2a.json": "855606d5391bb9461bc7452341d3dc1689f1a8efeb1fef1a2ade2f79e7d0cf16",
+      "data/floors/2b.json": "08ce3019c714d225999b0c76821e7cb88cbd43a49c768af7d5231ae4a8724436",
+      "data/floors/2c.json": "4b8969a3af2652d5fcc7bfd5b3d931b1659805b0f24d46db9f5c3d7b24bc71c5",
+      "data/floors/2d.json": "4c915b679ac3bf623e0a9e6e9fee060eea309a6760e36fc2839cd995fdf58a82",
+      "data/floors/2e.json": "9e145755d9b54715fabe2183e9ce48e0632144048cc01299bbb96309b07d6976",
+      "data/floors/2f.json": "50025e0fb30403fa9d8e021068f413498e392d75e5fcca77f3d9b2156bd5c528",
+      "data/floors/30.json": "be10eb68c59a0ad5b6d0b9fe122f2bfe95503e62a3c7ab9308f3c4a60f49781e",
+      "data/floors/31.json": "5b397a1e4b5e1d4b1a5a4642e4f0a0608cc5b2c90d8e9b0b275d4f63f5afc29c",
+      "data/floors/32.json": "04801c13dfd419b355198961c7a207833b587f962ad0ff72b80f692f40b8bbb2",
+      "data/floors/33.json": "ac80aa8eb08410cf3dbaf48f806ff2f29e712a8809a90fbfc2c435bfeb6ce27e",
+      "data/floors/34.json": "e1ef3f996057f886d3008f605f1a01cdc7cd91f3f662f4474cc55fbc0ecc87e1",
+      "data/floors/35.json": "e6565aadf544a53acc48558d666d6e87dad72a035ac09882ea17bd201cf866da",
+      "data/floors/36.json": "fea7079fb5ae35337e863eb27fe921d3dbe4a7e88e38a5ba91cf225087f9652d",
+      "data/floors/37.json": "58645a7c25558c7b2e7c9d52e5b8053d74afee9776a4ab9bbbe794e7150ce5fb",
+      "data/floors/38.json": "f2bc7dabbee5fb87259a3e99b13c4c7110db061ff2aecbb1a57967c7de2f430b",
+      "data/floors/39.json": "4415734604e2f8c760cf9169933e703a68fff0eab7441564353f4b333da07aaa",
+      "data/floors/3a.json": "f8d9ea7322aae1caa6f7544e658454d624d3664f20cd32184b8e93d92a83ce27",
+      "data/floors/3b.json": "800d7fc06a7b6d3d3683244887c9ece987fcff2f761fbd4f5a190585749b4a04",
+      "data/floors/3c.json": "b438615aa769e9e7b9a7312e92de45937ea52772ab6614575db9d7e2feed2ad8",
+      "data/floors/3d.json": "614ba52d58d423b6837072dcb8129318fbf4d539f92dbdaa7ed7412c6753e029",
+      "data/floors/3e.json": "7ac08d67fa90d4a1d231efec9f2e04970f0eb68734fb6f2fdcbcf7f93e3124ef",
+      "data/floors/3f.json": "741d6d606ad6f786222bd68b6d35738ecd00838d6346faaad27c447c7f5d0c9a"
     }
   },
   "areaContext": [
@@ -391,6 +698,26 @@
       "en": "Condominiums registered by year (Department of Lands)"
     },
     {
+      "measure": "condo-registrations-month",
+      "kind": "file, optional",
+      "path": "../administrativearea/data/trend/condo-registrations-month.json",
+      "grain": "month",
+      "level": "country and province",
+      "th": "อาคารชุดในรายงานจดทะเบียนรายเดือน นับตามเดือนของรายงาน",
+      "en": "Condominiums in the department's monthly registration reports, by the month of the report",
+      "use": "tells the year that is not over; the reports of the year so far and the latest 12 reports against the 12 before; a year that is not over is never compared with a full year"
+    },
+    {
+      "measure": "condo-registrations-month-units",
+      "kind": "file, optional",
+      "path": "../administrativearea/data/trend/condo-registrations-month-units.json",
+      "grain": "month",
+      "level": "country and province",
+      "th": "ห้องชุดของอาคารชุดในรายงานจดทะเบียนรายเดือน",
+      "en": "Homes of the condominiums in the monthly registration reports",
+      "use": "the units beside the monthly counts, read only when it covers the same months"
+    },
+    {
       "measure": "population",
       "kind": "pack",
       "path": "../administrativearea/data/trend/population-pack/<CODE>.json",
@@ -398,6 +725,13 @@
       "level": "country, province and district",
       "th": "คนในทะเบียนรายเดือน",
       "en": "People in the civil register by month"
+    },
+    {
+      "measure": "district and subdistrict outlines",
+      "kind": "file",
+      "path": "../administrativearea/data/subdistricts/<CODE>.json",
+      "schema": "citymeter-subdistricts/1",
+      "use": "the outlines of a province's districts and subdistricts for the price fills and the subdistrict level, through js/shell/subareas.js; without the file the province keeps its own colour, the district chips and the lists"
     },
     {
       "rule": "context for the area, another register and another unit than the appraisal records; never added to them; no forecast; where the registrations file shows none in a province the list holds records in, the view says the two sources disagree"
@@ -411,18 +745,23 @@
     "personal names",
     "researcher notes",
     "links into the research workspace",
-    "building and floor labels of the appraisal base",
+    "names of buildings in OpenStreetMap",
+    "unit and house numbers inside floor names",
     "the price percentiles the register copied",
     "research coordinates and notes of the point queue",
     "every tab of internal analysis of the research master"
   ],
   "limitations": [
     "A record is an entry of an appraisal price list, not a field-verified building: it does not establish that a building is complete, occupied, on sale or still registered.",
-    "The count is of appraisal record ids, not of projects, buildings or units, and it is not a market size.",
-    "499 records wait for a check by the research register; they are shown with their status at the owner's request.",
+    "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the rounds differ by record (the latest effective year runs from 2001 to 2024) and the sets of earlier effective dates are not a price trend.",
+    "Reading purchasing power from the price of the units is an inference from a proxy: the price level of the homes, not the income of the people who live in them, and not their spending.",
+    "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 8 of 10: 67 of 80 records whose building carries exactly their name). 2,416 records match a building another record matches too and keep the ring.",
+    "The height of a 3D building is the base map's; where the map has none, the floors are drawn at 3.2 m each and the page says the height is estimated from the number of floors.",
+    "A count of units comes from the Department of Lands' register by exact name and district; it is stated only where the join is sure and reads “at least” where it is partial.",
+    "499 records wait for a check by the research register; they are shown with their status at the owner's request. None of them has a subdistrict: each is counted in its district and in no subdistrict. The same holds for the 187 counted records whose list names another district.",
+    "A subdistrict is the one the research register's code names for a record. For 187 of the 8,060 counted records the appraisal list names another district than that code, and nobody has verified the point the code came from: they stand in the district the list states, with no subdistrict, pin or 3D building, and their panel shows both statements. Outlines are navigation frames, not an official boundary certificate.",
     "A reference point is the point the appraisal list holds for the record id; its position is not verified, and a shared point is not the position of each record.",
-    "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the sets of earlier effective dates are not a price trend.",
-    "Do not infer sales, occupancy, footfall, income or demand from record presence.",
+    "The page shows no people, dayparts, competitors, complements or forecast: those come with the family's shared market module.",
     "Public access to a record does not establish a redistribution or commercial reuse right; the research register records no licence for redistributing the points."
   ]
 }

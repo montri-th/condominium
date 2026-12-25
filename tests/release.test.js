@@ -48,7 +48,7 @@ test('one cache tag on every entry file and every module in the import map', () 
 
 test('one product version and one product id across package.json, design intent and the handoff JSON', () => {
   const pkg = readJSON('package.json'), brief = readJSON('handoff/product-brief.json'), intent = readJSON('design-intent.json');
-  assert.equal(pkg.version, '0.1.1');
+  assert.equal(pkg.version, '0.2.0');
   assert.equal(pkg.name, 'citymeter-condominium');
   assert.equal(intent.productVersion, pkg.version);
   assert.equal(brief.productVersion, pkg.version);
@@ -71,7 +71,21 @@ test('one product version and one product id across package.json, design intent 
 test('the handoff states the counts and the SHA-256 of the data files as they are in the tree', () => {
   const brief = readJSON('handoff/product-brief.json'), meta = readJSON('data/condos.json').meta;
   for (const [file, hash] of Object.entries(brief.data.files)) assert.equal(sha256(readBytes(file)), hash, file);
-  assert.deepEqual(Object.keys(brief.data.files).sort(), ['data/area-index.json', 'data/build-report.json', 'data/condos.json', 'data/provinces.geojson', 'data/record-points.json', 'data/records.json']);
+  // Every data file of the tree is named: the six of the first release and the 64 floor files (one per shard of the record id).
+  const floors = readdirSync(join(ROOT, 'data/floors')).sort();
+  assert.equal(floors.length, 64);
+  assert.deepEqual(floors, Array.from({length: 64}, (_, i) => `${i.toString(16).padStart(2, '0')}.json`));
+  assert.deepEqual(Object.keys(brief.data.files).sort(), ['data/area-index.json', 'data/build-report.json', 'data/condos.json', ...floors.map(f => `data/floors/${f}`), 'data/provinces.geojson', 'data/record-points.json', 'data/records.json'].sort());
+  // The build report states the same bytes: one hash over the lines “<file> <sha256>” of the floor files in order.
+  const listing = floors.map(f => `${f} ${brief.data.files[`data/floors/${f}`]}`).join('\n');
+  assert.deepEqual(readJSON('data/build-report.json').floorFiles, {files: 64, bytes: brief.data.floors.bytes, largest: brief.data.floors.largestBytes, sha256: sha256(Buffer.from(listing))});
+  assert.deepEqual([brief.data.floors.files, brief.data.floors.bytes, brief.data.floors.largestBytes], [64, floors.reduce((n, f) => n + readBytes(`data/floors/${f}`).length, 0), Math.max(...floors.map(f => readBytes(`data/floors/${f}`).length))]);
+  // The portal's budget for this release: at most 80 new files, 12 MB in all, 300 KB each; the records file at most 2.4 MB.
+  assert.ok(brief.data.floors.bytes <= 12e6 && brief.data.floors.largestBytes <= 300e3);
+  assert.ok(readBytes('data/records.json').length <= 2.4e6, `${readBytes('data/records.json').length} bytes`);
+  assert.deepEqual(brief.data.price.tiers.map(t => [t.id, t.fromPercentile, t.fromBaht]), meta.price.tiers.map(t => [t.id, t.from, t.value]));
+  assert.deepEqual(brief.data.building.counts, meta.counts.links);
+  assert.deepEqual(brief.firstAha.fixtures.topTier, {provinces: ['BKK', 'PKT', 'NMA'], value: 776, total: meta.counts.price.tiers[4], from: 80500});
   assert.equal(brief.data.master.exportSha256, meta.master.exportSha256);
   assert.equal(brief.data.appraisal.sha256, meta.appraisal.sha256);
   assert.deepEqual(brief.data.counts, meta.counts);
@@ -108,5 +122,6 @@ test('the page is this product on every machine spot: title, name, links, robots
   // The first screen never states a national stock of condominiums.
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
   assert.doesNotMatch(description, /ประเทศไทยมี|ทั่วประเทศมี|\d{2,}/, 'no count in the description');
-  assert.match(description, /ผ่านเกณฑ์นับของทะเบียนวิจัย/);
+  assert.match(description, /^ราคาประเมินคอนโดสูงต่ำที่ไหน และพื้นที่ใดมีกลุ่มราคาสูงซ่อนอยู่ใต้ค่ากลาง/, 'the first screen starts from the price');
+  assert.match(description, /บัญชีราคาประเมินห้องชุดของกรมธนารักษ์/);
 });

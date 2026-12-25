@@ -1,38 +1,72 @@
-# Verification record — release 0.1.1 (2026-12-25)
+# Verification record — release 0.2.0 (2026-12-25)
 
-**Release 0.1.1 (2026-12-25, cache tag `20261225-r2`):** citymeter-shell 0.7.8 (25 files; the picker lists 47 demos). `npm test`: 201 pass, 0 fail. The data files are those of release 0.1.0; everything below was recorded for that release unless it says otherwise.
-
-Everything below was run on the build machine from the files of this release. Nothing here is a check of a public page: the release has not been published.
+**Release 0.2.0 (2026-12-25, cache tag `20261225-r5`):** the price first, the section floor by floor, marks tied to buildings, the floors on the 3D building; then, before its release, the whole of citymeter-shell 0.8.0 (build 2) and the level province → district → subdistrict; then the rule that a counted record whose appraisal list names another district stands in the list's district (187 records). Everything below was run on the build machine from the files of this release. Nothing here is a check of a public page: the release has not been pushed or published.
 
 ## Automated
 
-- `npm test`: 194 tests, 194 pass, 0 fail (run 2026-12-25 on this tree).
-- `check-new-demo.mjs` of the demo hub (with the family's shell for comparison): all 10 checks pass — files, shell (24 files of citymeter-shell 0.7.7), discovery, languages, versions, identity, trend, trend-files, hygiene, budget (92 files on the portal of a budget of 250).
-- LDS parity (`scripts/check-lds-parity.mjs` against the approved LDS 0.9.7 base file, SHA-256 `d3085cbc…5432d96`, and the Location Intelligence Profile, SHA-256 `5d485604…c9efc3b`): 124 values equal, 0 different.
-- Data rebuild: the builder was run again into a scratch folder from the same two inputs; the six files of `data/` came out byte for byte the same as those of this tree.
+- `npm test`: 287 tests, 287 pass, 0 fail (run 2026-12-25 on this tree, after the last change; `tests/shell.test.js` is the family's file of shell 0.8.0 build 2).
+- `check-new-demo.mjs` of the demo hub, in the copy whose starter names citymeter-shell 0.8.0 (with CityMETER · Bank 0.3.0 as the family for comparison): **all 11 checks pass** — files, shell (27 files of citymeter-shell 0.8.0), discovery, languages, versions (0.2.0 three times, one cache tag), identity, trend, trend-files, hygiene, campus, budget (170 files on the portal of a budget of 250).
+- The shell, byte for byte: every one of the 23 files of `js/shell/` (22 modules and the manifest), `subareas.css` and `tests/shell.test.js` has the SHA-256 of the shell's own folder of build 2 (manifest `babbbedb…4389584`, `subareas.js` `353eb7dd…7c4dfb0`, `venue-campus.js` `c94cf765…875af1`).
+- LDS parity (`scripts/check-lds-parity.mjs` against the approved LDS 0.9.7 base file, SHA-256 `d3085cbc…5432d96`, and the Location Intelligence Profile, SHA-256 `5d485604…c9efc3b`): 139 values equal, 0 different. The `price` scale is among them, sample by sample.
+- Where the records stand (`js/sublevel.js` over the shell's `assignSubareas`, run for the 51 provinces against Administrative Area's outline files of its branch `subdistricts-20261225`, commit `e8f72c4`): 8,559 records in a district; 7,873 in a subdistrict, every one by the register's code, each of the 524 codes present in the outlines and inside the record's district; 686 in no subdistrict (286 area conflict, 213 not in the area listings, 187 counted records whose list names another district). The 176 districts with records hold 1,670 subdistricts in the outlines: 524 with records; 523 with a price, every one coloured by its median on the national scale — 269 with a solid outline (five prices or more) and 254 with a dashed one (fewer than five) — 1 with a record and no residential price, 494 not known, 652 without a record; 24 subdistricts have a median that hides an upper group.
+- Data rebuild (`scripts/build-data.py … --check`): the builder was run again into a scratch folder from the same inputs; the 70 files of `data/` (six files and the 64 floor files) came out byte for byte the same as those of this tree. Run again after the last change to the builder, on 2026-12-25.
+- Floor names (`python3 -I scripts/floor_labels.py`): 44 worked cases, none wrong.
+- The browser's section model against the builder (`tests/section.test.js`): for every one of the 8,559 records, the floors with a residential price and the top floor computed from `data/floors/` equal the record's row in `data/records.json`.
 - Data build (`data/build-report.json`): 246,397 rows of the appraisal export read; 8,559 record ids; every one of the register's 8,346 ids is in the export; the records that pass the count rule equal the 8,060 rows the register's catalogue marks; every record is in one province and one district; every drawn point is within 50 m of the register's copy where the register holds one.
 
 ## Rendered locally
 
-Rendered on 2026-12-25 in headless Chrome (Playwright) from a local static server, with CityMETER · Administrative Area beside it for the area's context. The basemap's tile host cannot be reached from the build machine, so the base map was blank and only the page's own layers drew.
+Rendered on 2026-12-25 in headless Chrome (Playwright, software rendering) from a local static server, with CityMETER · Administrative Area beside it (its branch `subdistricts-20261225`, commit `e8f72c4`, for the outlines of districts and subdistricts).
 
-| View | Ready after | Console errors | Failed requests for own files | `__citymeterI18n.missing` |
-|---|---|---|---|---|
-| Thai, light theme, 1440 × 900 | 3.2 s | 0 | 0 | — |
-| English, dark theme, 1440 × 900 | 3.3 s | 0 | 0 | empty |
-| Thai, light theme, 393 × 740 | 1.2 s | 0 | 0 | — |
-| English, dark theme, 393 × 740 | 1.0 s | 0 | 0 | empty |
+One stand-in and two sets of files that are not published yet:
 
-- An earlier run of the same four views on the same day became ready in 0.7–1.1 s; the machine was shared with other work during the run recorded above.
-- In all four: no sideways scroll, no text beyond its panel, no text cut by its box, no text smaller than 12 px, no notice of a missing file; the map canvas was on the page. On the two desktop views the two area-context charts (condominiums registered by year, people by month) were in the panel.
-- The first screen says what is counted and how many wait. Thai desktop: “8,559 รายการในบัญชีราคาประเมิน · 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย … รอตรวจ 499 รายการ: พื้นที่ขัดแย้ง 286 · ไม่อยู่ในรายการรายพื้นที่ 213”. English phone dock: “8,559 appraisal records · 8,060 pass the count rule · 499 wait”.
-- English pages: no Thai text was left outside the names the sources give in Thai only. The one Thai attribute is the title of the shell's link to the Thai page.
-- Twelve more views were rendered the same way with no console error, no failed request, no text beyond its panel and an empty `missing` list on the English ones: Bangkok (`?at=BKK`); Chatuchak district in Thai and in English dark; Chatuchak on a phone in English; a record with a shared reference point (desktop and phone); a waiting record in English; the table under the “waits” filter; the phone sheet in both languages; Phra Nakhon Si Ayutthaya, where the view states that the two sources disagree; the record list of a district.
-- The screenshots of the four views were looked at after this run. Those of the extra views were looked at during the work; after the last change the record view, the Bangkok chip on a phone and the district view on a phone were looked at again.
+- **The base map.** Its tile host cannot be reached, so the map's own layers and the OpenStreetMap buildings did not load. The 3D buildings in these renders come from cached CityMETER building tiles, fed to the page in the place of the base map's building layer. The page's code path is the real one; the footprints and heights are not those a reader will see.
+- **The registrations by year and by month.** Administrative Area's three files (`condo-registrations.json` with its second segment, `condo-registrations-month.json`, `condo-registrations-month-units.json`) are on a branch of that repository and are not published yet. The registrations block was rendered with copies of the three files of that branch at commit `38fba8c` (385 registrations), fed to the page at the address it reads at run time; the copies are not in this repository. The page printed, from the files: “ปี 2567 148 แห่ง · ปี 2568 128 แห่ง · ปี 2569 ยังไม่ครบปี จึงยังไม่มีตัวเลขรายปี”, the reports of January–November 2026 (89 condominiums, 31,426 homes) and the latest 12 reports against the 12 before (103 against 137 condominiums; 37,829 against 57,832 homes); Bangkok: 63, then 48.
+- **The outlines.** Administrative Area's outline files are on another branch of that repository and are not published yet either: the page read them from that branch.
+
+Twenty views, each with no console error, no failed request for a file of its own, no sideways scroll, no text beyond its panel, and — on the English ones — no Thai outside the names the sources give in Thai only:
+
+| View | Size and theme |
+|---|---|
+| The country by price | Thai 1440 × 900 light and dark · English 393 × 740 · Thai 393 × 740 |
+| Bangkok: districts by price, the districts whose median hides top-tier units | Thai 1440 × 900 light and dark · English 393 × 740 · the whole panel · the comparison charts |
+| Pathum Wan district | Thai 1440 × 900 light |
+| Bangkok Noi and Bang Phli: a low median with top-tier condominiums | Thai 1440 × 900 light · the whole panel of Bangkok Noi |
+| 185 ราชดำริ: the section, the floors on the 3D building, a floor read in both | Thai 1440 × 900 light and dark · English 393 × 740 · the whole panel |
+| A record with two buildings drawn by floor; a record with three buildings in the colour of its median | Thai 1440 × 900 light |
+
+Eighteen more views for the subdistrict level and the whole shell (2026-12-25, the tree of build 2; the views a figure from few prices shows in were rendered again after that rule was made the same at all three levels), under the same checks:
+
+| View | Size and theme |
+|---|---|
+| Bangkok: districts by price, drawn by the shared module from Administrative Area's outlines | Thai 1440 × 900 light and dark |
+| Watthana opened to its three subdistricts (`at=BKK/D/1039`) | Thai 1440 × 900 light and dark · English 393 × 740 |
+| Khlong Tan Nuea subdistrict (`at=BKK/S/103902`): the median, the five tiers, the place among its peers, every value with its n | Thai 1440 × 900 light and dark · English 393 × 1180 |
+| Pathum Wan subdistrict (`at=BKK/S/100703`), two prices: the median with “จาก 2 แห่ง”, then each record with its own price; no tiers, no rank | Thai 1440 × 900 light and dark · English 393 × 1180 |
+| Chatuchak opened to its five subdistricts, one of them with a median that hides an upper group | Thai 1440 × 900 light |
+| Pathum Wan district opened to its four subdistricts, two of them below five prices: coloured by their median under a dashed outline, “จาก N แห่ง” on their chips | Thai 1440 × 900 light · English 393 × 740 |
+| 185 ราชดำริ: the section and the floors on the 3D building | Thai 1440 × 900 light and dark |
+| The registrations block with the three real files: the country and Bangkok | Thai 1440 × 1500 light and dark |
+
+After the rule for a counted record whose list names another district (cache tag `20261225-r5`), four more views were rendered and looked at, with no console error, no failed request and no sideways scroll: Pathum Wan district (Thai 1440 × 900 light), แขวงปทุมวัน with its one price (Thai light), “ควินทารา อาเท่ สุขุมวิท 52” opened from the list of เขตพระโขนง, with the appraisal map’s statement beside the list’s (Thai light), and district 1203 อำเภอบางใหญ่ (English 393 px). The views listed above were rendered before that rule: the figures in them are those of the tree at that time (แขวงปทุมวัน then held two prices).
+
+Walked in the browser as well, without a picture kept: a chip, a row of the district's list and a press on the map each open a subdistrict; the address survives a reload; back and the breadcrumb go up a level; `at=BKK/S/103999` opens Watthana and `at=BKK/D/1099` opens Bangkok; a subdistrict of Phuket reads ตำบล; a waiting status leaves the subdistricts of Watthana hatched as not known; the four measures at the subdistrict level; a site without the outline files (the request answered 404) says so once, keeps the district chips and opens the district for a subdistrict's address; a record open at 75° of pitch with the outlines on the map, zoomed in and out.
+
+- Text size: no text under 12 px, apart from the shell's back button on the phone sheet, which the shell shows as an icon with its word hidden.
+- Long names on map tags end with an ellipsis; the whole name is in the tag's title.
+- Every view ends with the sentence of what the figures mean for a decision, under the chip “อนุมาน / Inference”, and then the one provenance line.
+- 185 ราชดำริ again after the floors of another round were added to the section: floors 35 and 34 read “ไม่มีในบัญชีรอบนี้ · รอบปี 2562: ส่วนกลาง”, grey like the two top slabs of the building on the map.
+- The pictures were looked at one by one. Three things were corrected after looking at the first twenty: the counter of condominiums on screen left out the open record whose building is drawn; a Thai name on a map tag of an English page carried no language mark; the comparison chart gave a rank to provinces with fewer than five prices. Five after looking at the views of the subdistrict level: the camera called for context buildings over the filled subdistricts (they now wait until the base map draws its own buildings, from zoom 13); a narrow subdistrict lost its chip to its neighbours' (a subdistrict's chip has more places to stand); a chip near the right edge of a phone was squeezed and cut its name (a chip keeps the width of its own words); the line of records without a subdistrict wrapped under its icon; an address of a district the page does not know opened the country instead of its province.
+- After the rule for a figure from few prices was made the same at all three levels, the views it shows in were rendered and looked at again. Two things were corrected: a line of the page's code had been lost in that change and stopped the page (the tests do not run the page's own script; the render showed it); the dashed outline of a subdistrict was covered by the frame of the open district (the cues now stand over the frame). One thing is left as it is: on the 393 px map of Pathum Wan district in English the chip of the subdistrict with two prices finds no room between its neighbours' chips — its colour and its dashed outline show, and a press opens it.
+
+After the names of the national extract and the drawing order (2026-12-25, 14:10): เดอะ ไพรเวซี่ จตุจักร and ไนท์บริดจ์ สเปซ พระราม 9 on the building of their name, 185 ราชดำริ with its lower floors visible through the building in front of it. No console error, no failed request.
 
 ## Not covered by this local render
 
-- The base map, its 3D buildings and every label the map itself draws from the basemap's fonts: the names of single records at high zoom and the number inside the ring of a shared point. The rings, the province colours and the area chips were seen.
+- **The real base map**: OpenStreetMap footprints, heights and labels through OpenFreeMap. The links were made on the real tiles (the building study), but the page drawing those buildings by floor has not been seen. It needs a check in a browser that reaches the tile host: a record tied by name, one tied by size, one with several buildings, one whose map height is the default.
+- The three registration files once Administrative Area has published them: read here from copies of its branch (commit `38fba8c`); the contract is tested with fixtures of the same shape (`tests/trend-view.test.js`).
+- The outlines of districts and subdistricts once Administrative Area has published them (`../administrativearea/data/subdistricts/`): read here from its branch (commit `e8f72c4`). Until that demo carries the files on the portal, this page says once that the outlines are missing and shows no district or subdistrict colours there.
+- The production deep links of the subdistrict crumbs: the shared breadcrumb writes them; no production page was opened.
 - Touch gestures, a screen reader, and browsers other than headless Chrome.
 - The public page, the family's dataset menu and the hub entry.
 
@@ -42,8 +76,17 @@ Not recorded here yet: the byte check against the live page (`scripts/verify-liv
 
 ## Not checked
 
-- Whether a record's building exists, is complete or is still registered (no field visit, no check against the land register per record).
-- The position of any reference point: every point is shown as “position not verified”.
+- Whether a record's building exists, is complete or is still registered (no field visit).
+- Each link of a record to a building: a link by size was checked against 80 records whose building carries exactly their name in the national OpenStreetMap extract: 67 on the same building, 84% (95% range 74 to 90%); no link was checked on site.
+- The number of units of a record beyond the rule of the join (exact name and district).
+- The position of any reference point: every ring is shown as “position not verified”.
+- Whether a record's subdistrict is right beyond the register's own code: the page checks the code against the record's district and the outlines, nothing more. For 187 of the 8,060 placed records the appraisal list itself names another district; they stand where the code puts them and the record's panel shows both statements.
+- The outlines themselves: they are Administrative Area's navigation frames; no boundary was checked here.
 - The English of the page beyond a first reading: it is a draft, as the help dialog says.
-- Why the registrations file of Administrative Area shows no condominium registered in Phra Nakhon Si Ayutthaya while the appraisal list holds 41 records there.
+- Why the registrations file of Administrative Area shows no condominium registered in Phra Nakhon Si Ayutthaya while the appraisal list holds records there.
 - The production page of the dataset: no production address was opened in this round.
+
+## Earlier releases
+
+- 0.1.1 (2026-12-25, cache tag `20261225-r2`): citymeter-shell 0.7.8; `npm test` 201 pass; hub checker 10 of 10.
+- 0.1.0 (2026-12-25): first release; `npm test` 194 pass; LDS parity 124 values equal; the six data files rebuilt byte for byte; four views rendered locally in two languages and two sizes.

@@ -1,29 +1,29 @@
 /**
- * Records on the map, at the point the appraisal export records for each record id (data/record-points.json).
+ * The condominiums on the map: one mark per record that has a place on it, in the colour of its own median appraisal price
+ * on the national scale (js/scales.js#createPriceScale), neutral when it has no residential price.
  *
- * At the owner's request the page draws these points although the research register has selected none for publication:
- * every point is drawn with the cue of a position that is NOT VERIFIED — a ring with no centre dot (the non-colour cue;
- * a verified position would carry the dot, and this data has none) — and the words “ตำแหน่งยังไม่ยืนยัน / position not
- * verified” in the legend, on the mark's label and in the record's panel. The builder leaves out a point the register
- * holds or finds in conflict and a point outside the record's province (scripts/build-data.py, DATA_METHOD.md §4).
+ * Where a mark stands, told by its shape and in words (legend, the mark's label, the record's panel), never by colour alone:
+ *   disc   on its own building: the study in the data tied the record to a building no other record matches (the same name
+ *          in OpenStreetMap, or position, size and floors — right in about 8 of 10; DATA_METHOD.md §4)
+ *   ring   at the reference point the appraisal list holds for the record id: a position nobody has verified, no building
+ *          matched well enough, or one that several records match
+ * The builder leaves out a point the research register holds or finds in conflict and a point outside the record's province
+ * (scripts/build-data.py). The records that share a reference point stay separate records: one ring with their count, in
+ * the colour of the median of their medians, and the open record's panel names them all — a shared point is a shared
+ * reference, often the buildings or phases of one project, never the position of each.
  *
- * One mark per point. The records that share a point stay separate records: the mark carries their count and the open
- * record's panel names them all (js/panel.js#renderRecord). A shared point is a shared reference — often the buildings
- * or phases of one project registered as separate condominiums — never the position of each of them. The mark is a
- * neutral ring in the card colour, never a use-group series or cue, from RECORD_MIN_ZOOM in; the records of the focus
- * (the chosen province, else every record) in the secondary text colour, the rest quiet; the open record's point ringed
- * in the selection stroke. Names from RECORD_LABEL_ZOOM. Colours are foundation tokens of assets/theme.css (context
- * marks: not a data scale, not a category).
+ * Marks show from MARK_ZOOM (the province's district fills carry the reading below it), from OPEN_ZOOM once a district or a
+ * record is open; the records of the open district or the chosen province full size, the others smaller. Names and prices
+ * are HTML tags over the marks (js/app.js#recordTagItems). Colours: the data scale and foundation tokens of assets/theme.css.
  */
 import {GEOJSON_MAXZOOM} from './map-layers.js';
 import {LANG} from './shell/i18n.js';
-import {recordOrder} from './model.js';
+import {priceOrder, priceSummary, ownBuildings} from './model.js';
+import {num, placesText, recordsText} from './words.js';
 
-export const RECORD_MIN_ZOOM = 9.5;
-export const RECORD_LABEL_ZOOM = 14.5;
-export const RECORD_LAYERS = Object.freeze({ring: 'record-ring', dot: 'record-dot', count: 'record-count', label: 'record-label', selected: 'record-selected'});
-const SOURCE = 'record-points';
-const SELECTED = 'record-selected';
+export const OPEN_ZOOM = 9.5, MARK_ZOOM = 12;
+export const RECORD_LAYERS = Object.freeze({edge: 'record-edge', ring: 'record-ring', hole: 'record-hole', count: 'record-count', selected: 'record-selected'});
+const SOURCE = 'record-points', SELECTED = 'record-selected';
 const EMPTY = Object.freeze({type: 'FeatureCollection', features: []});
 
 function cssVar(name, fallback) {
@@ -32,10 +32,10 @@ function cssVar(name, fallback) {
 }
 
 /**
- * Attach the point to every record that has a drawn one (r.lon, r.lat, r.at = the key of its point, r.verified) and
- * group the records by point. data/record-points.json lists x and y (× 100,000; null for a record without a drawn
- * point) in the order of data/records.json; a file of another length, or a point on a record whose point code is not a
- * drawn one, is refused. Pure.
+ * Attach the reference point to every record that has a drawn one (r.lon, r.lat, r.at = the key of its point) and group the
+ * records by point. data/record-points.json lists x and y (× 100,000; null for a record without a drawn point) in the order
+ * of data/records.json; a file of another length, or a point on a record whose point code is not a drawn one, is refused.
+ * Pure.
  */
 export function decodeRecordPoints(json, records) {
   const list = records?.records || [];
@@ -48,106 +48,120 @@ export function decodeRecordPoints(json, records) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     if (r.point !== 'verified' && r.point !== 'unverified') throw new Error('Invalid record points file');
     const key = `${x},${y}`;
-    r.lon = x / 1e5; r.lat = y / 1e5; r.at = key; r.verified = r.point === 'verified';
+    r.lon = x / 1e5; r.lat = y / 1e5; r.at = key;
     let at = byKey.get(key);
     if (!at) byKey.set(key, at = []);
     at.push(r);
   });
-  // The records at one point in reading order: the most floors first, then the name.
-  for (const at of byKey.values()) at.sort(recordOrder);
+  // The records at one point in reading order: the highest price first, then the name.
+  for (const at of byKey.values()) at.sort(priceOrder);
   return {meta: json.meta || {}, byKey, keys: [...byKey.keys()]};
 }
 
-/** The other records at the record's point (reading order), [] for a record alone at its point or without one. */
+/** The other records at the record's reference point (reading order), [] for a record alone at its point or without one. */
 export function recordsAtPoint(points, record) {
   const at = record?.at ? points?.byKey.get(record.at) || [] : [];
   return at.filter(r => r !== record);
 }
 
-/** A mark's label: a record's own name, or how many records a shared point holds. */
-export function pointLabel(at, lang = LANG) {
-  if (at.length > 1) return lang === 'en' ? `${at.length.toLocaleString('en-US')} records` : `${at.length.toLocaleString('th-TH')} รายการ`;
-  return String(at[0]?.name || '').trim();
+/**
+ * The marks: [{key, at: [lon, lat], tied, records}] — a record tied to its own building stands on it alone, the others at
+ * their reference point, together when they share it. Made once per load. Pure.
+ */
+export function marksOf(points) {
+  const marks = [];
+  for (const [key, list] of points?.byKey || []) {
+    const loose = [];
+    for (const r of list) { const own = ownBuildings(r); if (own) marks.push({key: `b:${r.id}`, at: own[0], tied: true, records: [r]}); else loose.push(r); }
+    if (loose.length) marks.push({key, at: [loose[0].lon, loose[0].lat], tied: false, records: loose});
+  }
+  return marks;
 }
 
 /**
- * GeoJSON of the points: one feature per point that holds a shown record (`visible`: a Set of records, null for all),
- * with the count and label of its shown records, whether one of them is in the focus province ('' for all) and `v`:
- * 1 only when every record there has a verified position (the centre dot), else 0 (the cue of an unverified position). Pure.
+ * The marks as GeoJSON for the shown records (`visible`: a Set, null for all): `n` records, `v` the price the mark shows (the
+ * record's median, or the median of the medians at a shared point; absent without one), `fill`, `tied`, and `focus`: 1 when
+ * one of its records passes `inFocus` (null: all). Pure.
  */
-export function pointCollection(points, {visible = null, focusProvince = '', lang = LANG} = {}) {
+export function markCollection(marks, {scale, visible = null, inFocus = null, neutral = '#D5DAD6'} = {}) {
   const features = [];
-  if (!points) return EMPTY;
-  points.keys.forEach((key, i) => {
-    const at = visible ? points.byKey.get(key).filter(r => visible.has(r)) : points.byKey.get(key);
-    if (!at.length) return;
-    const r = at[0];
-    features.push({type: 'Feature', id: i, geometry: {type: 'Point', coordinates: [r.lon, r.lat]},
-      properties: {key, n: at.length, label: pointLabel(at, lang), v: at.every(x => x.verified) ? 1 : 0,
-        focus: !focusProvince || at.some(x => x.province === focusProvince) ? 1 : 0}});
+  marks.forEach((m, i) => {
+    const list = visible ? m.records.filter(r => visible.has(r)) : m.records;
+    if (!list.length) return;
+    const price = list.length > 1 ? priceSummary(list, scale).median : list[0].res?.median ?? null;
+    features.push({type: 'Feature', id: i, geometry: {type: 'Point', coordinates: m.at},
+      properties: {key: m.key, n: list.length, ...(price == null ? {} : {v: price}), fill: price == null ? neutral : scale.fillOf(price), tied: m.tied ? 1 : 0, focus: !inFocus || list.some(inFocus) ? 1 : 0}});
   });
   return {type: 'FeatureCollection', features};
+}
+
+/** The words of a mark: a record's name and price, or how many records share the point and the median of their medians. */
+export function markText(m, {unit = '', lang = LANG, scale} = {}) {
+  const e = lang === 'en';
+  if (m.records.length > 1) {
+    const p = priceSummary(m.records, scale);
+    return {name: recordsText(m.records.length, lang), price: p.median, title: `${e ? `${recordsText(m.records.length, lang)} at one reference point` : `${recordsText(m.records.length, lang)}ใช้จุดอ้างอิงเดียวกัน`}${p.n ? ` · ${e ? 'median' : 'ค่ากลาง'} ${num(p.median, lang)} ${unit} ${e ? `from ${placesText(p.n, lang)}` : `จาก ${placesText(p.n, lang)}`}` : ''}`};
+  }
+  const r = m.records[0];
+  return {name: r.name, price: r.res?.median ?? null, title: `${r.name}${r.res ? ` · ${e ? 'median' : 'ค่ากลาง'} ${num(r.res.median, lang)} ${unit}` : ` · ${e ? 'no residential price' : 'ไม่มีราคาห้องพักอาศัย'}`} · ${m.tied ? (e ? 'on its matched building' : 'อยู่บนอาคารที่จับคู่ได้') : (e ? 'position not verified' : 'ตำแหน่งยังไม่ยืนยัน')}`};
 }
 
 export function installRecordPoints(map, {beforeId} = {}) {
   map.addSource(SOURCE, {type: 'geojson', data: EMPTY, maxzoom: GEOJSON_MAXZOOM});
   map.addSource(SELECTED, {type: 'geojson', data: EMPTY, maxzoom: GEOJSON_MAXZOOM});
-  // Zoom on the outside (MapLibre takes ['zoom'] only as the input of a top-level interpolate); a shared point a little larger.
-  const radius = (base, pile) => ['interpolate', ['linear'], ['zoom'],
-    RECORD_MIN_ZOOM, ['+', base, ['case', ['>', ['get', 'n'], 1], pile, 0]],
-    13, ['+', base * 1.6, ['case', ['>', ['get', 'n'], 1], pile, 0]],
-    16, ['+', base * 2.4, ['case', ['>', ['get', 'n'], 1], pile, 0]]];
+  // Zoom on the outside (MapLibre takes ['zoom'] only as the input of a top-level interpolate). Out of focus: smaller, never paler.
+  const radius = k => ['+', ['*', 3.4 * k, ['case', ['==', ['get', 'focus'], 1], 1, 0.68]], ['case', ['>', ['get', 'n'], 1], 3 * Math.min(k, 1.6), 0]];
+  const zoomed = at => ['interpolate', ['linear'], ['zoom'], OPEN_ZOOM, at(1), 13, at(1.55), 16, at(2.2)];
   const paint = () => {
-    const card = cssVar('--surface-card', '#FCFCFA'), strong = cssVar('--text-secondary', '#4E5B52'), quiet = cssVar('--text-muted', '#7B877D');
-    const tone = ['case', ['==', ['get', 'focus'], 1], strong, quiet];
+    const card = cssVar('--surface-card', '#FCFCFA'), ink = cssVar('--text-primary', '#182327');
     return {
-      ring: {'circle-radius': radius(2.6, 3.2), 'circle-color': card, 'circle-stroke-color': tone,
-        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], RECORD_MIN_ZOOM, 1, 14, 1.6], 'circle-opacity': ['case', ['==', ['get', 'focus'], 1], 1, 0.7],
-        'circle-stroke-opacity': ['case', ['==', ['get', 'focus'], 1], 1, 0.7]},
-      // The centre dot is the mark of a verified position: no record of this data has one (the filter keeps the layer empty).
-      dot: {'circle-radius': radius(0.9, 0.6), 'circle-color': tone, 'circle-opacity': ['case', ['==', ['get', 'focus'], 1], 1, 0.7]},
-      count: {'text-color': strong, 'text-halo-color': card, 'text-halo-width': 0.6},
-      label: {'text-color': strong, 'text-halo-color': card, 'text-halo-width': 1.4},
-      selected: {'circle-radius': ['interpolate', ['linear'], ['zoom'], RECORD_MIN_ZOOM, 8, 16, 13], 'circle-color': 'rgba(0,0,0,0)',
-        'circle-stroke-color': cssVar('--map-selected-stroke', '#176B82'), 'circle-stroke-width': 2.5},
+      edge: {'circle-radius': zoomed(k => ['+', radius(k), 1.1]), 'circle-color': ink},
+      ring: {'circle-radius': zoomed(radius), 'circle-color': ['get', 'fill']},
+      // The open centre: room for the count at a shared point, a small hole for a record alone.
+      hole: {'circle-radius': zoomed(k => ['case', ['>', ['get', 'n'], 1], ['-', radius(k), 2.8], ['*', radius(k), 0.42]]), 'circle-color': card},
+      count: {'text-color': ink},
+      selected: {'circle-radius': ['interpolate', ['linear'], ['zoom'], OPEN_ZOOM, 9, 16, 15], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': cssVar('--map-selected-stroke', '#176B82'), 'circle-stroke-width': 2.5},
     };
   };
   const p = paint();
-  map.addLayer({id: RECORD_LAYERS.ring, type: 'circle', source: SOURCE, minzoom: RECORD_MIN_ZOOM, paint: p.ring}, beforeId);
-  map.addLayer({id: RECORD_LAYERS.dot, type: 'circle', source: SOURCE, minzoom: RECORD_MIN_ZOOM, filter: ['==', ['get', 'v'], 1], paint: p.dot}, beforeId);
-  // A shared point says how many records it holds, inside its ring (from the zoom where the ring is wide enough).
-  map.addLayer({id: RECORD_LAYERS.count, type: 'symbol', source: SOURCE, minzoom: 12, filter: ['>', ['get', 'n'], 1],
-    layout: {'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-allow-overlap': true, 'text-ignore-placement': true},
-    paint: p.count}, beforeId);
-  map.addLayer({id: RECORD_LAYERS.label, type: 'symbol', source: SOURCE, minzoom: RECORD_LABEL_ZOOM, filter: ['!=', ['get', 'label'], ''],
-    layout: {'text-field': ['get', 'label'], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-anchor': 'top', 'text-offset': [0, 0.9],
-      'text-optional': true, 'text-max-width': 10, 'symbol-sort-key': ['-', 0, ['get', 'n']]},
-    paint: p.label}, beforeId);
+  const mark = (id, more) => map.addLayer({id, type: 'circle', source: SOURCE, minzoom: MARK_ZOOM, layout: {'circle-sort-key': ['+', ['*', 1000000, ['get', 'focus']], ['coalesce', ['get', 'v'], 0]]}, ...more}, beforeId);
+  mark(RECORD_LAYERS.edge, {paint: p.edge});
+  mark(RECORD_LAYERS.ring, {paint: p.ring});
+  mark(RECORD_LAYERS.hole, {paint: p.hole, filter: ['==', ['get', 'tied'], 0]});
+  // A shared point says how many records it holds, inside its ring.
+  map.addLayer({id: RECORD_LAYERS.count, type: 'symbol', source: SOURCE, minzoom: MARK_ZOOM, filter: ['>', ['get', 'n'], 1],
+    layout: {'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-allow-overlap': true, 'text-ignore-placement': true}, paint: p.count}, beforeId);
   map.addLayer({id: RECORD_LAYERS.selected, type: 'circle', source: SELECTED, paint: p.selected}, beforeId);
-  let last = null;
-  let keys = [];
+  let last = null, from = MARK_ZOOM, left = '';
 
-  /** Draw the points (a new collection only when it changed) and ring the open record's point (null for none). */
-  function update({points = EMPTY, selected = null} = {}) {
-    if (points !== last) { map.getSource(SOURCE)?.setData(points); last = points; keys = points.features.map(f => f.properties.key); }
-    map.getSource(SELECTED)?.setData(selected && Number.isFinite(selected.lon)
-      ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [selected.lon, selected.lat]}}]} : EMPTY);
+  /**
+   * Draw the marks (a new collection only when it changed), from zoom `minZoom`, without the keys of `without` (records whose
+   * building is drawn), and ring the open record's place (null for none).
+   */
+  function update({points = EMPTY, selected = null, minZoom = MARK_ZOOM, without = []} = {}) {
+    if (without.join() !== left) {
+      left = without.join();
+      const stay = without.length ? ['!', ['in', ['get', 'key'], ['literal', without]]] : null;
+      for (const id of [RECORD_LAYERS.edge, RECORD_LAYERS.ring]) if (map.getLayer(id)) map.setFilter(id, stay);
+    }
+    if (points !== last) { map.getSource(SOURCE)?.setData(points); last = points; }
+    if (minZoom !== from) { from = minZoom; for (const id of [RECORD_LAYERS.edge, RECORD_LAYERS.ring, RECORD_LAYERS.hole, RECORD_LAYERS.count]) if (map.getLayer(id)) map.setLayerZoomRange(id, minZoom, 24); }
+    map.getSource(SELECTED)?.setData(selected ? {type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: selected}}]} : EMPTY);
   }
   function retheme() {
     const q = paint();
-    const set = (id, props) => { if (map.getLayer(id)) for (const [k, v] of Object.entries(props)) map.setPaintProperty(id, k, v); };
-    for (const k of ['ring', 'dot', 'count', 'label', 'selected']) set(RECORD_LAYERS[k], q[k]);
+    for (const [k, id] of Object.entries(RECORD_LAYERS)) if (map.getLayer(id)) for (const [prop, v] of Object.entries(q[k])) map.setPaintProperty(id, prop, v);
   }
-  /** The key of the point under a screen point ('' when none): the nearest mark within `radius` px. */
-  function hitTest(point, radius = 8) {
-    if (!map.getLayer(RECORD_LAYERS.ring) || map.getZoom() < RECORD_MIN_ZOOM) return '';
+  /** The key of the mark under a screen point ('' when none): the nearest within `radius` px. */
+  function hitTest(point, radius = 9) {
+    if (!map.getLayer(RECORD_LAYERS.ring) || map.getZoom() < from) return '';
     const hits = map.queryRenderedFeatures([[point.x - radius, point.y - radius], [point.x + radius, point.y + radius]], {layers: [RECORD_LAYERS.ring]});
     let best = '', bestD = Infinity;
     for (const h of hits) {
       const c = h.geometry?.coordinates;
       if (!c) continue;
       const s = map.project(c), d = (s.x - point.x) ** 2 + (s.y - point.y) ** 2;
-      if (d < bestD) { bestD = d; best = h.properties?.key || keys[h.id] || ''; }
+      if (d < bestD) { bestD = d; best = h.properties?.key || ''; }
     }
     return best;
   }
@@ -155,5 +169,5 @@ export function installRecordPoints(map, {beforeId} = {}) {
     for (const id of Object.values(RECORD_LAYERS)) if (map.getLayer(id)) map.removeLayer(id);
     for (const id of [SOURCE, SELECTED]) if (map.getSource(id)) map.removeSource(id);
   }
-  return {update, retheme, hitTest, dispose, layerIds: RECORD_LAYERS};
+  return {update, retheme, hitTest, dispose, minZoom: () => from, layerIds: RECORD_LAYERS};
 }
