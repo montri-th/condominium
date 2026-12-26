@@ -48,7 +48,7 @@ test('one cache tag on every entry file and every module in the import map', () 
 
 test('one product version and one product id across package.json, design intent and the handoff JSON', () => {
   const pkg = readJSON('package.json'), brief = readJSON('handoff/product-brief.json'), intent = readJSON('design-intent.json');
-  assert.equal(pkg.version, '0.2.5');
+  assert.equal(pkg.version, '0.2.6');
   assert.equal(pkg.name, 'citymeter-condominium');
   assert.equal(intent.productVersion, pkg.version);
   assert.equal(brief.productVersion, pkg.version);
