@@ -1,6 +1,6 @@
 # CityMETER Condominium — data method
 
-Release 0.2.6 · 2026-12-26 · data read 2026-12-24 (buildings on the base map read 2026-12-25) · `data/condos.json` `meta` carries every figure below.
+Release 0.2.7 · 2026-12-30 · data read 2026-12-24 (buildings on the base map read 2026-12-25; 3 records checked one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
 
 **สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการผ่านเกณฑ์นับของทะเบียนวิจัย** และ **499 รายการรอตรวจ** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
 
@@ -86,22 +86,28 @@ A record without a drawn point stays in its area totals and lists.
 A declared exception to the rule “join by id only”. A study on the base map tiles (read 2026-12-25) compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and in CityMETER Building V4, and wrote one row per record it matched (7,207 of the 7,774 drawn records):
 
 - **by name** — the building in OpenStreetMap carries the record's name (467 rows: 368 from the map tiles, and 99 from the national extract of 24 December 2026, where one building within 450 m of the list's point carries exactly the same name with the same numbers in it, in the record's own district);
-- **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,900 rows).
+- **by position, size and floors** — a score of the distance from the list's point, the footprint against the number of units, the floors and the neighbours, with a probability (6,900 rows). No building taken this way stands farther than 90 m from the list's point.
+
+Since 0.2.7 a third way comes before both:
+
+- **by a check of one record** — somebody looked at that record: its floors and number of buildings in the list, the elements of the map round it, public pages of the project, imagery. The check names the buildings and at least two kinds of facts that agree beside the distance, each with its source, and what does not fit (`scripts/building-checks.json`; 3 records so far, at the owner's request). It is a desk check, never a survey.
+
+**Why the three were wrong (0.2.7).** The list's point is where its address was found, often the entrance or the road, not the building. For one project the tower stands 105 m from the point, farther than any building the study took by size, and the record of 46 floors got two commercial rows of four floors beside the entrance instead: the floors were one part of the score and could not refuse a building. Two other records share one point; the point stands on one of their two towers, the other tower stands 107 m away, and both records were scored on the first. The same causes reach other records. Of the 889 links whose building has its floors or height stated in OpenStreetMap, 65 (7%) give a building lower than 2.2 m for each floor of the list (read 2026-12-30 from the study's own table). A modelled height cannot refuse a building: at 31 buildings of central Bangkok known by their name and without stated floors, 14 have a modelled height below that line although the building is the right one. The other links are not changed in this release.
 
 **How often a link by size is right.** The names of the national extract were read after the size links were made, so they check them from outside: of 80 records with a size link at probability 0.5 or more and a building of exactly their name, the link stood on that building (within 40 m of it) in 67 cases, 84% (95% range 74 to 90%); 76 (95%) stood within 120 m, mostly on another building of the same project. The fit's own figure on its sample of 371 records was 91.6%; it is too high, because that sample holds no record whose point lies far from its building. The page therefore says “about 8 of 10”. The 99 records are now linked by the name: 67 links confirmed, 13 moved to the named building, 19 new.
 
-**Published:** a link by name, or at probability ≥ 0.5 — 5,469 records. Then two guards: a building that OpenStreetMap names as one record's is taken from every other record (8 records lose their link this way), and a building that several records match stays with all of them and says so.
+**Published:** a link by a check, by name, or at probability ≥ 0.5 — 5,471 records. Then two guards: a building that a check gives to a record, or that OpenStreetMap names as one record's, is taken from every other record (8 records lose their link this way, all by a name), and a building that several records match stays with all of them and says so. The rule stands in one place (`scripts/building_checks.py`, with worked cases).
 
 | Link status | Records | On the page |
 |---|---|---|
-| own — a building no other record matches | 3,045 | a solid disc on the building; the 3D building is drawn (§12) |
+| own — a building no other record matches | 3,047 | a solid disc on the building; the 3D building is drawn (§12) |
 | shared — a building other records match too | 2,416 | the ring stays at the list's point; the panel says how many records match the building |
 | named as another record's in OpenStreetMap | 8 | ring |
-| below the threshold | 1,738 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
+| below the threshold | 1,736 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
 | no building near the point | 567 | ring |
 | no drawn point | 785 | no mark |
 
-The 5,461 published links (465 by name, 4,996 by size) name 4,755 buildings; 674 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
+The 5,463 published links (465 by name, 4,995 by size, 3 by a check) name 4,761 buildings; 674 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)” · “ตรวจทีละแห่งกับที่ตั้ง จำนวนชั้น และจำนวนอาคารของโครงการ”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -161,7 +167,7 @@ LDS 0.9.7. **Price**: the `price` scale, all 41 samples, the same HEX in the lig
 
 ## 12. The 3D building by floor
 
-For a record tied to a building of its own, the shared module `installPlaceBuildings` (citymeter-shell 0.8.0, `js/shell/venue-campus.js`) finds the footprint and the height from the interior points in `records.json` `lk`. The page then draws one slab per floor of the section in the colour of its price, grey where the list prices nothing (`js/floor-stack.js`). The height is the base map's, divided evenly by the floors the section lists — those of the open round and those another round names (grey, like every floor without a price) — so a slab is a floor of the list, not a surveyed floor. Where the map has only a default height, or one that would give less than 2.2 m or more than 6.5 m a floor, the floors are drawn at 3.2 m each and the page says “ความสูงโดยประมาณจากจำนวนชั้น”. Several buildings: each takes its own floors only when their floor counts differ by 15% or more and agree with the heights on the map, or when every list is the same; otherwise the buildings stay in the colour of the record's median and the page says so. A building that several records match is never drawn by floor. Pressing a slab on the building reads the same floor in the section, and the other way round. The linked buildings and the floors are drawn before the grey context, so a building standing in front of the open one lies over it as a thin veil and never hides it.
+For a record tied to a building of its own, the shared module `installPlaceBuildings` (citymeter-shell 0.8.0, `js/shell/venue-campus.js`) finds the footprint and the height from the interior points in `records.json` `lk`. The page then draws one slab per floor of the section in the colour of its price, grey where the list prices nothing (`js/floor-stack.js`). The height is the base map's, divided evenly by the floors the section lists — those of the open round and those another round names (grey, like every floor without a price) — so a slab is a floor of the list, not a surveyed floor. Where the map has only a default height, or one that would give less than 2.2 m or more than 6.5 m a floor, the floors are drawn at 3.2 m each and the page says “ความสูงโดยประมาณจากจำนวนชั้น”. Several buildings: each takes its own floors only when their floor counts differ by 15% or more and agree with the heights on the map, or when every list is the same. Lists that price every floor the same are interchangeable: a tower with a stated height takes the list with the most floors, and low buildings without one take the lists left over when those are all the same; the page then says that the map does not tell which of them is which. Otherwise the buildings stay in the colour of the record's median and the page says so. A building that several records match is never drawn by floor. Pressing a slab on the building reads the same floor in the section, and the other way round. A tied record stands in its (main) building: its tag, its camera and the spot from which the tiles are read are there, not at the list's point, which can lie outside the view of a large project. The linked buildings and the floors are drawn before the grey context, so a building standing in front of the open one lies over it as a thin veil and never hides it.
 
 ## 13. The area's context over time
 
@@ -182,7 +188,7 @@ The street address; the second, unclassified name field of the appraisal base; u
 
 - A record is an entry of an appraisal price list: it does not establish that a building is complete, occupied, on sale or still registered.
 - The count is not the number of condominium projects, buildings or units in an area, and not a market size.
-- A reference point is not a verified position, and a link to a building is a match that is right in about nine cases of ten, not a survey.
+- A reference point is not a verified position, and a link to a building is a match, not a survey: one by position, size and floors is right in about 8 of 10.
 - An appraisal price is not a market price. A price level is a proxy for the price level of the homes: not the income of the people who live in them, not their spending, not demand; presence is not sales or footfall.
 - The rounds differ by record: two prices in one view may come from different effective years.
 - Coverage is what the appraisal export holds on the day it was read.
@@ -196,5 +202,7 @@ python3 -I scripts/build-data.py --master <export of the research master> --mast
   --family <checkout of montri-th/housingestate at the pinned commit> --family-commit <that commit> \
   --read-on <YYYY-MM-DD> [--check] [--sheet <folder for the tables that go back to the research sheet>]
 ```
+
+When only a check was added to `scripts/building-checks.json`, `python3 -I scripts/apply-building-checks.py` brings `data/` up to date without the inputs above: it changes the links, their counts and the build report, and nothing else. It stops and asks for a full build when a check was taken away or moves a record off a building it had by name. `--check` writes nothing and says whether the files are up to date.
 
 What is read from each tab and column is declared in `scripts/dataset.json`. The builder stops when a SHA-256 does not match, when an id of the register is missing from the export, or when a waiting record's district label does not resolve. `--check` builds into a temporary folder and compares it with `data/` byte for byte (70 files). `--sheet` writes four tables for the research sheet, one row per record: the building links, the price summary, the units join and the floor names that are not placed. `data/build-report.json` records the counts, the hashes and example ids for the research sheet. `python3 -I scripts/floor_labels.py` runs the worked cases of the floor-name reader.

@@ -548,6 +548,14 @@ function recordPrice(p, ctx) {
     <p class="aha-copy"><strong>${esc(t(`กลุ่ม${tierName(tier, lang)}${/%$/.test(tierName(tier, lang)) ? ' ' : ''}ของประเทศ`, `${tierName(tier, lang)} of the country`))}</strong> · ${t(`อันดับ ${num(r.rank.rank, lang)} จาก ${placesText(r.rank.of, lang)}`, `rank ${num(r.rank.rank, lang)} of ${num(r.rank.of, lang)}`)}${beside ? ` · ${lang === 'en' ? beside : beside.replace('เขต', areaWord)}` : ''}${some}</p>`;
 }
 
+/** Building names in a row, five at most: “B1, B2, B3”, “B1, B2, B3, B4, B5 และอีก 7 อาคาร”. */
+function namesInRow(names, lang) {
+  const t = pick(lang), more = names.length > 5 ? names.length - 5 : 0, said = names.slice(0, more ? 5 : names.length).map(n => keep(n || t('ไม่ระบุชื่อ', 'no name'), lang));
+  return `${more || said.length < 2 ? said.join(', ') : `${said.slice(0, -1).join(', ')} ${t('และ', 'and')} ${said.at(-1)}`}${more ? t(` และอีก ${num(more, lang)} อาคาร`, ` and ${num(more, lang)} more`) : ''}`;
+}
+/** The lists of a plan that are the same for several of its buildings, each group once ([] when one list stands for all). */
+const sameLists = plan => (plan?.mode === 'floors' && !plan.same ? [...new Map(plan.buildings.filter(b => b.names?.length > 1).map(b => [b.names.join('|'), b.names])).values()] : []);
+
 /** What the page knows of the record's building on the map, in words (js/shell/venue-campus.js finds it, js/floor-stack.js draws it). */
 function buildingLine(r, ctx) {
   const lang = ctx.lang, t = pick(lang), words = ctx.meta?.building?.words || {}, say = k => wordOf(words[k], lang), b = ctx.building || {};
@@ -567,7 +575,8 @@ function buildingLine(r, ctx) {
     if (b.plan.mode === 'floors' && b.plan.buildings.some(x => x.estimated)) more.push(t('ความสูงโดยประมาณจากจำนวนชั้น', 'Height estimated from the number of floors'));
   }
   if (state !== 'none' && b.state?.how === 'none') more.push(t('แผนที่ที่โหลดอยู่ยังไม่แสดงอาคารนี้', 'The map in view does not show this building'));
-  return `<p class="fact-line building-line is-${state}" data-link="${state}">${pic('building', 'fact-icon')}<span>${t('อาคารบนแผนที่', 'Building on the map')}: <strong>${esc(text)}</strong>${more.length ? `<br>${more.map(esc).join(' · ')}` : ''}</span></p>`;
+  const said = [...more.map(esc), ...(state === 'none' ? [] : sameLists(b.plan)).map(names => t(`อาคาร ${namesInRow(names, lang)} ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด`, `${namesInRow(names, lang)} have the same price on every floor of the list; the map does not say which is which`))];
+  return `<p class="fact-line building-line is-${state}" data-link="${state}">${pic('building', 'fact-icon')}<span>${t('อาคารบนแผนที่', 'Building on the map')}: <strong>${esc(text)}</strong>${said.length ? `<br>${said.join(' · ')}` : ''}</span></p>`;
 }
 
 /** The section drawing of the record's buildings, with the switch of the building and of the effective date. */

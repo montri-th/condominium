@@ -132,7 +132,7 @@ test('a building: one sentence by its figures — one real record of every rule'
   // Every record of the list gets exactly one rule.
   const count = new Map();
   for (const r of records.records) { const rule = recordDecision({record: r, around: aroundRecord(r, records.records, scale), scale}).rule; count.set(rule, (count.get(rule) || 0) + 1); }
-  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2440, level: 5077, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
+  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2441, level: 5076, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
 });
 
 test('the country: where a premium business looks first and what a screen by averages would pass over', () => {

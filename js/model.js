@@ -304,12 +304,12 @@ export function decodeRecords(json, data) {
   return {meta: json.meta || {}, records, byId, byDistrict, counted: records.filter(r => r.counted), waiting: records.filter(r => !r.counted)};
 }
 
-/** How a building was tied to a record (scripts/build-data.py LINK_METHODS): its name in OpenStreetMap, or its position, size and floors. */
-export const LINK_METHODS = Object.freeze(['name', 'size']);
+/** How a building was tied to a record (scripts/building_checks.py LINK_METHODS): its name in OpenStreetMap; its position, size and floors; or a check of that one record. */
+export const LINK_METHODS = Object.freeze(['name', 'size', 'checked']);
 /**
  * The 3D building(s) of a record from the data's study: {how, metres (from the list's point), p (0–1), shared (how many records
- * the same building answers to, 0 for this record alone), points ([lon, lat] inside each building)}; null when none matches well
- * enough. Only a building no other record matches is the record's own (`own`).
+ * the same building answers to, 0 for this record alone), points ([lon, lat] inside each building; the main one first after a
+ * check)}; null when none matches well enough. Only a building no other record matches is the record's own (`own`).
  */
 function linkOf(v) {
   if (!Array.isArray(v)) return null;
