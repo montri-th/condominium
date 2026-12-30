@@ -1,6 +1,15 @@
 # Verification record — release 0.2.7 (2026-12-30)
 
-**Release 0.2.7 (2026-12-30, cache tag `20261230-r1`):** three records stand on their own buildings after a check of each one (`scripts/building-checks.json`). Of the 71 files of `data/` three change: `records.json` (the `lk` of three records), `condos.json` (`meta.counts.links`, `meta.building`) and `build-report.json`. The links were worked out twice and are the same: by `scripts/apply-building-checks.py` from the published files, and by the rule of the full build over the whole study put together again from the research sheet's own tables (7,367 rows), which first gave the 8,559 link rows and the counts of release 0.2.6 without a difference. This demo's own tests pass (322). The preview and the public page have not been looked at yet.
+**Release 0.2.7 (2026-12-30, cache tag `20261230-r1`):** three records stand on their own buildings after a check of each one (`scripts/building-checks.json`). Of the 71 files of `data/` three change: `records.json` (the `lk` of three records), `condos.json` (`meta.counts.links`, `meta.building`) and `build-report.json`. The links were worked out twice and are the same: by `scripts/apply-building-checks.py` from the published files, and by the rule of the full build over the whole study put together again from the research sheet's own tables (7,367 rows), which first gave the 8,559 link rows and the counts of release 0.2.6 without a difference. This demo's own tests pass (322).
+
+Looked at on the preview, on the real base map (2026-12-30, Chrome, 1710 × 869 and 393 px, Thai and English; data and code of commit `3c7a5b9`):
+- the record of 36 floors: 1 of 1 building, drawn by floor (39 levels of the list, 124.8 m, the height said to be estimated: the map states 20 levels, 74 m);
+- the record that shares its point in the list: 1 of 1 building, 37 levels on the map's 136 m;
+- the project of six buildings: 6 of 6 at once, though it lies across the edge of two map tiles; the tower by its own list on the map's 173 m, the five low buildings at 16 m each, said to be estimated; the tag stands on the tower; the panel says that the map does not tell which low building is which;
+- a press on a low building reads its floor in the panel and lights that floor on all five, not on the tower;
+- nothing overflows at 393 px.
+
+As a neighbour of another record, the building of 36 floors is still drawn at the map's 74 m: a neighbour takes the map's height. The public page has not been looked at yet.
 
 **Release 0.2.6 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
