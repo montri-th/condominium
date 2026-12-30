@@ -7,6 +7,9 @@
         --family-commit <that commit> --read-on YYYY-MM-DD --links <csv, the building study> --links-sha256 <receipt> \
         --links-read-on YYYY-MM-DD [--alias NAME=COLUMN] [--no-points] [--sheet <folder>] [--out data | --check]
 
+When only scripts/building-checks.json changed, scripts/apply-building-checks.py brings the published files up to date
+without the inputs below; a full build reads the same file and gives the same links.
+
 Inputs (none of them enters the repository):
   --master     the research master “CityMETER Condominium Thailand — Research Master” (registry research.TH.condominium)
                as one .xlsx export. Three tabs are read: 07_PRODUCTION (one row per appraisal record id the master read
@@ -18,7 +21,9 @@ Inputs (none of them enters the repository):
                CityMETER's condominium dataset holds them, one row per record × building × floor × effective date.
                Read as a stream, one pass.
   --links      the study that matched the drawn records with buildings on the map (dataset.json `building`): the method,
-               the probability, the distance and one point inside each building. Its building names stay out.
+               the probability, the distance and one point inside each building. Its building names stay out. The records
+               of scripts/building-checks.json, looked at one by one, take the buildings named there instead
+               (scripts/building_checks.py).
   --family     the frames of the family (data/area-index.json, data/provinces.geojson), never drawn here.
 
 What it writes: data/condos.json, data/records.json, data/record-points.json, data/floors/<xx>.json (64 files: the prices
@@ -77,6 +82,10 @@ from shapely.prepared import prep
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((Path(__file__).resolve().parent / 'dataset.json').read_text(encoding='utf-8'))
+CHECKS = Path(__file__).resolve().parent / 'building-checks.json'
+_spec = importlib.util.spec_from_file_location('building_checks', Path(__file__).resolve().parent / 'building_checks.py')
+building_checks = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(building_checks)
 _spec = importlib.util.spec_from_file_location('floor_labels', Path(__file__).resolve().parent / 'floor_labels.py')
 floor_labels = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(floor_labels)
@@ -93,8 +102,7 @@ PERSON = re.compile(r'^\s*(?:นาย|นางสาว|นาง|น\.ส\.)\
 TH_BOX = (97.0, 5.3, 106.0, 20.8)
 COHORTS = ['counted', 'area_conflict', 'no_area']
 POINT_CODES = ['verified', 'unverified', 'held', 'conflict', 'outside', 'none']
-LINK_METHODS = ['name', 'size']
-LINK_STATUS = ['own', 'shared', 'named_as_another_record', 'below_threshold', 'no_building_near', 'no_point']
+LINK_METHODS, LINK_STATUS = building_checks.LINK_METHODS, building_checks.LINK_STATUS
 SHARDS = 64
 
 
@@ -863,36 +871,15 @@ def main():
             rid, how = row['record_id'], {'name': 'name', 'position_size_floors': 'size'}.get(row['how'])
             if rid not in by_id or not how or rid in study:
                 sys.exit(f'building study: a row the builder cannot place: {rid} {row["how"]!r}')
-            spots = list(dict.fromkeys(tuple(int(round(float(v) * 1e5)) for v in pt.split()) for pt in row['points_lon_lat'].split(';') if pt.strip()))
+            spots = list(dict.fromkeys(building_checks.spot_of(*pt.split()) for pt in row['points_lon_lat'].split(';') if pt.strip()))
             study[rid] = {'how': how, 'p': float(row['p']), 'metres': whole(row['nearest_m']), 'points': spots}
-    passes = {rid: v for rid, v in study.items() if v['points'] and by_id[rid]['xy'] and (v['how'] == 'name' or v['p'] >= build_cfg['minProbability'])}
-    named, claims = defaultdict(set), defaultdict(set)
-    for rid, v in passes.items():
-        for spot in v['points']:
-            claims[spot].add(rid)
-            if v['how'] == 'name':
-                named[spot].add(rid)
-    def owners(spot):
-        return named[spot] if spot in named else claims[spot]
-    link_status = {}
+    # The records looked at one by one take the buildings of their check, and who holds a building is worked out in one place.
+    checks_sha = sha256_file(CHECKS)
+    checks = building_checks.read_checks(json.loads(CHECKS.read_text(encoding='utf-8')), known=by_id)
+    study = building_checks.with_checks(study, checks)
+    links, link_status = building_checks.resolve([r['id'] for r in records], {r['id'] for r in records if r['xy']}, study, build_cfg['minProbability'])
     for r in records:
-        v = study.get(r['id'])
-        r['link'] = None
-        if not r['xy']:
-            link_status[r['id']] = 'no_point'
-        elif not v or not v['points']:
-            link_status[r['id']] = 'no_building_near'
-        elif r['id'] not in passes:
-            link_status[r['id']] = 'below_threshold'
-        else:
-            # A building that carries the name of a record in OpenStreetMap is not another record's.
-            mine = [spot for spot in v['points'] if r['id'] in owners(spot)]
-            if not mine:
-                link_status[r['id']] = 'named_as_another_record'
-                continue
-            sharing = set().union(*(owners(spot) for spot in mine))
-            link_status[r['id']] = 'shared' if len(sharing) > 1 else 'own'
-            r['link'] = {'how': v['how'], 'p': v['p'], 'metres': v['metres'], 'points': mine, 'shared': len(sharing) if len(sharing) > 1 else 0}
+        r['link'] = links[r['id']]
 
     # ---- areas: records by status and use group, and the price summaries ---------------------------------------------
     def price_summary(rows):
@@ -974,8 +961,7 @@ def main():
         'pt': [POINT_CODES.index(r['point']) for r in records],
         'pf': [r['facts']['priced'] for r in records], 'tf': [r['facts']['top'] for r in records],
         'un': [r['units'] for r in records],
-        'lk': [[LINK_METHODS.index(r['link']['how']), r['link']['metres'], int(round(r['link']['p'] * 100)), r['link']['shared'],
-                *(v for spot in r['link']['points'] for v in spot)] if r['link'] else None for r in records],
+        'lk': [building_checks.row_of(r['link']) for r in records],
     }
 
     # ---- the prices floor by floor: 64 files by the first letters of the record id -----------------------------------
@@ -1019,11 +1005,7 @@ def main():
                    'sets': sum(len(r['sections']) for r in records), 'highestFloor': max(r['facts']['top'] or 0 for r in records),
                    'unread': {'names': len({n for r in records for n in r['unread']}), 'rows': sum(sum(r['unread'].values()) for r in records),
                               'records': sum(1 for r in records if r['unread'])}},
-        'links': {**{k: sum(1 for v in link_status.values() if v == k) for k in LINK_STATUS},
-                  'byName': sum(1 for r in records if r['link'] and r['link']['how'] == 'name'),
-                  'bySize': sum(1 for r in records if r['link'] and r['link']['how'] == 'size'),
-                  'buildings': len({spot for r in records if r['link'] for spot in r['link']['points']}),
-                  'severalBuildings': sum(1 for r in records if r['link'] and len(r['link']['points']) > 1)},
+        'links': building_checks.link_counts([building_checks.row_of(r['link']) for r in records], Counter(link_status.values())),
         'units': {'registrations': len(registrations), 'joined': len(joined), 'withUnits': sum(1 for r in records if r['units']),
                   'atLeast': sum(1 for r in records if r['unitsAtLeast']), 'rules': dict(Counter(v['rule'] for v in joined.values()))},
         'rounds': {'setsPerId': {str(k): v for k, v in sorted(rounds.items())}, 'announcementDatesPerId': 1,
@@ -1085,7 +1067,8 @@ def main():
                     'views': [{k: v for k, v in view.items() if k != 'words'} for view in CONFIG['section']['views']],
                     'levels': {'ground': floor_labels.GROUND, 'mezzanine': floor_labels.MEZZANINE, 'attic': floor_labels.ATTIC, 'roof': floor_labels.ROOF}},
         'building': {'readOn': a.links_read_on, 'studySha256': links_sha, 'minProbability': build_cfg['minProbability'], 'checked': build_cfg['checked'],
-                     'method': LINK_METHODS, 'status': LINK_STATUS, 'words': build_cfg['methods'], 'sources': build_cfg['sources']},
+                     'method': LINK_METHODS, 'status': LINK_STATUS, 'words': build_cfg['methods'], 'sources': build_cfg['sources'],
+                     'checks': building_checks.checks_meta(checks, checks_sha)},
         'units': {'th': CONFIG['units']['th'], 'en': CONFIG['units']['en'], 'tab': CONFIG['tabs']['registrations'], 'readOn': max(register_read) if register_read else ''},
         'counts': counts,
         'frames': family_meta,
@@ -1139,6 +1122,7 @@ def main():
         'unreadFloorNames': first(lambda r: r['unread']),
         'linkedByName': first(lambda r: r['link'] and r['link']['how'] == 'name' and not r['link']['shared']),
         'linkedBySize': first(lambda r: r['link'] and r['link']['how'] == 'size' and not r['link']['shared']),
+        'linkedByCheck': first(lambda r: r['link'] and r['link']['how'] == 'checked'),
         'linkShared': first(lambda r: r['link'] and r['link']['shared']),
         'linkSeveralBuildings': first(lambda r: r['link'] and len(r['link']['points']) > 1 and not r['link']['shared']),
         'topTierInLowMedianDistrict': first(lambda r: r['res'] and tier_of(r['res'][2]) == len(tiers) - 1 and district_median[r['district']] < tiers[2]['value'], 12),
@@ -1172,7 +1156,7 @@ def sheet_tables(folder, records, joined, study, link_status, tiers, tier_of, re
     for r in records:
         v, status = study.get(r['id']), link_status[r['id']]
         spots = r['link']['points'] if r['link'] else []
-        links.append([r['id'], status, {'name': 'same_name_in_openstreetmap', 'size': 'position_size_floors'}[v['how']] if v else '', f"{v['p']:.3f}" if v else '',
+        links.append([r['id'], status, {'name': 'same_name_in_openstreetmap', 'size': 'position_size_floors', 'checked': 'checked_one_by_one'}[v['how']] if v else '', f"{v['p']:.3f}" if v else '',
                       v['metres'] if v else '', len(spots), '; '.join(f'{x / 1e5:.5f} {y / 1e5:.5f}' for x, y in spots), r['link']['shared'] if r['link'] else '',
                       'OpenStreetMap via OpenFreeMap / CityMETER Building V4', read_on])
     save('building_links.tsv', ['record_id', 'link_status', 'method', 'probability', 'nearest_m', 'buildings_linked', 'points_lon_lat', 'records_on_the_same_building', 'source', 'read_on'], links)

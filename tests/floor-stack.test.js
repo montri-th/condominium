@@ -3,7 +3,8 @@
  * price on the national scale, grey where the list prices nothing. The height is the map's, divided evenly by the floors
  * the list names; where the map has no real height the floors are 3.2 m each and the plan says the height is estimated.
  * Several buildings get their own floors only when floor counts and heights tell them apart, or when every list is the
- * same; a building that several records match is never drawn by floor.
+ * same; lists that are the same are anyone's, and a building without a stated height takes one only when those left are
+ * all the same. A building that several records match is never drawn by floor.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,6 +83,35 @@ test('several buildings: each its own floors when floor counts and heights agree
   assert.equal(parts.buildings.length, 1);
   assert.equal(drawn.features.filter(f => f.properties.role === 'core').length, 2);
   assert.ok(floorsOf(0) === 20 && drawn.features.filter(f => f.properties.role === 'floor').length < 40, 'the podium carries only the floors it reaches');
+});
+
+test('a tower and several low buildings of one list: the tower takes its own, the low ones a list that is the same for all of them', () => {
+  const own = {how: 'checked', own: true, shared: 0}, colourOf = () => '#74C4C2';
+  // The map states the tower's height and gives the five low buildings its default 5 m.
+  const flat = (point, dx) => { const f = part(point, 5, {dx}); f.properties.height_status = 'basemap_render_height'; return f; };
+  const high = part(0, 172); high.properties.height_status = 'basemap_render_height';
+  const low = name => tower(name, 5, 59000, 0), lists = ['B1', 'B2', 'B3', 'B4', 'C'].map(low);
+  const plan = stackPlan({features: [flat(1, 60), flat(2, 90), high, flat(3, 120), flat(4, 150), flat(5, 180)], set: setOf(...lists, tower('A', 48)), link: own});
+  assert.deepEqual([plan.mode, plan.why, Boolean(plan.same), plan.buildings.length], ['floors', '', false, 6]);
+  assert.deepEqual(plan.buildings.map(b => [b.point, b.name, b.slots, b.estimated, Math.round(b.heightM * 10) / 10]),
+    [[0, 'A', 48, false, 172], [1, 'B1', 5, true, 16], [2, 'B2', 5, true, 16], [3, 'B3', 5, true, 16], [4, 'B4', 5, true, 16], [5, 'C', 5, true, 16]]);
+  assert.deepEqual([plan.buildings[0].names, plan.buildings[3].names], [['A'], ['B1', 'B2', 'B3', 'B4', 'C']], 'which low building is which is not known');
+  // Reading a floor of B2 lights that floor on every building it may be, and not on the tower.
+  const lit = stackFeatures(plan, {colourOf, read: {levels: [3], name: 'B2'}}).features.filter(f => f.properties.role === 'rim');
+  assert.deepEqual([...new Set(lit.map(f => f.properties.point))], [1, 2, 3, 4, 5]);
+  // One low list with another price: nobody can say which building has it.
+  const odd = [...lists.slice(0, 4), tower('C', 5, 65000, 0)];
+  assert.equal(stackPlan({features: [high, flat(1, 60), flat(2, 90), flat(3, 120), flat(4, 150), flat(5, 180)], set: setOf(tower('A', 48), ...odd), link: own}).why, 'several');
+  // A building fewer on the map than in the list: no floors, as before.
+  assert.equal(stackPlan({features: [high, flat(1, 60)], set: setOf(tower('A', 48), ...lists), link: own}).why, 'several');
+  // 35 m fits the list of 12 floors and the list of 10: the building without a height may be the taller one.
+  const mid = part(0, 35), gap = flat(1, 60);
+  assert.equal(stackPlan({features: [mid, gap], set: setOf(tower('A', 12), tower('B', 10)), link: own}).why, 'several');
+  // The one stated height is the low building's: it does not fit the tower's list, and nothing is drawn by floor.
+  assert.equal(stackPlan({features: [part(0, 15), flat(1, 60)], set: setOf(tower('A', 40), tower('B', 4)), link: own}).why, 'several');
+  // A modelled height the family does not believe is no height.
+  const held = part(1, 60, {dx: 60}); held.properties.height_status = 'model_height_limited';
+  assert.deepEqual(stackPlan({features: [high, held], set: setOf(tower('A', 48), tower('B', 5)), link: own}).buildings.map(b => [b.name, b.estimated]), [['A', false], ['B', true]]);
 });
 
 test('the slabs: one per floor in the colour of its price, grey without one, the floor being read between two ink rims', () => {

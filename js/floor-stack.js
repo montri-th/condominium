@@ -10,10 +10,11 @@
  *
  * Whose floors (`stackPlan`): one price list for the record → its floors on every linked building; several → each building
  * its own floors only when their floor counts tell them apart and fit the heights on the map, or when every list is the
- * same; otherwise the buildings stay in the colour of the record's median and the page says why. A building that several
- * records match is never drawn by floor.
+ * same; otherwise the buildings stay in the colour of the record's median and the page says why. Lists that price every
+ * floor the same are interchangeable (a tower and five low buildings of one list): they are drawn, and the page says that
+ * the map does not tell which of them is which. A building that several records match is never drawn by floor.
  */
-import {growRingM} from './shell/venue-campus.js';
+import {growRingM, isDefaultOsmHeight} from './shell/venue-campus.js';
 import {GEOJSON_MAXZOOM} from './map-layers.js';
 import {buildSection, hasPrice} from './section.js';
 import {LOOK} from './look.js';
@@ -28,6 +29,8 @@ export const FLOOR_LAYER = LAYER;
 const EMPTY = Object.freeze({type: 'FeatureCollection', features: []});
 
 const priceSign = s => JSON.stringify(s.floorSlots().map(f => [f.level, f.cells.map(c => c.price), f.units.map(u => u.price)]));
+/** A drawn part whose height the map or the model states: not the map's default, nor a modelled one the family does not believe. */
+const stated = ({height_m: height, base_m: base, height_status: status}) => height > 0 && status !== 'map_default_height' && status !== 'model_height_limited' && !(status === 'basemap_render_height' && isDefaultOsmHeight(height, base));
 /** The price a floor's slab shows: its lowest residential price for a unit on that floor, else its first price; null when it has none. */
 export function slabPrice(floor) {
   const homes = floor.cells.filter(c => c.cls.room), one = homes.filter(c => c.cls.storeys === 1), pool = one.length ? one : homes;
@@ -44,12 +47,12 @@ export function slabPrice(floor) {
  * sectionOf(building): the drawing of a building of the set — the page gives the one of its panel, which also holds the
  * floors another round names (js/section.js#otherRounds), so the building is divided into the floors the section lists.
  * Returns {mode: 'floors'|'median', same: one price list for every building, why: ''|'shared'|'several'|'no_price', buildings: [{point, parts, name, section, slots,
- * heightM, floorM, estimated}]}.
+ * heightM, floorM, estimated, told: the map states its height, names: the buildings of the list it may be, when their lists are the same}]}.
  */
 export function stackPlan({features = [], set = null, link = null, heightKnown = true, slotsOf = () => 0, sectionOf = buildSection} = {}) {
   const groups = new Map();
   for (const f of features) { const k = f.properties.site_point ?? 0; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
-  const built = [...groups].map(([point, parts]) => ({point, parts, heightM: Math.max(...parts.map(p => p.properties.height_m || 0))}));
+  const built = [...groups].map(([point, parts]) => ({point, parts, told: parts.some(p => stated(p.properties)), heightM: Math.max(...parts.map(p => p.properties.height_m || 0))}));
   const median = why => ({mode: 'median', why, buildings: built});
   if (!built.length) return median('');
   if (link?.shared) return median('shared');
@@ -57,7 +60,7 @@ export function stackPlan({features = [], set = null, link = null, heightKnown =
   const homes = sections.filter(x => x.section.facts.high), lists = homes.length ? homes : sections;
   if (!lists.length) return median('no_price');
   const put = (b, x) => {
-    const per = b.heightM / x.slots, plausible = heightKnown && per >= FLOOR_RANGE[0] && per <= FLOOR_RANGE[1];
+    const per = b.heightM / x.slots, plausible = heightKnown && b.told !== false && per >= FLOOR_RANGE[0] && per <= FLOOR_RANGE[1];
     return {...b, name: x.section.name, section: x.section, slots: x.slots, estimated: !plausible, floorM: plausible ? per : FLOOR_M, heightM: plausible ? b.heightM : x.slots * FLOOR_M};
   };
   const same = lists.every(x => x.slots === lists[0].slots && priceSign(x.section) === priceSign(lists[0].section));
@@ -67,11 +70,18 @@ export function stackPlan({features = [], set = null, link = null, heightKnown =
     return {mode: 'floors', why: '', same: true, buildings: built.map(b => (all.estimated ? {...put(b, lists[0]), estimated: true, floorM: FLOOR_M, heightM: lists[0].slots * FLOOR_M} : {...b, name: all.name, section: all.section, slots: all.slots, estimated: false, floorM: all.floorM}))};
   }
   if (built.length !== lists.length || !heightKnown) return median('several');
-  const byHeight = [...built].sort((a, b) => b.heightM - a.heightM), bySlots = [...lists].sort((a, b) => b.slots - a.slots);
-  const pairs = byHeight.map((b, i) => put(b, bySlots[i]));
-  const apart = bySlots.every((x, i) => !i || bySlots[i - 1].slots >= x.slots * APART), heights = byHeight.every((b, i) => !i || byHeight[i - 1].heightM >= b.heightM * 1.05);
-  const floorMs = pairs.map(p => p.floorM), even = Math.max(...floorMs) <= Math.min(...floorMs) * 1.4;
-  return apart && heights && even && pairs.every(p => !p.estimated) ? {mode: 'floors', why: '', buildings: pairs} : median('several');
+  // The tallest building takes the list with the most floors; those whose height the map does not state come last.
+  const order = [...built].sort((a, b) => b.told - a.told || b.heightM - a.heightM), bySlots = [...lists].sort((a, b) => b.slots - a.slots);
+  const signs = new Map(lists.map(x => [x, `${x.slots}|${priceSign(x.section)}`])), alike = (a, b) => signs.get(a) === signs.get(b);
+  const pairs = order.map((b, i) => ({...put(b, bySlots[i]), names: bySlots.filter(x => alike(x, bySlots[i])).map(x => x.section.name)}));
+  // Only lists that differ have to be told apart.
+  const differ = i => i > 0 && !alike(bySlots[i - 1], bySlots[i]);
+  const apart = bySlots.every((x, i) => !differ(i) || bySlots[i - 1].slots >= x.slots * APART), heights = order.every((b, i) => !differ(i) || !b.told || order[i - 1].heightM >= b.heightM * 1.05);
+  const told = pairs.filter(p => p.told), floorMs = told.map(p => p.floorM), even = Math.max(...floorMs) <= Math.min(...floorMs) * 1.4;
+  // Without a stated height a building takes one of the lists left over: they must all be the same, and too low for the buildings before it.
+  const left = bySlots.slice(told.length);
+  const sure = left.every(x => alike(x, left[0])) && (!left.length || told.every((p, i) => alike(bySlots[i], left[0]) || p.heightM / left[0].slots > FLOOR_RANGE[1]));
+  return told.length && apart && heights && even && sure && told.every(p => !p.estimated) ? {mode: 'floors', why: '', buildings: pairs} : median('several');
 }
 
 /**
@@ -95,7 +105,7 @@ export function stackFeatures(plan, {colourOf, inkOf = () => '#182327', neutral 
         if (end - base < b.floorM * 0.35) continue;
         const floor = floors.get(slot), price = floor ? slabPrice(floor) : null, level = floor?.level ?? null;
         const last = slot === b.slots || end >= to - 0.01, top = last ? end + 0.3 : end - b.floorM * GAP;
-        const reading = read && level !== null && read.levels.includes(level) && (plan.same || read.name === b.name);
+        const reading = read && level !== null && read.levels.includes(level) && (plan.same || (b.names || [b.name]).includes(read.name));
         const tag = {role: 'floor', point: b.point, level: level ?? '', building: b.name};
         if (!reading) { add(ring, holes, base, top, price == null ? neutral : colourOf(price), tag); continue; }
         const wide = growRingM(outer, READ_GROW_M), edge = Math.max(0.35, (top - base) * 0.2), fill = price == null ? neutral : colourOf(price), rim = inkOf(fill);

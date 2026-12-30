@@ -1,0 +1,58 @@
+{
+  "about": "Records whose building was looked at one by one (scripts/building_checks.py), because the study tied them to a neighbour or could not tell two records apart. A check wins over the study. `buildings`: the elements of OpenStreetMap that stand for the record, the main one first, each with a point well inside it, away from its walls and from the edges of the map's tiles. `agrees`: at least two kinds of facts beside the distance, each with its source. `differs`: what does not fit, and which statement is used. `study`: what the study had answered, kept so that a later study can be tested on these records. A check is made at the desk from the list, the map and public pages; nobody visited the site. Names of map elements, house numbers and roads are left out.",
+  "checks": [
+    {
+      "record": "ef451e25-0609-4ee5-8d35-f6a4b1567bfa", "checkedOn": "2026-12-30", "metres": 107,
+      "buildings": [
+        {"osm": "way/333176452", "at": [100.53488, 13.75252], "levelsInMap": 20}
+      ],
+      "agrees": [
+        {"fact": "floors", "says": "36 floors in the appraisal list and in both reviews.", "source": "https://www.ddproperty.com/en/new-property-launch/reviews/project-review-ideo-q-siam-ratchathewi-125544"},
+        {"fact": "buildings", "says": "One building in the list, one long narrow tower in the review and on this footprint.", "source": "https://www.checkraka.com/condo/review/115824"},
+        {"fact": "address", "says": "The review's own map pin stands inside this footprint, at the soi the review names.", "source": "https://www.checkraka.com/condo/review/115824"},
+        {"fact": "neighbour", "says": "A listing site puts the project of the similar name 120 m away; the two footprints stand 121 m apart, centre to centre.", "source": "https://propertyhub.in.th/en/projects/ideo-q-siam-ratchathewi"},
+        {"fact": "imagery", "says": "On satellite imagery the tower on this footprint leans at least as far as its neighbour of 37 floors.", "source": "satellite imagery, read for the check and not published"}
+      ],
+      "differs": [
+        {"fact": "floors", "says": "The map states 20 levels for this building. The 36 floors of the list and the reviews are used.", "source": "OpenStreetMap, read 2026-12-30"}
+      ],
+      "study": {"status": "below_threshold", "p": 0.486, "note": "Scored on the building at the list's point, which is the neighbour's: two records share that point. The right building stands 107 m from it; no building the study took by size stands farther than 90 m."}
+    },
+    {
+      "record": "457e3d15-eb7f-49e0-a1e9-c9cdc083e0fc", "checkedOn": "2026-12-30", "metres": 0,
+      "buildings": [
+        {"osm": "way/571065461", "at": [100.53386, 13.75292], "levelsInMap": 37}
+      ],
+      "agrees": [
+        {"fact": "name", "says": "The element of the map carries the record's own name.", "source": "OpenStreetMap, read 2026-12-30"},
+        {"fact": "floors", "says": "37 floors in the list, in the map and on a listing site.", "source": "https://www.ddproperty.com/en/project/4425-ideo-q-ratchathewi"},
+        {"fact": "buildings", "says": "One building in the list and on a listing site, one tower on this footprint.", "source": "https://www.fazwaz.com/projects/thailand/bangkok/ratchathewi/thanon-phaya-thai/ideo-q-ratchathewi"},
+        {"fact": "neighbour", "says": "120 m from the project of the similar name on a listing site; 121 m between the two footprints.", "source": "https://propertyhub.in.th/en/projects/ideo-q-siam-ratchathewi"}
+      ],
+      "differs": [],
+      "study": {"status": "below_threshold", "p": 0.484, "note": "The right building, scored just below the threshold because the other record of the same point answered to it as well."}
+    },
+    {
+      "record": "1acf8936-f185-4ecd-874a-1f27aeffaeb6", "checkedOn": "2026-12-30", "metres": 17,
+      "buildings": [
+        {"osm": "way/1346644889", "at": [100.54919, 13.6885], "levelsInMap": 47},
+        {"osm": "way/1346644880", "at": [100.5484, 13.68846], "levelsInMap": null},
+        {"osm": "way/1346644883", "at": [100.54874, 13.68817], "levelsInMap": null},
+        {"osm": "way/1346644884", "at": [100.54856, 13.68814], "levelsInMap": null},
+        {"osm": "way/1346644885", "at": [100.54853, 13.68883], "levelsInMap": null},
+        {"osm": "way/1346644886", "at": [100.54885, 13.68892], "levelsInMap": null}
+      ],
+      "agrees": [
+        {"fact": "name", "says": "The tower's element of the map carries the record's own name, in the field for a house name.", "source": "OpenStreetMap, read 2026-12-30"},
+        {"fact": "floors", "says": "47 levels in the map; the list names floors up to 47 for its tall building; 47 floors on two public pages.", "source": "https://www.home.co.th/condo/supalai-prima-riva-rama-3-narathiwas-2392"},
+        {"fact": "buildings", "says": "The list prices six buildings: one tower, and five of four floors with a shop below a home of three floors. The review describes the tower in the middle of the site and home offices by the entrance; one tower and five low buildings stand there.", "source": "https://www.homenayoo.com/supalai-prima-riva/"},
+        {"fact": "address", "says": "The review's map pin stands inside the tower's footprint. The other page's pin is the list's own point: the entrance on the main road.", "source": "https://www.homenayoo.com/supalai-prima-riva/"},
+        {"fact": "imagery", "says": "All six stand inside the project's walls; the two commercial rows the study had taken stand outside them.", "source": "satellite imagery, read for the check and not published"}
+      ],
+      "differs": [
+        {"fact": "buildings", "says": "No source says which low building is B1, B2, B3, B4 or C. Their price lists are the same, so they are drawn alike and the page says so.", "source": "the appraisal list"}
+      ],
+      "study": {"status": "own", "p": 0.78, "note": "Two commercial rows of four floors, 7 m from the list's point, for a record of 46 priced floors. The tower stands 105 m from that point; no building the study took by size stands farther than 90 m."}
+    }
+  ]
+}

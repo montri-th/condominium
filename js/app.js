@@ -491,7 +491,9 @@ function slabOnMap() {
 function readFloor({level, building}) {
   const view = floorsView();
   if (view?.status !== 'ready') return;
-  const i = view.buildings.findIndex(b => b.name === building), same = view.buildings[view.building]?.name === building;
+  // Buildings whose lists are the same answer for each other: the one the panel shows stays.
+  const names = state.plan?.buildings.find(b => b.name === building)?.names || [building];
+  const i = view.buildings.findIndex(b => names.includes(b.name)), same = names.includes(view.buildings[view.building]?.name);
   if (i >= 0 && !same && !state.plan?.same) { Object.assign(state.floors, {building: i, read: '', hover: ''}); renderPanel(); }
   const section = floorsView().section;
   const key = level === null ? '' : keysOf(section).find(k => { const words = readingOf(section, k, {words: state.data.meta.section, lang: LANG}); return words?.levels.includes(level); }) || '';
@@ -1311,7 +1313,15 @@ function syncRecordPoints() {
 }
 
 /* ---------- the buildings of the condominiums (citymeter-shell, js/shell/venue-campus.js) ---------- */
-const placeOf = r => ({id: r.id, lon: r.lon ?? r.link.points[0][0], lat: r.lat ?? r.link.points[0][1], province: r.province, points: r.link.points, how: r.link.how, reachM: 0, rowIds: [r.id], label: r.name, color: r.res ? state.data.scale.fillOf(r.res.median) : cssVar('--data-no-data', '#D5DAD6')});
+/**
+ * A record's place for the shell. A record tied to its own building stands in that building: there its tag stands, the shell
+ * goes on reading while that spot is on screen, and no building under the list's point is taken when the linked one is not on
+ * the map. A record whose building others match too stays at the list's point.
+ */
+const placeOf = r => {
+  const [lon, lat] = ownBuildings(r)?.[0] || (Number.isFinite(r.lon) ? [r.lon, r.lat] : r.link.points[0]);
+  return {id: r.id, lon, lat, province: r.province, points: r.link.points, how: r.link.how, reachM: 0, rowIds: [r.id], label: r.name, color: r.res ? state.data.scale.fillOf(r.res.median) : cssVar('--data-no-data', '#D5DAD6')};
+};
 /**
  * The buildings to find: the open record's (one it shares with others too: said so in words), and close in those of the
  * marks on screen that stand on their own building, the nearest to the middle first.

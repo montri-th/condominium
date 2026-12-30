@@ -2,8 +2,8 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-condominium",
-  "productVersion": "0.2.6",
-  "updatedOn": "2026-12-26",
+  "productVersion": "0.2.7",
+  "updatedOn": "2026-12-30",
   "language": "th-TH",
   "languages": [
     "th",
@@ -14,9 +14,9 @@
   "liveUrl": "https://montri-th.github.io/condominium/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
   "published": false,
-  "releaseTag": "20261226-r1",
+  "releaseTag": "20261230-r1",
   "delivery": {
-    "cacheTag": "?v=20261226-r1"
+    "cacheTag": "?v=20261230-r1"
   },
   "shell": {
     "name": "citymeter-shell",
@@ -415,15 +415,16 @@
         }
       },
       "links": {
-        "own": 3045,
+        "own": 3047,
         "shared": 2416,
         "named_as_another_record": 8,
-        "below_threshold": 1738,
+        "below_threshold": 1736,
         "no_building_near": 567,
         "no_point": 785,
         "byName": 465,
-        "bySize": 4996,
-        "buildings": 4755,
+        "bySize": 4995,
+        "byCheck": 3,
+        "buildings": 4761,
         "severalBuildings": 674
       },
       "units": {
@@ -576,18 +577,26 @@
         "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"
       },
       "counts": {
-        "own": 3045,
+        "own": 3047,
         "shared": 2416,
         "named_as_another_record": 8,
-        "below_threshold": 1738,
+        "below_threshold": 1736,
         "no_building_near": 567,
         "no_point": 785,
         "byName": 465,
-        "bySize": 4996,
-        "buildings": 4755,
+        "bySize": 4995,
+        "byCheck": 3,
+        "buildings": 4761,
         "severalBuildings": 674
       },
-      "rule": "a record is drawn on a building only when the link is by the same name or its probability is at least the threshold AND no other record matches the same building; otherwise the ring stays at the reference point"
+      "rule": "a record is drawn on a building only when the link comes from a check of that record, from the same name, or its probability is at least the threshold AND no other record matches the same building; otherwise the ring stays at the reference point",
+      "checks": {
+        "records": 3,
+        "checkedOn": "2026-12-30",
+        "file": "scripts/building-checks.json",
+        "sha256": "09d834043289b941c428b2154998561d311694777eeae4afec17bb2cf31c36e9",
+        "rule": "a record looked at one by one takes the buildings of its check, before a name and before the study; at least two kinds of facts beside the distance, each with its source"
+      }
     },
     "units": {
       "source": "Units in the Department of Lands’ condominium register",
@@ -615,12 +624,12 @@
       }
     },
     "files": {
-      "data/condos.json": "fc4b06854d0243811bde83efde2613c84c35657789720b6d48bd9753bf4cd661",
-      "data/records.json": "504d999dfe73cd825b29da0b25deb958e279d224ddffb926e438eec1cdf7741b",
+      "data/condos.json": "69570acd46e53e00e1a96a1015251a5342696d9d6ac5a88f7e0ab1b68860448b",
+      "data/records.json": "9534f1ca929ee9ae23f9869f183af442d035a17c537b16dcb590c195394ff609",
       "data/record-points.json": "444ea6462a46d26b54582d57703326f7b5746a22997d12cb1ab1c29b3d954932",
       "data/area-index.json": "65fddc78616243d9cde4dd3f2f5c4d7d33499c0a61533cdfdda827dc84080f63",
       "data/provinces.geojson": "137ef0e4ee0a3cb2efe51084a7f9b152ff41472bc052eb6956d75b22c147cedf",
-      "data/build-report.json": "7b03a26d71c26a9bfb9f5e4adf8bdd378c4d859b8dbc36e171525d51d92a02cb",
+      "data/build-report.json": "ea3d1b83406800aa9a8c5db453bd56f2249d4ec0972106bbd393ead7b829eaa1",
       "data/floors/00.json": "5a1ac648ce230dee28aab10b08a28231077ae2188dbb2b6da498db080d7759d5",
       "data/floors/01.json": "dea742e8cdd5c15d663c2ec56402f168d3871c3704535c785f9f89e86a3514b9",
       "data/floors/02.json": "e9364062cc50cc22103c2befb492ece72d4ff1dc0f8fb44f04892d0291fbd1fd",
@@ -755,7 +764,7 @@
     "A record is an entry of an appraisal price list, not a field-verified building: it does not establish that a building is complete, occupied, on sale or still registered.",
     "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the rounds differ by record (the latest effective year runs from 2001 to 2024) and the sets of earlier effective dates are not a price trend.",
     "Reading purchasing power from the price of the units is an inference from a proxy: the price level of the homes, not the income of the people who live in them, and not their spending.",
-    "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 8 of 10: 67 of 80 records whose building carries exactly their name). 2,416 records match a building another record matches too and keep the ring.",
+    "A link to a building is a match, not a survey: by the same name in OpenStreetMap, or by position, size and floors at a probability of at least 0.5 (right in about 8 of 10: 67 of 80 records whose building carries exactly their name). Three records were checked one by one at the desk (2026-12-30). 2,416 records match a building another record matches too and keep the ring.",
     "The height of a 3D building is the base map's; where the map has none, the floors are drawn at 3.2 m each and the page says the height is estimated from the number of floors.",
     "A count of units comes from the Department of Lands' register by exact name and district; it is stated only where the join is sure and reads “at least” where it is partial.",
     "499 records wait for a check by the research register; they are shown with their status at the owner's request. None of them has a subdistrict: each is counted in its district and in no subdistrict. The same holds for the 187 counted records whose list names another district.",

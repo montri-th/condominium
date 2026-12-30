@@ -193,6 +193,18 @@ test('a record: its price and tier, its place in the country, every floor with i
   assert.match(e, /2–6 not in this round of the list · 5 floors 2019 round: Common · parking/);
 });
 
+test('a record checked one by one says so, and buildings whose lists are the same are named together: the map does not say which is which', () => {
+  const r = load().records.byId.get('1acf8936-f185-4ecd-874a-1f27aeffaeb6'), low = ['B1', 'B2', 'B3', 'B4', 'C'];
+  const plan = {mode: 'floors', why: '', buildings: [{name: 'A', names: ['A'], estimated: false}, ...low.map(name => ({name, names: low, estimated: true}))]};
+  const building = {plan, state: {how: 'listed'}};
+  assert.match(textOf(recordView(r, 'th', {building})), /อาคารบนแผนที่: ตรวจทีละแห่งกับที่ตั้ง จำนวนชั้น และจำนวนอาคารของโครงการ · 6 อาคาร ความสูงโดยประมาณจากจำนวนชั้น · อาคาร B1, B2, B3, B4 และ C ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด/);
+  assert.match(textOf(recordView(r, 'en', {building})), /Building on the map: Checked one by one against the project’s site, floors and number of buildings · 6 buildings Height estimated from the number of floors · B1, B2, B3, B4 and C have the same price on every floor of the list; the map does not say which is which/);
+  // One list for every building needs no such line, and a long row of names is cut.
+  assert.doesNotMatch(textOf(recordView(r, 'th', {building: {...building, plan: {...plan, same: true}}})), /แผนที่ไม่บอกว่า/);
+  const many = Array.from({length: 12}, (_, i) => `${i + 1}`);
+  assert.match(textOf(recordView(r, 'th', {building: {...building, plan: {...plan, buildings: many.map(name => ({name, names: many}))}}})), /อาคาร 1, 2, 3, 4, 5 และอีก 7 อาคาร ราคาเท่ากันทุกชั้น/);
+});
+
 test('a record at a shared reference point, or whose building several records match: said in words, never drawn as its own', () => {
   const {records, points} = load();
   const r = records.records.filter(x => x.link && !x.link.own && recordsAtPoint(points, x).length >= 3).sort(priceOrder)[0];

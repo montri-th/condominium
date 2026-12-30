@@ -1,4 +1,6 @@
-# Verification record — release 0.2.6 (2026-12-25)
+# Verification record — release 0.2.7 (2026-12-30)
+
+**Release 0.2.7 (2026-12-30, cache tag `20261230-r1`):** three records stand on their own buildings after a check of each one (`scripts/building-checks.json`). Of the 71 files of `data/` three change: `records.json` (the `lk` of three records), `condos.json` (`meta.counts.links`, `meta.building`) and `build-report.json`. The links were worked out twice and are the same: by `scripts/apply-building-checks.py` from the published files, and by the rule of the full build over the whole study put together again from the research sheet's own tables (7,367 rows), which first gave the 8,559 link rows and the counts of release 0.2.6 without a difference. This demo's own tests pass (322). The preview and the public page have not been looked at yet.
 
 **Release 0.2.6 (2026-12-26, cache tag `20261226-r1`):** citymeter-shell 0.10.1: the dataset picker lists Non-bank, in Location. No data file changes. This demo's own tests pass.
 
