@@ -1,0 +1,120 @@
+{
+ "about": "Buildings no map holds yet, drawn from the site plan their project publishes, at the owner's request. A record stands here only when the plan is the project's own, its scale follows from the stated area of the land (`landM2`), and at least two sources that lean neither on the plan nor on each other put a building of it on the same spot (`placedBy`: metres between the two, or the share of the drawn footprints that lies on the other source's; two pins of one register are one source, `from`). `ring` is the rectangle of the building at the ground, without its steps; where a tower stands on a wider base, `upper` is the tower's from the floor it starts on, read from the project's plan of a floor with rooms. `withinM` is how far a building may be off, the source that agrees least included. The height on the page follows from the project's number of floors and is no measured height. A plan wins over a building taken back in scripts/building-links.json; it leaves this file when OpenStreetMap draws the buildings itself. `metres`: from the list's point to the nearest wall. Each row is what scripts/site-plans/place_plan.py answers to the measurements in `plan`. A desk check, never a survey.",
+ "plans": [
+  {
+   "record": "b96a046e-d74c-4978-9d0d-b4400c6fc6ef",
+   "readOn": "2026-12-31",
+   "source": {
+    "th": "ผังโครงการบนหน้าทางการของพาร์ค ออริจิ้น ทองหล่อ",
+    "en": "the master plan on the official page of Park Origin Thonglor",
+    "url": "https://origin.co.th/th/condo/park-origin-thonglor"
+   },
+   "landM2": 9563.6,
+   "turnDegrees": 93.8,
+   "withinM": 9,
+   "metres": 220,
+   "placedBy": [
+    {
+     "what": "building B: a public register of tall buildings",
+     "from": "a public register of tall buildings",
+     "metres": 3
+    },
+    {
+     "what": "building C: a public register of tall buildings",
+     "from": "a public register of tall buildings",
+     "metres": 3
+    },
+    {
+     "what": "the gate on Soi Thong Lo 10 in OpenStreetMap, way/1476111036",
+     "from": "OpenStreetMap",
+     "metres": 9
+    },
+    {
+     "what": "the blocks of CityMETER Building V4 on the same land",
+     "from": "CityMETER Building V4",
+     "share": 0.9
+    }
+   ],
+   "buildings": [
+    {
+     "inList": "เอ",
+     "onPlan": "A",
+     "floors": 39,
+     "at": [100.58436, 13.73232],
+     "ring": [[100.584492, 13.732529], [100.584464, 13.732105], [100.584251, 13.732118], [100.58428, 13.732542], [100.584492, 13.732529]],
+     "upper": {
+      "from": 10,
+      "ring": [[100.584458, 13.732487], [100.584435, 13.732143], [100.584255, 13.732154], [100.584279, 13.732498], [100.584458, 13.732487]]
+     }
+    },
+    {
+     "inList": "บี",
+     "onPlan": "B",
+     "floors": 53,
+     "at": [100.58464, 13.73255],
+     "ring": [[100.584778, 13.732807], [100.584749, 13.732383], [100.584539, 13.732397], [100.584568, 13.732821], [100.584778, 13.732807]],
+     "upper": {
+      "from": 15,
+      "ring": [[100.584746, 13.732716], [100.584723, 13.73238], [100.584537, 13.732392], [100.58456, 13.732728], [100.584746, 13.732716]]
+     }
+    },
+    {
+     "inList": "ซี",
+     "onPlan": "C",
+     "floors": 59,
+     "at": [100.58496, 13.73278],
+     "ring": [[100.585065, 13.733041], [100.585036, 13.732602], [100.584825, 13.732616], [100.584855, 13.733055], [100.585065, 13.733041]],
+     "upper": {
+      "from": 16,
+      "ring": [[100.585057, 13.732919], [100.585038, 13.73263], [100.584856, 13.732641], [100.584876, 13.732931], [100.585057, 13.732919]]
+     }
+    }
+   ],
+   "plan": "scripts/site-plans/park-origin-thonglor.plan.json"
+  },
+  {
+   "record": "85687d4f-131e-4274-9f46-76e9fc39c7a8",
+   "readOn": "2026-12-31",
+   "source": {
+    "th": "ผังโครงการบนหน้าทางการของศุภาลัย เวอเรนด้า รัตนาธิเบศร์",
+    "en": "the master plan on the official page of Supalai Veranda Rattanathibet",
+    "url": "https://www.supalai.com/project/condo/%E0%B8%A8%E0%B8%B8%E0%B8%A0%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B9%80%E0%B8%A7%E0%B8%AD%E0%B9%80%E0%B8%A3%E0%B8%99%E0%B8%94%E0%B9%89%E0%B8%B2-%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%B2%E0%B8%98%E0%B8%B4%E0%B9%80%E0%B8%9A%E0%B8%A8%E0%B8%A3%E0%B9%8C/"
+   },
+   "landM2": 9206.8,
+   "turnDegrees": 8.8,
+   "withinM": 10,
+   "metres": 43,
+   "placedBy": [
+    {
+     "what": "building 1: the pin on the project's own page",
+     "from": "the project's own page",
+     "metres": 6
+    },
+    {
+     "what": "building 1: the pin of a public home portal",
+     "from": "a public home portal",
+     "metres": 6
+    },
+    {
+     "what": "the gate on Rattanathibet Road in OpenStreetMap, node/10755520178",
+     "from": "OpenStreetMap",
+     "metres": 10
+    }
+   ],
+   "buildings": [
+    {
+     "inList": "",
+     "onPlan": "1",
+     "floors": 33,
+     "at": [100.49966, 13.86245],
+     "ring": [[100.49962, 13.86264], [100.499783, 13.862601], [100.499666, 13.86214], [100.499622, 13.861878], [100.498906, 13.861986], [100.498949, 13.862279], [100.499513, 13.862205], [100.49962, 13.86264]],
+     "upper": {
+      "from": 6,
+      "ring": [[100.499618, 13.86264], [100.499781, 13.862601], [100.499671, 13.862174], [100.499649, 13.862018], [100.498943, 13.862122], [100.498958, 13.86227], [100.499039, 13.862266], [100.499122, 13.862266], [100.499459, 13.862214], [100.499454, 13.862184], [100.499481, 13.86218], [100.499484, 13.862202], [100.499532, 13.862195], [100.499541, 13.862253], [100.499535, 13.862305], [100.499618, 13.86264]]
+     }
+    }
+   ],
+   "plan": "scripts/site-plans/supalai-veranda-rattanathibet.plan.json"
+  }
+ ]
+}

@@ -286,7 +286,7 @@ export function decodeRecords(json, data) {
       pricedFloors: C.pf?.[i] || 0, topFloor: C.tf?.[i] ?? null,
       // Units in the Department of Lands' register, when the name joins one registration for sure; `unitsAtLeast`: more may belong to it.
       units: C.un?.[i] ?? null, unitsAtLeast: atLeast.has(i),
-      link: linkOf(C.lk?.[i], C.lv?.[i] === 1), held: C.lv?.[i] === 2};
+      link: linkOf(C.lk?.[i], C.lv?.[i] === 1, json.plans?.[id], json.named?.[id]), held: C.lv?.[i] === 2};
     // National tiers (0–4) of the record's own median and of its highest price; null without a residential price.
     r.tier = r.res && scale ? scale.tierOf(r.res.median) : null;
     r.maxTier = r.res && scale ? scale.tierOf(r.res.max) : null;
@@ -304,19 +304,24 @@ export function decodeRecords(json, data) {
   return {meta: json.meta || {}, records, byId, byDistrict, counted: records.filter(r => r.counted), waiting: records.filter(r => !r.counted)};
 }
 
-/** How a building was tied to a record (scripts/building_checks.py LINK_METHODS): its name in OpenStreetMap; its position, size and floors; or a check of that one record or of its evidence. */
-export const LINK_METHODS = Object.freeze(['name', 'size', 'checked']);
+/** How a building was tied to a record (scripts/building_checks.py LINK_METHODS): its name in OpenStreetMap; its position, size and floors; a check of that one record or of its evidence; or the site plan its project publishes. */
+export const LINK_METHODS = Object.freeze(['name', 'size', 'checked', 'plan']);
 /**
  * The 3D building(s) of a record from the data's study: {how, metres (from the list's point), p (0–1), shared (how many records
  * the same building answers to, 0 for this record alone), points ([lon, lat] inside each building; the main one first after a
  * check), agreed (at least two kinds of evidence name this building, and none another)}; null when none matches well
- * enough. Only a building no other record matches is the record's own (`own`).
+ * enough. Only a building no other record matches is the record's own (`own`). `shapes`: the buildings themselves, for a record
+ * whose buildings no map holds yet ({name in the list, floors, ring, base?: the wider outline below floor `from`}, in the order of
+ * `points`; scripts/building-plans.json). `names`: the name the list gives each building, in the order of `points`, where the
+ * evidence says which building is which (scripts/building-links.json `inList`).
  */
-function linkOf(v, agreed) {
+function linkOf(v, agreed, plan, names) {
   if (!Array.isArray(v)) return null;
   const points = [];
   for (let i = 4; i + 1 < v.length; i += 2) points.push([v[i] / 1e5, v[i + 1] / 1e5]);
-  return {how: LINK_METHODS[v[0]] || 'size', metres: v[1], p: v[2] / 100, shared: v[3] || 0, own: !v[3], agreed, points};
+  const ringOf = at => at.flatMap((x, k) => (k % 2 ? [] : [[x / 1e6, at[k + 1] / 1e6]]));
+  const shapes = (plan || []).map(([name, floors, ...at]) => (Array.isArray(at[0]) ? {name, floors, ring: ringOf(at[2]), base: ringOf(at[0]), from: at[1]} : {name, floors, ring: ringOf(at)}));
+  return {how: LINK_METHODS[v[0]] || 'size', metres: v[1], p: v[2] / 100, shared: v[3] || 0, own: !v[3], agreed, points, ...(shapes.length ? {shapes} : {}), ...(names?.length === points.length ? {names} : {})};
 }
 /** What the page knows of a record's place: 'agreed' (a building of its own the evidence agrees on), 'likely' (one of its own, not yet backed twice), 'address' (the list's reference point alone). */
 export const placeLevel = r => (r?.link?.own ? (r.link.agreed ? 'agreed' : 'likely') : 'address');

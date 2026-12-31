@@ -1,6 +1,6 @@
 # CityMETER Condominium — data method
 
-Release 0.3.0 · 2026-12-31 · data read 2026-12-24 (buildings on the base map read 2026-12-25; the whole study read against other evidence on 2026-12-31, 3 records looked at one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
+Release 0.3.1 · 2026-12-31 · data read 2026-12-24 (buildings on the base map read 2026-12-25; the whole study read against other evidence on 2026-12-31, 3 records looked at one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
 
 **สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการนับเข้าเขตหรืออำเภอแล้ว** และ **499 รายการรอตรวจพื้นที่** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
 
@@ -95,12 +95,28 @@ Since 0.2.7 a third way comes before both:
 Since 0.3.0 the whole study is read against evidence that does not depend on its score (`scripts/building-links.json`, read 2026-12-31): the project's name, the levels and the grounds in OpenStreetMap, the number of buildings of the list, and where the pins of public listing and developer pages stand (read to compare, never published). The distance from the list's point and a modelled height never count as evidence. Three outcomes:
 
 - **put in or put right** — 112 records whose building at least two kinds of facts agree on: 64 moved to it from another building, 48 had none before. Every one was read a second time against the element's own name, levels and grounds; 10 further proposals were turned down in that reading (4 stood on another building, 6 were not proven). Eight of the 112 are one building of a project of several, and the page says how many of the list's buildings are known. Five have no point of their own on the page, because the list names another district than the one their point stands in: they stand on their building;
-- **agreed** — 567 records whose building of the study is backed by two of those kinds of facts and contradicted by none;
-- **taken back** — 586 records whose building of the study those facts contradict: the public pins stand elsewhere, the levels do not fit, the building carries the name of another place, or it stands outside the project's own grounds. The page shows the list's address and says why there is no building.
+- **agreed** — 561 records whose building of the study is backed by two of those kinds of facts and contradicted by none;
+- **taken back** — 538 records (536 after the plans below) whose building of the study those facts contradict: the public pins stand elsewhere, the levels do not fit, the building carries the name of another place, or it stands outside the project's own grounds. The page shows the list's address and says why there is no building.
+
+In 0.3.1 the search no longer starts at the list's point. The project's name was looked for on every named ground and named building of OpenStreetMap in the record's district, or within 1.5 km of its point (the national extract of 24 November 2026: 1,005 grounds, 8,839 buildings), and for the tallest condominiums without a name there, on public pages of the project and of two listing sites or more. Every pair was read one by one, then checked again by a script against the element itself: it exists and is a building, it stands in the district the list states, its levels are 0.6 to 1.6 times the top floor of the list, every residential building of the list has its own, and no other record holds it. That puts in 224 records: 116 had no building before, 40 stood on another one, 11 gain the rest of their buildings and 57 stay where they are with two kinds of evidence behind them now. `scripts/building-links.json` then holds 336 records.
+
+- **Which building is which.** Where the map labels the buildings of a project (A, B, 1, 2) as the list does, the row keeps the label (`inList`, all of a record or none) and `data/records.json` carries it (`named`, 36 records): each building shows the floors of its own list. A part that holds several of the points is their shared base: it belongs to no list and stays grey.
+- **By number alone.** 24 projects are known by name and grounds, and the grounds hold exactly as many home-sized buildings as the list has, but nothing says which is which. The record gets them all; they are coloured floor by floor only when the lists are the same or the storeys tell them apart, else in the record's middle price.
+- **Six taken back.** The levels the map now states for them are at least twice the list's top floor (21 against 8, 20 against 7, 25 against 7, 32 against 7, 29 against 14 twice), so the name or the pin that had spoken for them is not enough.
+- **Left out:** a project of which only some buildings are labelled, two records that answer to one building, and a building in another district than the list states. They wait for more evidence.
+
+Since 0.3.1 a building no map holds yet can be drawn from **the site plan its project publishes** (`scripts/building-plans.json`; 2 records so far, พาร์ค ออริจิ้น ทองหล่อ, at the owner's request, and ศุภาลัย เวอเรนด้า รัตนาธิเบศร์). The first one shows how:
+
+- the plan is the project's own; its scale follows from the area of the land the project states (5-3-90.9 rai = 9,563.6 m² → 0.285 m a pixel of the picture), and its turn from the road it stands on;
+- at least two sources that do not depend on the plan have to put the buildings on the same spot. Two pins of one register are one source. Here three do: towers B and C in a public register of tall buildings, each 3 m from the plan's; the gate on Soi Thong Lo 10 in OpenStreetMap, 9 m from the plan's gate; and the blocks CityMETER Building V4 has on that land, which hold 90 % of the drawn footprints. The page says a building may be about 9 m off, the source that agrees least included;
+- a building is drawn by two outlines, both rectangles without their steps: the base from the site plan (about 47 × 23 m) up to the floor below the first one with rooms (counted in the list's own floors, so a half floor such as 0.5 counts too), and the tower from the project's own plan of a floor with rooms (about 37 × 20 m), laid over the base by the stairs and lifts that both sheets show. The areas printed on the rooms give the size of the tower a second time: 671 and 565 m² for B and C against 752 and 631 drawn. Where the base ends is in the appraisal list itself: parking on floors 1–9, 1–14 and 1–15 of the three. The height is the project's number of floors (39, 53 and 59) times the 3.2 m of the page, and the page says it is an estimate: published heights of the tallest tower differ by 40 m, so none is taken;
+- what was measured on the plan is kept (`scripts/site-plans/`), and `python3 scripts/site-plans/place_plan.py <plan>.json --entry entry.json` (numpy, shapely) gives the same row again. The method was given to a second reader without the answer: it put the three towers 2 to 4 m from these;
+- the second record was measured by another reader with the same steps, then placed again here with the same tool and its outlines laid over the published plan: one L-shaped building of 33 floors, a base up to the fifth and rooms from the sixth, as the appraisal list has them. Three other sources put it there: the pin on the project's own page and the pin of a home portal, 6 m each, and the gate on Rattanathibet Road in OpenStreetMap, 10 m. Seven other plans did not pass and are not used;
+- each building carries the name the list gives it, so each shows its own prices floor by floor. The plan's page is linked on the panel. When OpenStreetMap draws the buildings itself, the record leaves this file.
 
 A building taken back is no longer claimed by that record: 77 records that had shared one with such a record now stand on it alone, as a probable building.
 
-The page starts every statement with one of three things it knows of a record's place: **the evidence agrees on the building** (601 records alone on theirs), **the probable building** (2,249: the same name or the study's score, without a second kind of evidence), **the address only** (5,709).
+The page starts every statement with one of three things it knows of a record's place: **the evidence agrees on the building** (826 records alone on theirs), **the probable building** (2,184: the same name or the study's score, without a second kind of evidence), **the address only** (5,549).
 
 **Why the three were wrong (0.2.7).** The list's point is where its address was found, often the entrance or the road, not the building. For one project the tower stands 105 m from the point, farther than any building the study took by size, and the record of 46 floors got two commercial rows of four floors beside the entrance instead: the floors were one part of the score and could not refuse a building. Two other records share one point; the point stands on one of their two towers, the other tower stands 107 m away, and both records were scored on the first. The same causes reach other records. Of the 889 links whose building has its floors or height stated in OpenStreetMap, 65 (7%) give a building lower than 2.2 m for each floor of the list (read 2026-12-30 from the study's own table). A modelled height cannot refuse a building: at 31 buildings of central Bangkok known by their name and without stated floors, 14 have a modelled height below that line although the building is the right one. The other links are not changed in this release.
 
@@ -110,15 +126,15 @@ The page starts every statement with one of three things it knows of a record's 
 
 | Link status | Records | On the page |
 |---|---|---|
-| own — a building no other record matches | 2,850 | a solid disc on the building; the 3D building is drawn (§12) |
-| shared — a building other records match too | 2,075 | the ring stays at the list's point; the panel says how many records match the building |
-| taken back — the evidence contradicts the study's building | 586 | ring; “รู้แค่ที่อยู่ · อาคารที่เคยแสดงขัดกับหลักฐาน / address only · the building shown before is contradicted by the evidence” |
-| named as another record's in OpenStreetMap | 7 | ring |
-| below the threshold | 1,702 | ring; “รู้แค่ที่อยู่ · ยังไม่พบอาคารที่ตรงพอ / address only · no building matches well enough yet” |
-| no building near the point | 559 | ring |
-| no drawn point | 780 | no mark |
+| own — a building no other record matches, two of them drawn from their project's plan | 3,010 | a solid disc on the building; the 3D building is drawn (§12) |
+| shared — a building other records match too | 2,025 | the ring stays at the list's point; the panel says how many records match the building |
+| taken back — the evidence contradicts the study's building | 536 | ring; “รู้แค่ที่อยู่ · อาคารที่เคยแสดงขัดกับหลักฐาน / address only · the building shown before is contradicted by the evidence” |
+| named as another record's in OpenStreetMap | 9 | ring |
+| below the threshold | 1,661 | ring; “รู้แค่ที่อยู่ · ยังไม่พบอาคารที่ตรงพอ / address only · no building matches well enough yet” |
+| no building near the point | 545 | ring |
+| no drawn point | 773 | no mark |
 
-The 4,925 published links (430 by name, 4,380 by size, 115 by a check) name 4,368 buildings; 592 records are linked to several buildings. In `data/records.json`, `lk` holds the link and `lv` what backs it (1: at least two kinds of evidence agree; 2: taken back). A link is a match read at the desk, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
+The 5,035 published links (408 by name, 4,286 by size, 339 by a check, 2 from a plan) name 4,642 buildings; 635 records are linked to several buildings. In `data/records.json`, `lk` holds the link, `lv` what backs it (1: at least two kinds of evidence agree; 2: taken back) and `named` which building of a project is which. A link is a match read at the desk, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -227,3 +243,9 @@ What is read from each tab and column is declared in `scripts/dataset.json`. The
 ## Counting the use of the page (release 0.2.9)
 
 When the page is left, one line of numbers goes to citymeter.pages.dev itself: which page, its language, a small or a wide screen, opened from another page of the site, by a link or by itself, first time, again or often, the seconds it was on screen, and how many times something was opened, found by typing, shared, kept, compared or followed (`js/shell/tally.js` holds the whole list). There is no name of a place in it, no words typed, no address, no code for a reader or a device, and no cookie; nothing ties one line to another. The lines are kept for up to three months, and totals after that. A line under the answer says so and turns it off for that browser; a browser that asks not to be tracked is not counted, and neither is a copy of the page on another site.
+
+## Where they gather, and what stands round them (release 0.3.1)
+
+- **Neighbourhoods.** 334 places where 1,637 of this page's projects stand together, from `data/market/zones/condominium.json` of CityMETER · Administrative Area (its DATA_METHOD, section 28). They are drawn from the points of this page; the outline follows the buildings, about 11 m outside them, and is a draft: no administrative area, and no name of its own unless the registry of neighbourhoods has one. Standing near is an observation, not a cause.
+- **What stands round them** (`why`): up to 900 places of this kind, each set against two businesses of another kind in the same district, like it inside or outside a shopping centre. Only what differs clearly is said, with the middle value of either side.
+- **Where it is heading.** Registered people of the subdistrict (Department of Provincial Administration) since December 2018, and the middle of a projection to December 2030. Never the people who pass by, and no forecast of this kind of place.

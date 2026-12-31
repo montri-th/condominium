@@ -1,0 +1,114 @@
+{
+ "project": "ศุภาลัย เวอเรนด้า รัตนาธิเบศร์",
+ "record": "85687d4f-131e-4274-9f46-76e9fc39c7a8",
+ "source": {
+  "th": "ผังโครงการบนหน้าทางการของศุภาลัย เวอเรนด้า รัตนาธิเบศร์",
+  "en": "the master plan on the official page of Supalai Veranda Rattanathibet",
+  "url": "https://www.supalai.com/project/condo/%E0%B8%A8%E0%B8%B8%E0%B8%A0%E0%B8%B2%E0%B8%A5%E0%B8%B1%E0%B8%A2-%E0%B9%80%E0%B8%A7%E0%B8%AD%E0%B9%80%E0%B8%A3%E0%B8%99%E0%B8%94%E0%B9%89%E0%B8%B2-%E0%B8%A3%E0%B8%B1%E0%B8%95%E0%B8%99%E0%B8%B2%E0%B8%98%E0%B8%B4%E0%B9%80%E0%B8%9A%E0%B8%A8%E0%B8%A3%E0%B9%8C/",
+  "readOn": "2026-12-31"
+ },
+ "plan": {
+  "note": "pixels of the master plan as published, 1,080 × 640; 5-3-1.7 rai = 9,206.8 m². One L-shaped building: the ground outline takes in the base under the pool deck; the tower is read from the plan of the sixth floor and laid over the base by the lifts that both sheets show",
+  "landM2": 9206.8,
+  "plot": [
+   [633, 98],
+   [703, 114],
+   [694, 214],
+   [723, 218],
+   [705, 582],
+   [348, 581],
+   [362, 389],
+   [416, 382],
+   [468, 377],
+   [545, 374],
+   [607, 343]
+  ],
+  "north": 350,
+  "road": [
+   [448, 53],
+   [752, 129]
+  ],
+  "gate": [641, 156],
+  "buildings": [
+   {
+    "onPlan": "1",
+    "inList": "",
+    "floors": 33,
+    "px": [
+     [643, 234],
+     [702, 239],
+     [687, 410],
+     [686, 506],
+     [430, 506],
+     [429, 399],
+     [630, 395]
+    ],
+    "upper": {
+     "from": 6,
+     "sheet": "the plan of the sixth floor",
+     "px": [
+      [670, 5],
+      [806, 17],
+      [772, 378],
+      [774, 508],
+      [192, 510],
+      [185, 388],
+      [251, 381],
+      [318, 371],
+      [596, 372],
+      [596, 397],
+      [618, 397],
+      [618, 378],
+      [657, 378],
+      [657, 330],
+      [646, 288]
+     ],
+     "core": [618, 361, 678, 418],
+     "coreOnPlan": [620, 390, 646, 415],
+     "rooms": [
+      {
+       "m2": 47.5,
+       "box": [318, 372, 362, 435]
+      },
+      {
+       "m2": 47.5,
+       "box": [362, 372, 405, 435]
+      },
+      {
+       "m2": 47.5,
+       "box": [405, 372, 448, 435]
+      }
+     ]
+    }
+   }
+  ],
+  "upperNote": "the first floor with rooms from the appraisal list of the Treasury Department: 6; parking and shops below"
+ },
+ "map": {
+  "near": [100.4994754, 13.862209],
+  "listPoint": [100.4995, 13.86301],
+  "road": [
+   [100.499382, 13.863242],
+   [100.4996393, 13.863136]
+  ],
+  "gate": {
+   "at": [100.4995558, 13.8628768],
+   "from": "OpenStreetMap",
+   "what": "the gate on Rattanathibet Road in OpenStreetMap, node/10755520178"
+  },
+  "points": [
+   {
+    "onPlan": "1",
+    "at": [100.4994754, 13.862209],
+    "from": "the project's own page",
+    "what": "the pin on the project's own page"
+   },
+   {
+    "onPlan": "1",
+    "at": [100.4993975, 13.8622904],
+    "from": "a public home portal",
+    "what": "the pin of a public home portal"
+   }
+  ]
+ }
+}

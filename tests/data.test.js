@@ -144,7 +144,7 @@ test('a counted record whose list names another district stands in the list’s 
     const here = index.byId.get(r.district);
     assert.ok(here.name !== r.other.district || index.provinceById.get(r.province).name !== r.other.province, `${r.id}: the two statements differ`);
   }
-  assert.equal(moved.filter(r => r.link).length, 5, 'five of them have a known building');
+  assert.equal(moved.filter(r => r.link).length, 10, 'ten of them have a known building');
   // The example the rule was made for: a condominium named after Sukhumvit 52 no longer stands in Pathum Wan.
   const named = moved.find(r => r.name === 'ควินทารา อาเท่ สุขุมวิท 52');
   assert.deepEqual([named.district, named.other.district, named.other.sub], ['1009', 'ปทุมวัน', 'ปทุมวัน']);
@@ -360,20 +360,20 @@ test('floor files agree with the record: the lowest and the highest residential 
 test('buildings: a link is published by the same name, by a check, or from probability 0.5; one that several records match is nobody’s own', () => {
   const {raw, records} = load();
   const c = raw.meta.counts.links;
-  assert.deepEqual([c.own, c.shared, c.held, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [2850, 2075, 586, 7, 1702, 559, 780]);
-  assert.deepEqual([c.agreed, c.byName, c.bySize, c.byCheck, c.severalBuildings], [601, 430, 4380, 115, 592]);
+  assert.deepEqual([c.own, c.shared, c.held, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [3010, 2025, 536, 9, 1661, 545, 773]);
+  assert.deepEqual([c.agreed, c.byName, c.bySize, c.byCheck, c.byPlan, c.severalBuildings], [826, 408, 4286, 339, 2, 635]);
   assert.equal(c.own + c.shared + c.held + c.named_as_another_record + c.below_threshold + c.no_building_near + c.no_point, N, 'every record has one link status');
   const owners = new Map();
   let own = 0, shared = 0;
   for (const r of records.records) {
     if (!r.link) { assert.equal(ownBuildings(r), null); continue; }
-    assert.ok(r.at || r.link.how === 'checked', `${r.id}: a link starts from a drawn point, or from a check`);
-    assert.ok(['name', 'checked'].includes(r.link.how) || r.link.p >= raw.meta.building.minProbability, r.id);
+    assert.ok(r.at || ['checked', 'plan'].includes(r.link.how), `${r.id}: a link starts from a drawn point, from a check or from a plan`);
+    assert.ok(['name', 'checked', 'plan'].includes(r.link.how) || r.link.p >= raw.meta.building.minProbability, r.id);
     assert.ok(r.link.points.length >= 1, r.id);
     if (r.link.own) { own++; assert.deepEqual(ownBuildings(r), r.link.points); for (const p of r.link.points) { const k = p.join(); assert.ok(!owners.has(k), `${r.id}: the building at ${k} is another record's own`); owners.set(k, r.id); } }
     else { shared++; assert.ok(r.link.shared >= 2, r.id); assert.equal(ownBuildings(r), null, 'a shared building is not the record’s own'); }
   }
-  assert.deepEqual([own, shared], [2850, 2075]);
+  assert.deepEqual([own, shared], [3010, 2025]);
   const check = records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e');
   assert.deepEqual([check.link.how, check.link.own, check.link.points.length, check.topFloor, check.units, check.tier], ['size', true, 1, 33, 266, 4]);
   // The study's map names stay out of the public files: a link holds numbers only, the words of meta.building name no building.
@@ -416,7 +416,9 @@ test('the data names its sources by title, tab, date and SHA-256 — never by a 
   assert.equal(m.building.readOn, '2026-12-25');
   assert.match(m.building.studySha256, /^[0-9a-f]{64}$/);
   assert.equal(m.units.tab, '16_PLACE_HISTORY_DOL_CONDO');
-  for (const text of [JSON.stringify(m), JSON.stringify(recordsRaw.meta), JSON.stringify(pointsRaw.meta), JSON.stringify(readJSON('data/floors/00.json').meta)]) {
+  // The one address the data carries: the project's own page a site plan was read on (scripts/building-plans.json), which the panel links to.
+  const plans = Object.fromEntries(Object.entries(m.building.plans.records).map(([id, {url, ...p}]) => { assert.match(url, /^https:\/\/[\w./%-]+$/); return [id, p]; }));
+  for (const text of [JSON.stringify({...m, building: {...m.building, plans}}), JSON.stringify(recordsRaw.meta), JSON.stringify(pointsRaw.meta), JSON.stringify(readJSON('data/floors/00.json').meta)]) {
     assert.doesNotMatch(text, /https?:\/\//, 'no address in the meta');
     assert.doesNotMatch(text, /\/home\/|\/mnt\/|\.csv|\.xlsx/, 'no file path or file name of an input');
   }

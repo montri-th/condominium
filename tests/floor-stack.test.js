@@ -114,6 +114,25 @@ test('a tower and several low buildings of one list: the tower takes its own, th
   assert.deepEqual(stackPlan({features: [high, held], set: setOf(tower('A', 48), tower('B', 5)), link: own}).buildings.map(b => [b.name, b.estimated]), [['A', false], ['B', true]]);
 });
 
+test('where the evidence says which building is which, each takes the floors of its own list; the base they share stays grey and belongs to none', () => {
+  const link = {how: 'checked', own: true, shared: 0, names: ['B', 'A']}, set = setOf(tower('A', 30, 90000), tower('B', 30, 40000));
+  // Two towers of the same height and the same number of floors: no figure tells them apart, the labels do.
+  const plan = stackPlan({features: [part(0, 96), part(1, 96, {dx: 60})], set, link});
+  assert.deepEqual([plan.mode, plan.why, plan.base, plan.buildings.map(b => [b.point, b.name, b.names, b.slots])], ['floors', '', undefined, [[0, 'B', ['B'], 30], [1, 'A', ['A'], 30]]]);
+  assert.equal(stackPlan({features: [part(0, 96), part(1, 96, {dx: 60})], set, link: {how: 'checked', own: true, shared: 0}}).mode, 'median', 'without the labels nobody can say');
+  // A podium that holds the points of both towers is drawn once, grey, and no list colours it.
+  const x = 100.5, y = 13.7, east = m => m / 108000, north = m => m / 110574;
+  const podium = point => ({type: 'Feature', properties: {site_point: point, height_m: 20, base_m: 0}, geometry: {type: 'Polygon', coordinates: [[[x - east(10), y - north(10)], [x + east(90), y - north(10)], [x + east(90), y + north(30)], [x - east(10), y + north(30)], [x - east(10), y - north(10)]]]}});
+  const points = [[x + east(10), y + north(10)], [x + east(70), y + north(10)]], on = {...link, points};
+  const based = stackPlan({features: [podium(0), part(0, 96, {base: 20}), podium(1), part(1, 96, {dx: 60, base: 20})], set, link: on});
+  assert.deepEqual([based.mode, based.base.length, based.buildings.map(b => [b.name, b.parts.length])], ['floors', 1, [['B', 1], ['A', 1]]]);
+  const drawn = stackFeatures(based, {colourOf: () => '#123456', neutral: '#D5DAD6'}).features, base = drawn.filter(f => f.properties.role === 'base');
+  assert.deepEqual(base.map(f => [f.properties.color, f.properties.base, f.properties.top, f.properties.point]), [['#D5DAD6', 0, 20.5, -1]], 'one grey base, a little above its own roof');
+  assert.ok(drawn.filter(f => f.properties.role === 'floor').every(f => f.properties.top > 20), 'no floor of a list inside the base');
+  // A building the list prices nothing in stays without floors; the other keeps its own.
+  assert.deepEqual(stackPlan({features: [part(0, 96), part(1, 20, {dx: 60})], set: setOf(tower('B', 30)), link: {...link, names: ['B', 'Parking']}}).buildings.map(b => b.name), ['B']);
+});
+
 test('the slabs: one per floor in the colour of its price, grey without one, the floor being read between two ink rims', () => {
   const {data} = load(), colourOf = v => data.scale.fillOf(v);
   const plan = stackPlan({features: [part(0, 120)], set: checkSet(), link: {how: 'size', own: true, shared: 0}});

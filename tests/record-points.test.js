@@ -40,8 +40,8 @@ test('the decoder attaches a point only to a record with a drawn point, groups t
 test('the marks: a disc on the building of a record tied to its own, a ring at the reference point for every other record', () => {
   const {data, records, points} = load();
   const marks = marksOf(points), tied = marks.filter(m => m.tied), loose = marks.filter(m => !m.tied);
-  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5584, 2850, 2734, 1017]);
-  assert.equal(marks.reduce((n, m) => n + m.records.length, 0), 7779, 'every record with a drawn point has one mark, and so do the 5 whose point is held back but whose building is known');
+  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5634, 3010, 2624, 993]);
+  assert.equal(marks.reduce((n, m) => n + m.records.length, 0), 7786, 'every record with a drawn point has one mark, and so do the 12 whose point is held back but whose building is known');
   assert.equal(new Set(marks.map(m => m.key)).size, marks.length);
   for (const m of tied) {
     assert.equal(m.records.length, 1, 'a building is one record’s own');
@@ -53,8 +53,8 @@ test('the marks: a disc on the building of a record tied to its own, a ring at t
     for (const r of m.records) assert.equal(ownBuildings(r), null, 'no record of a ring has a building of its own');
   }
   const all = markCollection(marks, {scale: data.scale});
-  assert.equal(all.features.length, 5584);
-  assert.equal(all.features.reduce((n, f) => n + f.properties.n, 0), 7779);
+  assert.equal(all.features.length, 5634);
+  assert.equal(all.features.reduce((n, f) => n + f.properties.n, 0), 7786);
   assert.ok(all.features.every(f => f.properties.focus === 1), 'no focus given: every mark full size');
   // Colour = the national scale at the record's own median; a mark without a residential price is neutral and has no value.
   const without = all.features.filter(f => f.properties.v == null);
