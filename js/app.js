@@ -68,6 +68,8 @@ import {createCodec, createNavigator, parseTime} from './shell/url.js';
 import {LANG} from './shell/i18n.js';
 import {REGISTRATIONS_FILE, REGISTRATIONS_MONTH_FILE, REGISTRATIONS_MONTH_UNITS_FILE, REGISTRATIONS_ID, REGISTRATIONS_MONTH_ID, REGISTRATIONS_MONTH_UNITS_ID, POPULATION_ID, trendAt, provinceAt as trendProvince, populationFile, populationDoc, monthlyDocs, registrationsBlock, populationBlock, trendSources, validTrend, registrationsAllZero} from './trend-view.js';
 import {pageTitle} from './shell/title.js';
+import {installFinder} from './shell/finder.js';
+import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
@@ -1919,6 +1921,8 @@ async function init() {
     try { $('theme').value = localStorage.getItem(THEME_KEY) || 'auto'; } catch {}
     applyTheme();
     wireEvents();
+    // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
+    state.finder = installFinder({register: FIND, context: async () => { await ensureRecords(); return {data: state.data, records: state.records, index: state.index}; }});
     $('toggle-insights').textContent = t('เปิดกราฟ', 'Open charts');
     update();
     ensureFor(state.panel.mode);

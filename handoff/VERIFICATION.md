@@ -1,4 +1,6 @@
-# Verification record — release 0.2.7 (2026-12-30)
+# Verification record — release 0.2.8 (2026-12-31)
+
+**Release 0.2.8 (2026-12-31, cache tag `20261231-r1`):** citymeter-shell 0.11.0: a name typed opens what it means, every view has a short link to send, a place can be kept and set beside another, and the market section says its findings as cards with the people who live round a point. No data file changes. This demo's own tests pass.
 
 **Release 0.2.7 (2026-12-30, cache tag `20261230-r1`):** three records stand on their own buildings after a check of each one (`scripts/building-checks.json`). Of the 71 files of `data/` three change: `records.json` (the `lk` of three records), `condos.json` (`meta.counts.links`, `meta.building`) and `build-report.json`. The links were worked out twice and are the same: by `scripts/apply-building-checks.py` from the published files, and by the rule of the full build over the whole study put together again from the research sheet's own tables (7,367 rows), which first gave the 8,559 link rows and the counts of release 0.2.6 without a difference. This demo's own tests pass (322).
 

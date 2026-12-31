@@ -1,6 +1,6 @@
 # CityMETER Condominium — data method
 
-Release 0.2.7 · 2026-12-30 · data read 2026-12-24 (buildings on the base map read 2026-12-25; 3 records checked one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
+Release 0.2.8 · 2026-12-31 · data read 2026-12-24 (buildings on the base map read 2026-12-25; 3 records checked one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
 
 **สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการผ่านเกณฑ์นับของทะเบียนวิจัย** และ **499 รายการรอตรวจ** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
 
@@ -206,3 +206,9 @@ python3 -I scripts/build-data.py --master <export of the research master> --mast
 When only a check was added to `scripts/building-checks.json`, `python3 -I scripts/apply-building-checks.py` brings `data/` up to date without the inputs above: it changes the links, their counts and the build report, and nothing else. It stops and asks for a full build when a check was taken away or moves a record off a building it had by name. `--check` writes nothing and says whether the files are up to date.
 
 What is read from each tab and column is declared in `scripts/dataset.json`. The builder stops when a SHA-256 does not match, when an id of the register is missing from the export, or when a waiting record's district label does not resolve. `--check` builds into a temporary folder and compares it with `data/` byte for byte (70 files). `--sheet` writes four tables for the research sheet, one row per record: the building links, the price summary, the units join and the floor names that are not placed. `data/build-report.json` records the counts, the hashes and example ids for the research sheet. `python3 -I scripts/floor_labels.py` runs the worked cases of the floor-name reader.
+
+## Names, links and people round a point (release 0.2.8)
+
+- **A name typed.** The list under the search box is made in the browser from the data of this page (`js/find.js`) and from the names of provinces, districts and subdistricts of CityMETER · Administrative Area (`data/market/names.json`). A name written another way, on the other keyboard layout or with a word one or two keys off is still found; a guess stands apart under its own heading. A press opens the view the name means, and nothing in the data changes.
+- **People round a point.** About how many people live within a distance of a point comes from CityMETER · Resident: the registered people of November 2026, shared over the buildings that should be homes, in squares of about 180 m. It is an estimate, rounded to two figures. It says nothing about who passes by, who buys, or tenants and workers registered elsewhere.
+- **Kept places.** A place kept with «เก็บ» stays in the reader's own browser. Nothing is sent anywhere.
