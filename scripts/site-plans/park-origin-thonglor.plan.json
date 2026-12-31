@@ -1,0 +1,412 @@
+{
+ "project": "พาร์ค ออริจิ้น ทองหล่อ",
+ "record": "b96a046e-d74c-4978-9d0d-b4400c6fc6ef",
+ "source": {
+  "th": "ผังโครงการบนหน้าทางการของพาร์ค ออริจิ้น ทองหล่อ",
+  "en": "the master plan on the official page of Park Origin Thonglor",
+  "url": "https://origin.co.th/th/condo/park-origin-thonglor",
+  "readOn": "2026-12-31"
+ },
+ "plan": {
+  "note": "pixels of the plan picture as it was shown 1,056 px wide; 5-3-90.9 rai = 9,563.6 m²",
+  "landM2": 9563.6,
+  "plot": [
+   [
+    228,
+    126
+   ],
+   [
+    273,
+    157
+   ],
+   [
+    347,
+    151
+   ],
+   [
+    448,
+    191
+   ],
+   [
+    493,
+    181
+   ],
+   [
+    563,
+    208
+   ],
+   [
+    607,
+    262
+   ],
+   [
+    657,
+    220
+   ],
+   [
+    706,
+    219
+   ],
+   [
+    734,
+    270
+   ],
+   [
+    815,
+    292
+   ],
+   [
+    804,
+    335
+   ],
+   [
+    677,
+    303
+   ],
+   [
+    602,
+    583
+   ],
+   [
+    189,
+    228
+   ]
+  ],
+  "north": 270,
+  "road": [
+   [
+    855,
+    143
+   ],
+   [
+    731,
+    612
+   ]
+  ],
+  "gate": [
+   809,
+   313
+  ],
+  "buildings": [
+   {
+    "onPlan": "A",
+    "inList": "เอ",
+    "floors": 39,
+    "box": [
+     447,
+     382,
+     612,
+     463
+    ],
+    "upper": {
+     "from": 10,
+     "sheet": "Facilities Plan A38 with the garden beside it: the outline of the rooms’ floors is not published, its size is that of building B",
+     "box": [
+      722,
+      457,
+      1099,
+      654
+     ],
+     "core": [
+      858,
+      538,
+      1060,
+      590
+     ],
+     "ground": {
+      "sheet": "Facilities Plan A2",
+      "box": [
+       352,
+       171,
+       1184,
+       584
+      ],
+      "core": [
+       682,
+       375,
+       1044,
+       467
+      ]
+     }
+    }
+   },
+   {
+    "onPlan": "B",
+    "inList": "บี",
+    "floors": 53,
+    "box": [
+     332,
+     281,
+     497,
+     361
+    ],
+    "upper": {
+     "from": 15,
+     "sheet": "Floor Plan B16, 18-31, 49-51",
+     "box": [
+      466,
+      229,
+      1095,
+      563
+     ],
+     "core": [
+      608,
+      370,
+      954,
+      460
+     ],
+     "ground": {
+      "sheet": "Facilities Plan B (lobby)",
+      "box": [
+       372,
+       177,
+       1156,
+       558
+      ],
+      "core": [
+       684,
+       366,
+       1026,
+       457
+      ]
+     },
+     "rooms": [
+      {
+       "m2": 32.5,
+       "box": [
+        799,
+        230,
+        889,
+        342
+       ]
+      },
+      {
+       "m2": 45.0,
+       "box": [
+        981,
+        245,
+        1091,
+        373
+       ]
+      },
+      {
+       "m2": 32.0,
+       "box": [
+        981,
+        467,
+        1091,
+        561
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "onPlan": "C",
+    "inList": "ซี",
+    "floors": 59,
+    "box": [
+     234,
+     178,
+     405,
+     258
+    ],
+    "upper": {
+     "from": 16,
+     "sheet": "Floor Plan C27-46",
+     "box": [
+      465,
+      202,
+      1057,
+      572
+     ],
+     "core": [
+      468,
+      315,
+      889,
+      415
+     ],
+     "ground": {
+      "sheet": "Facilities Plan C (lobby)",
+      "box": [
+       417,
+       160,
+       1198,
+       533
+      ],
+      "core": [
+       637,
+       258,
+       1003,
+       345
+      ]
+     },
+     "rooms": [
+      {
+       "m2": 32.5,
+       "box": [
+        808,
+        445,
+        908,
+        571
+       ]
+      },
+      {
+       "m2": 32.5,
+       "box": [
+        706,
+        445,
+        806,
+        571
+       ]
+      },
+      {
+       "m2": 33.0,
+       "box": [
+        498,
+        445,
+        601,
+        571
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "upperNote": "the first floor with rooms from the appraisal list of the Treasury Department: A 10, B 15, C 16; parking below"
+ },
+ "map": {
+  "near": [
+   100.5847,
+   13.7325
+  ],
+  "listPoint": [
+   100.58226,
+   13.73171
+  ],
+  "road": [
+   [
+    100.58415,
+    13.73168
+   ],
+   [
+    100.58455,
+    13.73153
+   ]
+  ],
+  "gate": {
+   "at": [
+    100.58455,
+    13.73153
+   ],
+   "what": "the gate on Soi Thong Lo 10 in OpenStreetMap, way/1476111036",
+   "from": "OpenStreetMap"
+  },
+  "points": [
+   {
+    "onPlan": "B",
+    "at": [
+     100.584668,
+     13.732568
+    ],
+    "what": "a public register of tall buildings",
+    "from": "a public register of tall buildings"
+   },
+   {
+    "onPlan": "C",
+    "at": [
+     100.584942,
+     13.7328
+    ],
+    "what": "a public register of tall buildings",
+    "from": "a public register of tall buildings"
+   }
+  ],
+  "footprints": {
+   "what": "the blocks of CityMETER Building V4 on the same land",
+   "rings": [
+    [
+     [
+      100.584619,
+      13.732757
+     ],
+     [
+      100.584791,
+      13.732569
+     ],
+     [
+      100.584748,
+      13.732527
+     ],
+     [
+      100.584791,
+      13.732465
+     ],
+     [
+      100.584748,
+      13.732423
+     ],
+     [
+      100.584791,
+      13.732382
+     ],
+     [
+      100.584726,
+      13.73234
+     ],
+     [
+      100.584683,
+      13.732382
+     ],
+     [
+      100.58434,
+      13.73209
+     ],
+     [
+      100.584126,
+      13.732319
+     ],
+     [
+      100.584404,
+      13.732569
+     ],
+     [
+      100.584619,
+      13.732757
+     ]
+    ],
+    [
+     [
+      100.584962,
+      13.73309
+     ],
+     [
+      100.585177,
+      13.732861
+     ],
+     [
+      100.584984,
+      13.732673
+     ],
+     [
+      100.585027,
+      13.732632
+     ],
+     [
+      100.584898,
+      13.732507
+     ],
+     [
+      100.584619,
+      13.732757
+     ],
+     [
+      100.584962,
+      13.73309
+     ]
+    ]
+   ],
+   "from": "CityMETER Building V4"
+  }
+ }
+}

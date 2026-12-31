@@ -51,7 +51,7 @@ import {createSubareaStore, installSubareaLayers, openedBy, registerSubareaNames
 import {installAreaCues, shellReading} from './area-cues.js';
 import {placeRecords, subdistrictLevel, subMeasure, buildSubProfile} from './sublevel.js';
 import {installPlaceBuildings, PLACE_LAYER, PLACE_GROUND_LAYER} from './shell/venue-campus.js';
-import {installFloorStack, stackPlan, stackPoints} from './floor-stack.js';
+import {installFloorStack, stackPlan, stackPoints, shapesFor} from './floor-stack.js';
 import {sectionsOf, buildSection, otherRounds, hasPrice, shardOf, keysOf, readingOf} from './section.js';
 import {buildOverview, buildDistrictProfile, buildRecordProfile, buildSearch} from './profile-model.js';
 import {renderOverview, renderDistrict, renderSubdistrict, renderRecord, renderFilterChips, statusLabels, statusChip, provinceName, bothNumbers} from './panel.js';
@@ -71,6 +71,7 @@ import {pageTitle} from './shell/title.js';
 import {installFinder} from './shell/finder.js';
 import * as FIND from './find.js';
 import {createMarket} from './shell/market.js';
+import {zoneOpen, watchZone, inOpenZone} from './shell/zones.js';
 import {pageFreshness} from './shell/fresh-line.js';
 import {LOOK} from './look.js';
 import {decodeRecordPoints, installRecordPoints, marksOf, markCollection, markText, recordsAtPoint, OPEN_ZOOM, MARK_ZOOM} from './record-points.js';
@@ -286,7 +287,7 @@ function update({fit = false} = {}) {
   if ((f.search || (f.status && f.status !== 'counted')) && !state.records) ensureRecords();
   const scope = {data: state.data, records: state.records, status: f.status, type: f.type}, measure = {metric: state.metric, scale: state.data.scale, unit: t('แห่ง', 'condominiums')};
   state.insight = summarizeInsight(state.unitNational, {...scope, province: f.province, provinces: provinceList(), nameOf});
-  state.focusIds = state.autoFocus && !f.province ? state.insight.ids : [];
+  state.focusIds = state.autoFocus && !zoneOpen() && !f.province ? state.insight.ids : [];
   state.provinceModel = buildProvinceModel(provinceRows(state.unitNational, scope), state.provincesGeo, measure);
   state.districtModel = f.province ? buildMeasure(districtsOf(state.unitScope, 'records'), measure) : null;
   // The outlines of the province on view are asked for once each time it is chosen: a file that failed is asked for again on the next visit.
@@ -1074,7 +1075,9 @@ function fitRecordBuilding({instant = false} = {}) {
   const rings = planRings(), here = openPoint();
   // The corner with the least in front of it, among the grey buildings and the coloured ones.
   const obstacles = [...(state.massing?.obstaclesNear(here, 400) || []), ...othersBuilt().map(f => ({ring: f.geometry.coordinates[0], height: f.properties.display_height_m}))];
-  fitBuilding(state.map, points, {box: freeBox(), bearing: twoPointBearing(rings, state.map.getBearing(), obstacles), minZoom: 14, maxZoom: Math.min(BUILDING_MAX_ZOOM, 19.5), fill: 0.86, animate: animate() && !instant});
+  // Several buildings of the record are seen side by side, not one behind the other.
+  const own = state.plan.buildings.map(b => ({ring: b.parts.reduce((most, p) => ((p.properties.height_m || 0) > (most.properties.height_m || 0) ? p : most)).geometry.coordinates[0], height: b.heightM}));
+  fitBuilding(state.map, points, {box: freeBox(), bearing: twoPointBearing(rings, state.map.getBearing(), obstacles, own), minZoom: 14, maxZoom: Math.min(BUILDING_MAX_ZOOM, 19.5), fill: 0.86, animate: animate() && !instant});
   return true;
 }
 
@@ -1154,11 +1157,17 @@ function areaLabelItems() {
   return [...subs, ...districts];
 }
 
-/** [lon, lat, roof in metres] of a record's drawn building (the open one as high as its floors are drawn), or null. */
+/** [lon, lat, roof in metres] of a record's drawn building (the open one as high as its floors are drawn; of several, the tallest), or null. */
 function roofOf(record) {
   const at = state.places?.anchorOf(record.id);
-  if (at && record === openRecord() && state.plan?.mode === 'floors') at[2] = Math.max(...state.plan.buildings.map(b => b.heightM));
-  return at;
+  if (!at || record !== openRecord() || state.plan?.mode !== 'floors') return at;
+  const top = state.plan.buildings.reduce((a, b) => (b.heightM > a.heightM ? b : a)), spot = state.plan.buildings.length > 1 && record.link?.points?.[top.point];
+  return spot ? [spot[0], spot[1], top.heightM] : [at[0], at[1], top.heightM];
+}
+/** Where the open record's buildings stand on the screen ([] when none is drawn): the tags of other records keep off them. */
+function openBuildingBoxes() {
+  if (!state.view3d || !state.plan?.buildings.length || !state.map) return [];
+  return state.plan.buildings.map(b => screenBounds(state.map, stackPoints({mode: state.plan.mode, buildings: [b]}))).filter(Boolean).map(b => ({left: b.minX, right: b.maxX, top: b.minY, bottom: b.maxY}));
 }
 
 /** Price tags over the marks on screen: the open record first, then the nearest to the middle of the view; the name joins the price close in. */
@@ -1166,7 +1175,7 @@ function recordTagItems() {
   const map = state.map;
   if (!state.marks || !map || map.getZoom() < Math.max(TAG_ZOOM, marksFrom()) || !state.recordLayer) return [];
   const bounds = map.getBounds(), c = map.getCenter(), open = openRecord(), names = map.getZoom() >= NAME_ZOOM, shown = shownRecords(), focus = markFocus();
-  return state.marks.filter(m => bounds.contains(m.at) && (!shown || m.records.some(r => shown.has(r))) && (!focus || m.records.some(focus)))
+  return state.marks.filter(m => bounds.contains(m.at) && (!shown || m.records.some(r => shown.has(r))) && (!focus || m.records.some(focus)) && inOpenZone(m.at[0], m.at[1]))
     .map(m => ({m, d: open && m.records.includes(open) ? -1 : (m.at[0] - c.lng) ** 2 + (m.at[1] - c.lat) ** 2})).sort((a, b) => a.d - b.d).slice(0, TAG_MAX * 2)
     // A tag stands on the roof of a building that is drawn, else over its mark.
     .map(({m, d}) => { const w = markText(m, {unit: unitText(), lang: LANG, scale: state.data.scale}), roof = m.tied && state.view3d ? roofOf(m.records[0]) : null; return {id: m.key, name: names || d < 0 ? w.name : '', value: w.price == null ? t('ไม่มีราคา', 'no price') : num(w.price, LANG), title: w.title, center: roof || m.at, swatch: w.price == null ? '' : state.data.scale.fillOf(w.price), selected: d < 0, state: w.price == null ? 'no_data' : 'measured'}; });
@@ -1322,7 +1331,7 @@ function syncRecordPoints() {
  */
 const placeOf = r => {
   const [lon, lat] = ownBuildings(r)?.[0] || (Number.isFinite(r.lon) ? [r.lon, r.lat] : r.link.points[0]);
-  return {id: r.id, lon, lat, province: r.province, points: r.link.points, how: r.link.how, reachM: 0, rowIds: [r.id], label: r.name, color: r.res ? state.data.scale.fillOf(r.res.median) : cssVar('--data-no-data', '#D5DAD6')};
+  return {id: r.id, lon, lat, province: r.province, points: r.link.points, ...(r.link.shapes ? {shapes: shapesFor(r.link.shapes)} : {}), how: r.link.how, reachM: 0, rowIds: [r.id], label: r.name, color: r.res ? state.data.scale.fillOf(r.res.median) : cssVar('--data-no-data', '#D5DAD6')};
 };
 /**
  * The buildings to find: the open record's (one it shares with others too: said so in words), and close in those of the
@@ -1562,7 +1571,7 @@ function initMap() {
     // The chips of districts (to zoom 13.5) and subdistricts first: the province chips keep clear of them (js/map-layers.js `avoid`).
     state.districtLabels = installAreaLabels(state.map, $('map'), {className: 'neighborhood-label', hostId: 'district-labels', hostLabel: t('เขต อำเภอ แขวง และตำบลบนแผนที่', 'Districts and subdistricts on the map'), minZoom: 6, maxZoom: 16.5, verb: t('กดเพื่อดูพื้นที่นี้', 'select to view this area'), onSelect: id => (String(id).length === 6 ? selectSub(id) : selectUnit(id)), reservedBottom: labelBottomSpace, maxLabels: 40, detailZoomClass: false});
     state.provinceLabels = installAreaLabels(state.map, $('map'), {className: 'province-label', hostId: 'province-labels', hostLabel: t('จังหวัดบนแผนที่', 'Provinces on the map'), minZoom: PROVINCE_VIEW_MIN_ZOOM, maxZoom: PROVINCE_LABEL_MAX_ZOOM, verb: t('กดเพื่อดูจังหวัด', 'select to view the province'), onSelect: code => selectProvince(code), reservedBottom: labelBottomSpace, maxLabels: 77, avoid: '#district-labels .area-label:not([hidden])'});
-    state.recordTags = installAreaLabels(state.map, $('map'), {className: 'record-tag', hostId: 'record-tags', hostLabel: t('ราคาของคอนโดบนแผนที่', 'Prices of the condominiums on the map'), minZoom: TAG_ZOOM, verb: t('กดเพื่อดูราคาทีละชั้น', 'select to read the price floor by floor'), onSelect: key => { const r = recordsOfMark(key)[0]; if (r) selectRecord(r.id); }, project: at => projectPoint(state.map, at), reservedBottom: labelBottomSpace, maxLabels: TAG_MAX, detailZoomClass: false, offset: [0, -20], tries: [[0, 0], [0, 40]], avoid: '#district-labels .area-label:not([hidden])'});
+    state.recordTags = installAreaLabels(state.map, $('map'), {className: 'record-tag', hostId: 'record-tags', hostLabel: t('ราคาของคอนโดบนแผนที่', 'Prices of the condominiums on the map'), minZoom: TAG_ZOOM, verb: t('กดเพื่อดูราคาทีละชั้น', 'select to read the price floor by floor'), onSelect: key => { const r = recordsOfMark(key)[0]; if (r) selectRecord(r.id); }, project: at => projectPoint(state.map, at), reservedBottom: labelBottomSpace, maxLabels: TAG_MAX, detailZoomClass: false, offset: [0, -20], tries: [[0, 0], [0, 40]], avoid: '#district-labels .area-label:not([hidden])', clear: openBuildingBoxes});
     if (LANG === 'en') for (const id of ['district-labels', 'province-labels', 'record-tags']) $(id)?.setAttribute('data-i18n-skip', '');
     state.map.on('zoomend', () => { if (state.loaded) renderLegend(); });
     // The fills of the level on view end at a zoom of their own (fillsOn): the layers and the legend follow the moment it is crossed.
@@ -1923,6 +1932,8 @@ async function init() {
     wireEvents();
     // A name typed opens what it names (js/shell/finder.js; the names of this page: js/find.js).
     state.finder = installFinder({register: FIND, context: async () => { await ensureRecords(); return {data: state.data, records: state.records, index: state.index}; }});
+    // A neighbourhood of this kind lies over the view: every place it counts is on the map, whatever the page put in focus by itself.
+    watchZone(() => { update(); });
     $('toggle-insights').textContent = t('เปิดกราฟ', 'Open charts');
     update();
     ensureFor(state.panel.mode);

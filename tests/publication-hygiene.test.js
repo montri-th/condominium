@@ -81,8 +81,9 @@ test('the data files carry the published columns only', () => {
   // area statement and the code of its point. Nothing else.
   // Since 0.2.0 also: the number of priced floors and the top floor (pf, tf), the units of the land register where the
   // join is sure (un, with the list of “at least”), and the link to a building of the base map (lk: numbers only). Since
-  // 0.3.0 what backs that building (lv: 1 the evidence agrees, 2 it was taken back).
-  assert.deepEqual(Object.keys(records).sort(), ['cols', 'dates', 'districts', 'meta', 'otherAreas', 'provinces', 'subdistricts', 'unitsAtLeast', 'uses']);
+  // 0.3.0 what backs that building (lv: 1 the evidence agrees, 2 it was taken back). Since 0.3.1 also the outlines of
+  // buildings no map holds yet (plans) and the label the list gives each linked building (named).
+  assert.deepEqual(Object.keys(records).sort(), ['cols', 'dates', 'districts', 'meta', 'named', 'otherAreas', 'plans', 'provinces', 'subdistricts', 'unitsAtLeast', 'uses']);
   assert.deepEqual(Object.keys(records.cols), ['id', 'name', 'c', 'p', 'd', 's', 'u', 'g', 'b', 'f', 'an', 'ef', 'res', 'com', 'park', 'old', 'oa', 'pt', 'pf', 'tf', 'un', 'lk', 'lv']);
   assert.deepEqual(Object.keys(points).sort(), ['meta', 'x', 'y']);
   assert.deepEqual(Object.keys(condos).sort(), ['areas', 'country', 'districts', 'meta', 'provinces']);

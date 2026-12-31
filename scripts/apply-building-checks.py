@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Bring the published building links up to date with scripts/building-checks.json and scripts/building-links.json,
-without the inputs of a full build.
+"""Bring the published building links up to date with scripts/building-checks.json, scripts/building-links.json and
+scripts/building-plans.json, without the inputs of a full build.
 
     python3 -I scripts/apply-building-checks.py            write what changed
     python3 -I scripts/apply-building-checks.py --check    write nothing; exit 1 when the files are not up to date
 
 It gives the checked records their buildings, takes back the buildings the evidence contradicts, and works out again who
-holds a building, with the rule of the full build (scripts/building_checks.py). It writes `cols.lk` and `cols.lv` of
+holds a building, with the rule of the full build (scripts/building_checks.py). It writes `cols.lk`, `cols.lv`, `plans` and `named` of
 data/records.json, `meta.counts.links`, `meta.building` and the words of `meta.status` of data/condos.json, and the
 matching lines of data/build-report.json. Every other byte stays as the last full build wrote it.
 
@@ -58,6 +58,9 @@ def main():
     found, agreed, taken = building_checks.read_links(links_doc, known=set(ids), checks=checks)
     one_by_one = checks
     checks = {**found, **checks}
+    plans_bytes = (HERE / 'building-plans.json').read_bytes()
+    plans = building_checks.read_plans(json.loads(plans_bytes), known=set(ids), checks=checks)
+    taken = taken - set(plans)
     levels_before = records['cols'].get('lv') or [None] * len(ids)
 
     # The study as far as it is published: the rows of the records that have a link.
@@ -68,25 +71,26 @@ def main():
             held[rid] = published[rid]
     names_back = 0
     for rid, v in held.items():
-        if v['how'] == 'checked' and rid not in checks:
+        if v['how'] == 'checked' and rid not in checks or v['how'] == 'plan' and rid not in plans:
             sys.exit(f'{rid}: its check was taken away, and the study\'s answer is not published: a full build is needed')
         if v['how'] == 'name' and (rid in taken or rid in checks and not set(v['points']) <= set(checks[rid]['points'])):
             names_back += 1
     for rid, level in zip(ids, levels_before):
-        if level == building_checks.LEVELS['held'] and rid not in taken:
+        if level == building_checks.LEVELS['held'] and rid not in taken and rid not in plans and rid not in checks:
             sys.exit(f'{rid}: its building is no longer held back, and the study\'s answer is not published: a full build is needed')
     for rid in agreed:
         if rid not in published:
             sys.exit(f'{rid}: agreed on, but the study publishes no building for it')
-    for rid, c in checks.items():
+    for rid, c in {**checks, **plans}.items():
         if (rid not in drawn) != (c['metres'] is None):
             sys.exit(f'{rid}: a distance is stated for a record with a drawn point, and only for one')
 
-    links, status = building_checks.resolve(ids, drawn, building_checks.with_checks(published, checks, taken), config['minProbability'], taken)
+    links, status = building_checks.resolve(ids, drawn, building_checks.with_plans(building_checks.with_checks(published, checks, taken), plans), config['minProbability'], taken)
     after = [building_checks.row_of(links[rid]) for rid in ids]
     levels = [building_checks.level_of(rid, links[rid], agreed, taken) for rid in ids]
     # Records without a link keep the study's status: known one by one for the checked ones, as counts for the rest.
-    told = {**{row['record']: row['study'] for row in links_doc['links'] if 'study' in row}, **{row['record']: row['study']['status'] for row in checks_doc['checks']}}
+    told = {**{row['record']: row['study'] for row in links_doc['links'] if 'study' in row}, **{row['record']: row['study']['status'] for row in checks_doc['checks']},
+            **{rid: STATUS[2] for rid, level in zip(ids, levels_before) if level == building_checks.LEVELS['held']}}
     count = Counter({k: meta['counts']['links'].get(k, 0) for k in STATUS if k not in ('own', 'shared')})
     for rid, was, now in zip(ids, rows, after):
         if now and not was:
@@ -100,6 +104,8 @@ def main():
 
     records['cols']['lk'] = after
     records['cols']['lv'] = levels
+    named = building_checks.names_of(found, links)
+    records = {**{k: v for k, v in records.items() if k not in ('cols', 'plans', 'named')}, **({'plans': building_checks.shapes_of(plans)} if plans else {}), **({'named': named} if named else {}), 'cols': records['cols']}
     counts = building_checks.link_counts(after, count, levels)
     meta['counts']['links'] = counts
     meta['status'] = dataset['status']
@@ -107,7 +113,8 @@ def main():
     meta['building'] = {'readOn': building['readOn'], 'studySha256': building['studySha256'], 'minProbability': config['minProbability'], 'checked': config['checked'],
                         'method': METHODS, 'status': STATUS, 'words': config['methods'], 'sources': config['sources'],
                         'checks': building_checks.checks_meta(one_by_one, sha256(checks_bytes)),
-                        'links': building_checks.links_meta((found, agreed, taken), links_doc, sha256(links_bytes))}
+                        'links': building_checks.links_meta((found, agreed, taken), links_doc, sha256(links_bytes)),
+                        'plans': building_checks.plans_meta(plans, sha256(plans_bytes))}
     data = {'records.json': dumps(records), 'condos.json': dumps(condos)}
 
     report['counts']['links'] = counts

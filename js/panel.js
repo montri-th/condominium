@@ -571,7 +571,7 @@ function buildingLine(r, ctx) {
     state = 'own';
     const n = r.link.points.length;
     const count = r.buildings > n ? t(`รู้ ${num(n, lang)} จาก ${num(r.buildings, lang)} อาคารในบัญชี`, `${num(n, lang)} of the list’s ${num(r.buildings, lang)} buildings known`) : n > 1 ? t(`${num(n, lang)} อาคาร`, `${num(n, lang)} buildings`) : '';
-    text = `${say(r.link.agreed ? 'agreed' : r.link.how)}${count ? ` · ${count}` : ''}`;
+    text = `${say(r.link.how === 'plan' ? 'plan' : r.link.agreed ? 'agreed' : r.link.how)}${count ? ` · ${count}` : ''}`;
   }
   const more = [];
   if (state !== 'none' && b.plan) {
@@ -580,7 +580,10 @@ function buildingLine(r, ctx) {
     if (b.plan.mode === 'floors' && b.plan.buildings.some(x => x.estimated)) more.push(t('ความสูงโดยประมาณจากจำนวนชั้น', 'Height estimated from the number of floors'));
   }
   if (state !== 'none' && b.state?.how === 'none') more.push(t('แผนที่ที่โหลดอยู่ยังไม่แสดงอาคารนี้', 'The map in view does not show this building'));
-  const said = [...more.map(esc), ...(state === 'none' ? [] : sameLists(b.plan)).map(names => t(`อาคาร ${namesInRow(names, lang)} ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด`, `${namesInRow(names, lang)} have the same price on every floor of the list; the map does not say which is which`))];
+  // Drawn from the project's own plan: how far off it may be, and the page it was read on.
+  const plan = ctx.meta?.building?.plans?.records?.[r.id];
+  const from = r.link?.how === 'plan' && plan ? [`${esc(t(`ตำแหน่งอาจคลาดราว ${num(plan.withinM, lang)} ม.`, `It may be about ${num(plan.withinM, lang)} m off`))} · <a href="${esc(plan.url)}" target="_blank" rel="noopener noreferrer">${esc(t(`${plan.th} อ่าน ${dateText(plan.readOn, lang)}`, `Source: ${plan.en}, read ${dateText(plan.readOn, lang)}`))}</a>`] : [];
+  const said = [...more.map(esc), ...from, ...(state === 'none' ? [] : sameLists(b.plan)).map(names => t(`อาคาร ${namesInRow(names, lang)} ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด`, `${namesInRow(names, lang)} have the same price on every floor of the list; the map does not say which is which`))];
   return `<p class="fact-line building-line is-${state}" data-link="${state}">${pic('building', 'fact-icon')}<span>${t('อาคารบนแผนที่', 'Building on the map')}: <strong>${esc(text)}</strong>${said.length ? `<br>${said.join(' · ')}` : ''}</span></p>`;
 }
 

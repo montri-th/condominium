@@ -41,9 +41,10 @@ export function featureBounds(feature, LngLatBounds) {
 /**
  * HTML labels, collision-managed against each other and the map chrome: a chip per area (its name, then its figure with
  * the n behind it) or a price tag per record. `offset` lifts a label off its point (px), so a tag stands over its mark;
- * `project` places a center that carries a height ([lon, lat, metres]: the roof a tag stands on).
+ * `project` places a center that carries a height ([lon, lat, metres]: the roof a tag stands on). `clear`: screen boxes that
+ * only the selected label may cover, so the open building is not read through the tags of its neighbours.
  */
-export function installAreaLabels(map, container, {onSelect, reservedBottom = () => 0, className = 'area-label', hostId = 'area-labels', hostLabel = 'พื้นที่บนแผนที่', minZoom = 0, maxZoom = Infinity, verb = 'กดเพื่อสำรวจ', detailZoomClass = true, maxLabels = 40, avoid = '', offset = [0, 0], tries = null, project = at => map.project(at)} = {}) {
+export function installAreaLabels(map, container, {onSelect, reservedBottom = () => 0, className = 'area-label', hostId = 'area-labels', hostLabel = 'พื้นที่บนแผนที่', minZoom = 0, maxZoom = Infinity, verb = 'กดเพื่อสำรวจ', detailZoomClass = true, maxLabels = 40, avoid = '', offset = [0, 0], tries = null, project = at => map.project(at), clear = () => []} = {}) {
   const host = document.createElement('div');
   host.id = hostId;
   host.className = 'area-labels';
@@ -59,7 +60,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
     const chrome = [...panel.querySelectorAll(`.map-toolbar, .map-legend, .map-status, .map-aha, .maplibregl-ctrl-top-right${avoid ? `, ${avoid}` : ''}`)]
       .filter(e => e.offsetWidth && e.offsetHeight)
       .map(e => { const b = e.getBoundingClientRect(); return {left: b.left - rect.left - 4, right: b.right - rect.left + 4, top: b.top - rect.top - 4, bottom: b.bottom - rect.top + 4}; });
-    const placed = [];
+    const placed = [], open = clear();
     const zoom = map.getZoom();
     if (detailZoomClass) panel.classList.toggle('is-detail-zoom', zoom >= DETAIL_ZOOM);
     const inWindow = zoom >= minZoom && zoom < maxZoom;
@@ -75,7 +76,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
       for (const [dx, dy] of e.tries || tries || [[0, 0], [0, -26], [0, 26], [-36, 0], [36, 0]]) {
         const x = p.x + offset[0] + dx, y = p.y + offset[1] + dy;
         const box = {left: x - w / 2 - 4, right: x + w / 2 + 4, top: y - h / 2 - 3, bottom: y + h / 2 + 3};
-        if (box.left < 4 || box.right > width - 4 || box.top < 48 || box.bottom > height || placed.some(b => overlaps(box, b)) || chrome.some(b => overlaps(box, b))) continue;
+        if (box.left < 4 || box.right > width - 4 || box.top < 48 || box.bottom > height || placed.some(b => overlaps(box, b)) || chrome.some(b => overlaps(box, b)) || (!e.selected && open.some(b => overlaps(box, b)))) continue;
         position = {x, y, box};
         break;
       }
@@ -106,7 +107,7 @@ export function installAreaLabels(map, container, {onSelect, reservedBottom = ()
       if (a.swatch) button.style.setProperty('--label-swatch', a.swatch);
       button.onclick = () => onSelect?.(a.id);
       host.append(button);
-      labels.push({button, center: a.center, visible, maxZoom: a.maxZoom ?? Infinity, tries: a.tries || null});
+      labels.push({button, center: a.center, visible, selected: Boolean(a.selected), maxZoom: a.maxZoom ?? Infinity, tries: a.tries || null});
     }
     schedule();
   }

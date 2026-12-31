@@ -2,7 +2,7 @@
   "schemaVersion": "1.3.0",
   "documentType": "product-brief",
   "productId": "citymeter-condominium",
-  "productVersion": "0.3.0",
+  "productVersion": "0.3.1",
   "updatedOn": "2026-12-31",
   "language": "th-TH",
   "languages": [
@@ -14,13 +14,13 @@
   "liveUrl": "https://montri-th.github.io/condominium/",
   "citymeterPagesUrl": "https://citymeter.pages.dev/condominium/",
   "published": false,
-  "releaseTag": "20261231-r6",
+  "releaseTag": "20261231-r7",
   "delivery": {
-    "cacheTag": "?v=20261231-r6"
+    "cacheTag": "?v=20261231-r7"
   },
   "shell": {
     "name": "citymeter-shell",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "build": 2,
     "manifestSha256": "babbbedb6973fec9fd52dd52602a44a1a9c9595728632808d370302ff4389584",
     "note": "the whole of citymeter-shell 0.8.0 (build 2), byte for byte: js/shell/venue-campus.js (installPlaceBuildings: the 3D building of a record) and js/shell/subareas.js with subareas.css (the districts and subdistricts of a province: createSubareaStore, assignSubareas, installSubareaLayers). The page keeps its own chips (the price, its colour and the n) and adds three cues that are not a colour over the shell's outlines (js/area-cues.js)"
@@ -415,19 +415,20 @@
         }
       },
       "links": {
-        "own": 2850,
-        "shared": 2075,
-        "held": 586,
-        "named_as_another_record": 7,
-        "below_threshold": 1702,
-        "no_building_near": 559,
-        "no_point": 780,
-        "agreed": 601,
-        "byName": 430,
-        "bySize": 4380,
-        "byCheck": 115,
-        "buildings": 4368,
-        "severalBuildings": 592
+        "own": 3010,
+        "shared": 2025,
+        "held": 536,
+        "named_as_another_record": 9,
+        "below_threshold": 1661,
+        "no_building_near": 545,
+        "no_point": 773,
+        "agreed": 826,
+        "byName": 408,
+        "bySize": 4286,
+        "byCheck": 339,
+        "byPlan": 2,
+        "buildings": 4642,
+        "severalBuildings": 635
       },
       "units": {
         "registrations": 7181,
@@ -581,21 +582,22 @@
         "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"
       },
       "counts": {
-        "own": 2850,
-        "shared": 2075,
-        "held": 586,
-        "named_as_another_record": 7,
-        "below_threshold": 1702,
-        "no_building_near": 559,
-        "no_point": 780,
-        "agreed": 601,
-        "byName": 430,
-        "bySize": 4380,
-        "byCheck": 115,
-        "buildings": 4368,
-        "severalBuildings": 592
+        "own": 3010,
+        "shared": 2025,
+        "held": 536,
+        "named_as_another_record": 9,
+        "below_threshold": 1661,
+        "no_building_near": 545,
+        "no_point": 773,
+        "agreed": 826,
+        "byName": 408,
+        "bySize": 4286,
+        "byCheck": 339,
+        "byPlan": 2,
+        "buildings": 4642,
+        "severalBuildings": 635
       },
-      "rule": "a record is drawn on a building only when no other record matches it and the link comes from a check, from the same name, or from a probability of at least the threshold that other evidence does not contradict; otherwise the ring stays at the reference point",
+      "rule": "a record is drawn on a building only when no other record matches it and the link comes from a site plan, from a check, from the same name, or from a probability of at least the threshold that other evidence does not contradict; otherwise the ring stays at the reference point",
       "checks": {
         "records": 3,
         "checkedOn": "2026-12-30",
@@ -609,13 +611,19 @@
         "address": "the list's reference point only: no building, one several records match, or one the evidence contradicts and that was taken back"
       },
       "links": {
-        "found": 112,
-        "agreed": 567,
-        "held": 586,
+        "found": 336,
+        "agreed": 561,
+        "held": 536,
         "readOn": "2026-12-31",
         "file": "scripts/building-links.json",
-        "sha256": "b14d25a82ac00e7b1e29c909ec8fda99aea0f1511e3fa5e68573416560323d1e",
+        "sha256": "34bb94dfc9c32c09043bf5d4a186656355fde74964320b80e531c66ac67a7a59",
         "rule": "the whole study read against facts that do not depend on its score: buildings put in or put right, backed twice, or taken back"
+      },
+      "plans": {
+        "records": 2,
+        "file": "scripts/building-plans.json",
+        "sha256": "c676112badcf5d5b04f6289d45dcd6214b31ad2a1bcb30591e87600d21bc3f0d",
+        "rule": "buildings no map holds yet, drawn from the site plan their project publishes, when at least two other sources put them on the same spot; `plans` of data/records.json holds their footprints and floors"
       }
     },
     "units": {
@@ -644,12 +652,12 @@
       }
     },
     "files": {
-      "data/condos.json": "185e63d617880a172b15d429febfa2bd536b527116054fb7984f0db1a63bc758",
-      "data/records.json": "b0c0135a6ba34808b9239342674bef608fde4b8839e516674bbb4c3dd0a1a1ab",
+      "data/condos.json": "fa49bf8c7fb0f6a4df130c287ebd651933f4d03227282c51295c66f5edc289f4",
+      "data/records.json": "81e09550eb28b7d748de5b05b17795b98aed0ff09e9aa4862eb5988ea41739e9",
       "data/record-points.json": "444ea6462a46d26b54582d57703326f7b5746a22997d12cb1ab1c29b3d954932",
       "data/area-index.json": "65fddc78616243d9cde4dd3f2f5c4d7d33499c0a61533cdfdda827dc84080f63",
       "data/provinces.geojson": "137ef0e4ee0a3cb2efe51084a7f9b152ff41472bc052eb6956d75b22c147cedf",
-      "data/build-report.json": "8c95191ed332b346f6f1ccb41706ce6e5b665e8788429cc6208efbbf738a0524",
+      "data/build-report.json": "bcb96c40ade9b55d9c42fe2e8783568e667902eebfd3aee0743f4f672377ec63",
       "data/floors/00.json": "5a1ac648ce230dee28aab10b08a28231077ae2188dbb2b6da498db080d7759d5",
       "data/floors/01.json": "dea742e8cdd5c15d663c2ec56402f168d3871c3704535c785f9f89e86a3514b9",
       "data/floors/02.json": "e9364062cc50cc22103c2befb492ece72d4ff1dc0f8fb44f04892d0291fbd1fd",
@@ -784,7 +792,7 @@
     "A record is an entry of an appraisal price list, not a field-verified building: it does not establish that a building is complete, occupied, on sale or still registered.",
     "An appraisal price is the Treasury Department's official appraisal, not a market, asking or transaction price; the rounds differ by record (the latest effective year runs from 2001 to 2024) and the sets of earlier effective dates are not a price trend.",
     "Reading purchasing power from the price of the units is an inference from a proxy: the price level of the homes, not the income of the people who live in them, and not their spending.",
-    "A link to a building is a match read at the desk, not a survey. The page says one of three things of a record's place: the evidence agrees on its building (601 records), the probable building (2,249: the same name in OpenStreetMap, or position, size and floors, a method that was right in 252 of the 350 buildings that could be checked), or the address only. 2,075 records match a building another record matches too and keep the ring at the reference point; for 586 records other evidence contradicts the building of the study, and none is shown.",
+    "A link to a building is a match read at the desk, not a survey. The page says one of three things of a record's place: the evidence agrees on its building (826 records), the probable building (2,184: the same name in OpenStreetMap, or position, size and floors, a method that was right in 252 of the 350 buildings that could be checked), or the address only. 2,025 records match a building another record matches too and keep the ring at the reference point; for 536 records other evidence contradicts the building of the study, and none is shown.",
     "The height of a 3D building is the base map's; where the map has none, the floors are drawn at 3.2 m each and the page says the height is estimated from the number of floors.",
     "A count of units comes from the Department of Lands' register by exact name and district; it is stated only where the join is sure and reads “at least” where it is partial.",
     "499 records wait for a check by the research register; they are shown with their status at the owner's request. None of them has a subdistrict: each is counted in its district and in no subdistrict. The same holds for the 187 counted records whose list names another district.",

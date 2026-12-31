@@ -10,11 +10,15 @@
  *
  * Whose floors (`stackPlan`): one price list for the record → its floors on every linked building; several → each building
  * its own floors only when their floor counts tell them apart and fit the heights on the map, or when every list is the
- * same; otherwise the buildings stay in the colour of the record's median and the page says why. Lists that price every
+ * same; otherwise the buildings stay in the colour of the record's median and the page says why. Where the evidence says
+ * which building is which (`link.names`), each takes the floors of its own list, whatever their counts, and a base that
+ * several of them stand on stays grey (`plan.base`). Buildings drawn from the
+ * project's site plan carry the name the list gives them, so each takes its own floors, and its height from their number;
+ * a tower on a wider base starts on the floor the plan states (`startsOn`), also in a list with a half floor below it. Lists that price every
  * floor the same are interchangeable (a tower and five low buildings of one list): they are drawn, and the page says that
  * the map does not tell which of them is which. A building that several records match is never drawn by floor.
  */
-import {growRingM, isDefaultOsmHeight} from './shell/venue-campus.js';
+import {growRingM, isDefaultOsmHeight, pointInRing} from './shell/venue-campus.js';
 import {GEOJSON_MAXZOOM} from './map-layers.js';
 import {buildSection, hasPrice} from './section.js';
 import {LOOK} from './look.js';
@@ -28,6 +32,8 @@ const LAYER = 'record-floors', MIN_ZOOM = 13.5;
 export const FLOOR_LAYER = LAYER;
 const EMPTY = Object.freeze({type: 'FeatureCollection', features: []});
 
+/** The buildings of a project's plan as the shell draws them (js/shell/venue-campus.js#shapeParts): a tower on a wider base is two parts of one building. */
+export const shapesFor = shapes => shapes.flatMap((s, point) => (s.base ? [{ring: s.base, heightM: (s.from - 1) * FLOOR_M, point}, {ring: s.ring, baseM: (s.from - 1) * FLOOR_M, heightM: s.floors * FLOOR_M, point}] : [{ring: s.ring, heightM: s.floors * FLOOR_M, point}]));
 const priceSign = s => JSON.stringify(s.floorSlots().map(f => [f.level, f.cells.map(c => c.price), f.units.map(u => u.price)]));
 /** A drawn part whose height the map or the model states: not the map's default, nor a modelled one the family does not believe. */
 const stated = ({height_m: height, base_m: base, height_status: status}) => height > 0 && status !== 'map_default_height' && status !== 'model_height_limited' && !(status === 'basemap_render_height' && isDefaultOsmHeight(height, base));
@@ -63,6 +69,21 @@ export function stackPlan({features = [], set = null, link = null, heightKnown =
     const per = b.heightM / x.slots, plausible = heightKnown && b.told !== false && per >= FLOOR_RANGE[0] && per <= FLOOR_RANGE[1];
     return {...b, name: x.section.name, section: x.section, slots: x.slots, estimated: !plausible, floorM: plausible ? per : FLOOR_M, heightM: plausible ? b.heightM : x.slots * FLOOR_M};
   };
+  const by = new Map(lists.map(x => [x.section.name, x]));
+  if (link?.names) {
+    // The evidence says which building is which: each takes the floors of its own list; one the list prices nothing in stays grey.
+    // A part that also holds the point of another of the buildings is the base they share: it belongs to none of the lists.
+    const shared = part => (link.points || []).filter(q => pointInRing(q, part.geometry.coordinates[0])).length > 1;
+    const pairs = built.map(b => ({b: {...b, parts: b.parts.filter(p => !shared(p))}, x: by.get(link.names[b.point])})), priced = pairs.filter(({b, x}) => x && b.parts.length);
+    if (priced.length) {
+      const base = new Map(built.flatMap(b => b.parts.filter(shared)).map(p => [JSON.stringify(p.geometry.coordinates[0].slice(0, 3)), p]));
+      return {mode: 'floors', why: '', ...(base.size ? {base: [...base.values()]} : {}), buildings: priced.map(({b, x}) => ({...put(b, x), names: [x.section.name]}))};
+    }
+  }
+  if (link?.shapes) {
+    const pairs = built.map(b => ({b, x: by.get(link.shapes[b.point]?.name)}));
+    if (pairs.every(({x}) => x)) return {mode: 'floors', why: '', buildings: pairs.map(({b, x}) => ({...b, name: x.section.name, names: [x.section.name], section: x.section, slots: x.slots, estimated: true, floorM: FLOOR_M, heightM: x.slots * FLOOR_M, startsOn: link.shapes[b.point].from ?? null}))};
+  }
   const same = lists.every(x => x.slots === lists[0].slots && priceSign(x.section) === priceSign(lists[0].section));
   if (same) {
     // One list for every building: parts of one tower keep one floor height (the tallest part's), lower parts stop where they end.
@@ -93,11 +114,15 @@ export function stackFeatures(plan, {colourOf, inkOf = () => '#182327', neutral 
   if (plan?.mode !== 'floors') return EMPTY;
   const features = [];
   const add = (ring, holes, base, top, color, properties) => { if (top > base) features.push({type: 'Feature', id: features.length + 1, properties: {base: Math.round(base * 100) / 100, top: Math.round(top * 100) / 100, color, ...properties}, geometry: {type: 'Polygon', coordinates: [ring, ...holes]}}); };
+  for (const part of plan.base || []) add(growRingM(part.geometry.coordinates[0], GROW_M), part.geometry.coordinates.slice(1), part.properties.base_m || 0, (part.properties.height_m || FLOOR_M) + 0.5, neutral, {role: 'base', point: -1});
   for (const b of plan.buildings) {
     const tallest = Math.max(...b.parts.map(p => p.properties.height_m || 0)) || 1, stretch = b.estimated ? b.heightM / tallest : 1;
     const floors = new Map(b.section.floorSlots().map(f => [f.slot, f]));
+    // The joint between the base and the tower of a plan stands where the list puts that floor, not where a count from the ground does.
+    const first = b.startsOn ? [...floors.values()].find(f => f.level === b.startsOn)?.slot : null, joint = first ? (first - 1) * b.floorM : null;
     for (const part of b.parts) {
-      const [outer, ...holes] = part.geometry.coordinates, from = (part.properties.base_m || 0) * stretch, to = Math.max(from + b.floorM, (part.properties.height_m || tallest) * stretch);
+      const [outer, ...holes] = part.geometry.coordinates, low = part.properties.base_m || 0, high = part.properties.height_m || tallest;
+      const from = joint !== null && low > 0 ? joint : low * stretch, to = Math.max(from + b.floorM, joint !== null && high < tallest ? joint : high * stretch);
       add(outer, holes, from, to - 0.2, core, {role: 'core', point: b.point});
       const ring = growRingM(outer, GROW_M);
       for (let slot = 1; slot <= b.slots; slot++) {

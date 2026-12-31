@@ -84,6 +84,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((Path(__file__).resolve().parent / 'dataset.json').read_text(encoding='utf-8'))
 CHECKS = Path(__file__).resolve().parent / 'building-checks.json'
 LINKS = Path(__file__).resolve().parent / 'building-links.json'
+PLANS = Path(__file__).resolve().parent / 'building-plans.json'
 _spec = importlib.util.spec_from_file_location('building_checks', Path(__file__).resolve().parent / 'building_checks.py')
 building_checks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(building_checks)
@@ -880,8 +881,11 @@ def main():
     checks = building_checks.read_checks(json.loads(CHECKS.read_text(encoding='utf-8')), known=by_id)
     links_doc = json.loads(LINKS.read_text(encoding='utf-8'))
     found, agreed, taken = building_checks.read_links(links_doc, known=by_id, checks=checks)
-    study = building_checks.with_checks(study, {**found, **checks}, taken)
+    plans = building_checks.read_plans(json.loads(PLANS.read_text(encoding='utf-8')), known=by_id, checks={**found, **checks})
+    taken = taken - set(plans)
+    study = building_checks.with_plans(building_checks.with_checks(study, {**found, **checks}, taken), plans)
     links, link_status = building_checks.resolve([r['id'] for r in records], {r['id'] for r in records if r['xy']}, study, build_cfg['minProbability'], taken)
+    named = building_checks.names_of(found, links)
     for r in records:
         r['link'] = links[r['id']]
         r['level'] = building_checks.level_of(r['id'], r['link'], agreed, taken)
@@ -1075,7 +1079,8 @@ def main():
         'building': {'readOn': a.links_read_on, 'studySha256': links_sha, 'minProbability': build_cfg['minProbability'], 'checked': build_cfg['checked'],
                      'method': LINK_METHODS, 'status': LINK_STATUS, 'words': build_cfg['methods'], 'sources': build_cfg['sources'],
                      'checks': building_checks.checks_meta(checks, checks_sha),
-                     'links': building_checks.links_meta((found, agreed, taken), links_doc, sha256_file(LINKS))},
+                     'links': building_checks.links_meta((found, agreed, taken), links_doc, sha256_file(LINKS)),
+                     'plans': building_checks.plans_meta(plans, sha256_file(PLANS))},
         'units': {'th': CONFIG['units']['th'], 'en': CONFIG['units']['en'], 'tab': CONFIG['tabs']['registrations'], 'readOn': max(register_read) if register_read else ''},
         'counts': counts,
         'frames': family_meta,
@@ -1090,7 +1095,8 @@ def main():
                  'records': len(records), 'counted': len(counted), 'order': 'by province, district, name and id', 'idsSha256': ids_sha},
         'provinces': prov_codes, 'districts': district_ids,
         'subdistricts': {'code': [s for s, _ in subs], 'name': [n for _, n in subs]},
-        'uses': uses, 'dates': dates, 'otherAreas': others, 'unitsAtLeast': [i for i, r in enumerate(records) if r['unitsAtLeast']], 'cols': cols_out})
+        'uses': uses, 'dates': dates, 'otherAreas': others, 'unitsAtLeast': [i for i, r in enumerate(records) if r['unitsAtLeast']],
+        **({'plans': building_checks.shapes_of(plans)} if plans else {}), **({'named': named} if named else {}), 'cols': cols_out})
     floor_files = {}
     for name, shard in shards.items():
         floor_files[f'{name}.json'] = write(out / 'floors' / f'{name}.json', {
