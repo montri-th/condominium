@@ -102,20 +102,22 @@ test('round a building: the condominiums within 1 km of where the page draws it,
   assert.notDeepEqual(drawnAt(check), [check.lon, check.lat]);
   const loose = records.records.find(r => r.at && !r.link);
   assert.deepEqual(drawnAt(loose), [loose.lon, loose.lat], 'else from the list’s reference point');
-  assert.equal(drawnAt(records.records.find(r => !r.at)), null);
+  assert.equal(drawnAt(records.records.find(r => !r.at && !r.link)), null);
+  const placed = records.records.find(r => !r.at && r.link);
+  assert.deepEqual(drawnAt(placed), placed.link.points[0], 'a record whose own point is held back stands on its known building');
   assert.ok(Math.abs(metresBetween([100.5, 13.7], [100.5, 13.709]) - 995) < 2);
   const a = aroundRecord(check, records.records, data.scale);
-  assert.deepEqual([a.radiusM, a.list.length, a.price.n, a.price.median, a.top], [1000, 27, 27, 120000, 22]);
+  assert.deepEqual([a.radiusM, a.list.length, a.price.n, a.price.median, a.top], [1000, 26, 26, 117450, 21]);
   assert.ok(a.list.every((x, i) => x.metres <= 1000 && x.record !== check && (!i || a.list[i - 1].metres <= x.metres)), 'nearest first, itself left out');
   assert.deepEqual([a.nearestTop.record.tier, Math.round(a.nearestTop.metres)], [4, 40]);
-  assert.equal(aroundRecord(records.records.find(r => !r.at), records.records, data.scale), null, 'no point: nothing is said about its surroundings');
+  assert.equal(aroundRecord(records.records.find(r => !r.at && !r.link), records.records, data.scale), null, 'no point: nothing is said about its surroundings');
 });
 
 test('a building: one sentence by its figures — one real record of every rule', () => {
   const {data, records} = load(), scale = data.scale;
   const cases = {
     no_price: '02fc61cd-c8e3-4496-a60a-ccd76002b440', top_alone: '30a6c000-73be-4e6b-92aa-c2da6c13a03c', top_cluster: '00bfc013-3fc6-4b5d-96e5-e740ee03b15d',
-    top_thin: '027efe5c-0154-4974-ac9e-5daa2ab6883d', top_single: '10583e0f-1d7f-4bb5-8ff4-019f7521c010', beside_top: '0000531a-bda1-44b4-9913-1aefa8dd2dae',
+    top_thin: '027efe5c-0154-4974-ac9e-5daa2ab6883d', top_single: '10583e0f-1d7f-4bb5-8ff4-019f7521c010', beside_top: '001b6b0d-3743-4b89-aa97-ecf293c50c49',
     some_floors: '00d7b27e-ad25-42b0-b5d5-5a105641e38a', level: '000d1ce0-6d4f-4000-abf6-5dc710ee05d4',
   };
   for (const [rule, id] of Object.entries(cases)) {
@@ -128,11 +130,11 @@ test('a building: one sentence by its figures — one real record of every rule'
     }
   }
   const check = records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e'), d = recordDecision({record: check, around: aroundRecord(check, records.records, scale), scale, lang: 'th'});
-  assert.deepEqual([d.rule, d.text], ['top_cluster', 'รอบ 1 กม. มีคอนโดระดับบนสุดอีก 22 แห่ง ธุรกิจราคาสูงจึงมีฐานที่อยู่อาศัยทั้งย่าน ไม่ต้องพึ่งอาคารนี้อาคารเดียว']);
+  assert.deepEqual([d.rule, d.text], ['top_cluster', 'รอบ 1 กม. มีคอนโดระดับบนสุดอีก 21 แห่ง ธุรกิจราคาสูงจึงมีฐานที่อยู่อาศัยทั้งย่าน ไม่ต้องพึ่งอาคารนี้อาคารเดียว']);
   // Every record of the list gets exactly one rule.
   const count = new Map();
   for (const r of records.records) { const rule = recordDecision({record: r, around: aroundRecord(r, records.records, scale), scale}).rule; count.set(rule, (count.get(rule) || 0) + 1); }
-  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2441, level: 5076, no_price: 136, some_floors: 60, top_alone: 32, top_cluster: 615, top_single: 50, top_thin: 149});
+  assert.deepEqual(Object.fromEntries([...count].sort()), {beside_top: 2433, level: 5084, no_price: 136, some_floors: 60, top_alone: 27, top_cluster: 618, top_single: 50, top_thin: 151});
 });
 
 test('the country: where a premium business looks first and what a screen by averages would pass over', () => {

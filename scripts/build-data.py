@@ -83,6 +83,7 @@ from shapely.prepared import prep
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = json.loads((Path(__file__).resolve().parent / 'dataset.json').read_text(encoding='utf-8'))
 CHECKS = Path(__file__).resolve().parent / 'building-checks.json'
+LINKS = Path(__file__).resolve().parent / 'building-links.json'
 _spec = importlib.util.spec_from_file_location('building_checks', Path(__file__).resolve().parent / 'building_checks.py')
 building_checks = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(building_checks)
@@ -873,13 +874,17 @@ def main():
                 sys.exit(f'building study: a row the builder cannot place: {rid} {row["how"]!r}')
             spots = list(dict.fromkeys(building_checks.spot_of(*pt.split()) for pt in row['points_lon_lat'].split(';') if pt.strip()))
             study[rid] = {'how': how, 'p': float(row['p']), 'metres': whole(row['nearest_m']), 'points': spots}
-    # The records looked at one by one take the buildings of their check, and who holds a building is worked out in one place.
+    # The records looked at one by one, and those two kinds of facts agree on, take the buildings of their check; a building
+    # the facts contradict is taken back; who holds a building is worked out in one place.
     checks_sha = sha256_file(CHECKS)
     checks = building_checks.read_checks(json.loads(CHECKS.read_text(encoding='utf-8')), known=by_id)
-    study = building_checks.with_checks(study, checks)
-    links, link_status = building_checks.resolve([r['id'] for r in records], {r['id'] for r in records if r['xy']}, study, build_cfg['minProbability'])
+    links_doc = json.loads(LINKS.read_text(encoding='utf-8'))
+    found, agreed, taken = building_checks.read_links(links_doc, known=by_id, checks=checks)
+    study = building_checks.with_checks(study, {**found, **checks}, taken)
+    links, link_status = building_checks.resolve([r['id'] for r in records], {r['id'] for r in records if r['xy']}, study, build_cfg['minProbability'], taken)
     for r in records:
         r['link'] = links[r['id']]
+        r['level'] = building_checks.level_of(r['id'], r['link'], agreed, taken)
 
     # ---- areas: records by status and use group, and the price summaries ---------------------------------------------
     def price_summary(rows):
@@ -962,6 +967,7 @@ def main():
         'pf': [r['facts']['priced'] for r in records], 'tf': [r['facts']['top'] for r in records],
         'un': [r['units'] for r in records],
         'lk': [building_checks.row_of(r['link']) for r in records],
+        'lv': [r['level'] for r in records],
     }
 
     # ---- the prices floor by floor: 64 files by the first letters of the record id -----------------------------------
@@ -1005,7 +1011,7 @@ def main():
                    'sets': sum(len(r['sections']) for r in records), 'highestFloor': max(r['facts']['top'] or 0 for r in records),
                    'unread': {'names': len({n for r in records for n in r['unread']}), 'rows': sum(sum(r['unread'].values()) for r in records),
                               'records': sum(1 for r in records if r['unread'])}},
-        'links': building_checks.link_counts([building_checks.row_of(r['link']) for r in records], Counter(link_status.values())),
+        'links': building_checks.link_counts([building_checks.row_of(r['link']) for r in records], Counter(link_status.values()), [r['level'] for r in records]),
         'units': {'registrations': len(registrations), 'joined': len(joined), 'withUnits': sum(1 for r in records if r['units']),
                   'atLeast': sum(1 for r in records if r['unitsAtLeast']), 'rules': dict(Counter(v['rule'] for v in joined.values()))},
         'rounds': {'setsPerId': {str(k): v for k, v in sorted(rounds.items())}, 'announcementDatesPerId': 1,
@@ -1068,7 +1074,8 @@ def main():
                     'levels': {'ground': floor_labels.GROUND, 'mezzanine': floor_labels.MEZZANINE, 'attic': floor_labels.ATTIC, 'roof': floor_labels.ROOF}},
         'building': {'readOn': a.links_read_on, 'studySha256': links_sha, 'minProbability': build_cfg['minProbability'], 'checked': build_cfg['checked'],
                      'method': LINK_METHODS, 'status': LINK_STATUS, 'words': build_cfg['methods'], 'sources': build_cfg['sources'],
-                     'checks': building_checks.checks_meta(checks, checks_sha)},
+                     'checks': building_checks.checks_meta(checks, checks_sha),
+                     'links': building_checks.links_meta((found, agreed, taken), links_doc, sha256_file(LINKS))},
         'units': {'th': CONFIG['units']['th'], 'en': CONFIG['units']['en'], 'tab': CONFIG['tabs']['registrations'], 'readOn': max(register_read) if register_read else ''},
         'counts': counts,
         'frames': family_meta,
@@ -1122,7 +1129,7 @@ def main():
         'unreadFloorNames': first(lambda r: r['unread']),
         'linkedByName': first(lambda r: r['link'] and r['link']['how'] == 'name' and not r['link']['shared']),
         'linkedBySize': first(lambda r: r['link'] and r['link']['how'] == 'size' and not r['link']['shared']),
-        'linkedByCheck': first(lambda r: r['link'] and r['link']['how'] == 'checked'),
+        'linkedByCheck': first(lambda r: r['id'] in checks),
         'linkShared': first(lambda r: r['link'] and r['link']['shared']),
         'linkSeveralBuildings': first(lambda r: r['link'] and len(r['link']['points']) > 1 and not r['link']['shared']),
         'topTierInLowMedianDistrict': first(lambda r: r['res'] and tier_of(r['res'][2]) == len(tiers) - 1 and district_median[r['district']] < tiers[2]['value'], 12),

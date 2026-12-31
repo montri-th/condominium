@@ -53,11 +53,11 @@ test('the first finding of the country: 92% of the top price tier stands in thre
   assert.match(t, /ห้องชุดในคอนโดระดับบนสุดอย่างน้อย 152,753 ห้อง จาก 395 แห่งที่รู้จำนวนห้อง \(มีทั้งหมด 846 แห่ง\)/);
   // both numbers of the list, below the reading
   assert.ok(t.indexOf('8,559 รายการในบัญชีราคาประเมิน') > t.indexOf('พื้นที่ที่ค่ากลางซ่อนกลุ่มบน'));
-  assert.match(t, /8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
+  assert.match(t, /8,559 รายการในบัญชีราคาประเมิน 8,060 นับเข้าเขตหรืออำเภอแล้ว/);
   assert.match(t, /ไม่มีรายการใน 26 จังหวัด ซึ่งไม่ได้แปลว่าไม่มีอาคารชุด/);
   const e = textOf(overview('en').html);
   assert.match(e, /^First finding 92% of the country’s top-tier condominiums stand in 3 provinces Bangkok · Phuket · Nakhon Ratchasima 776 of 846 condominiums/);
-  assert.match(e, /8,559 records in the appraisal list 8,060 pass the research register’s count rule/);
+  assert.match(e, /8,559 records in the appraisal list 8,060 are counted in their district/);
 });
 
 test('areas whose median hides an upper group: listed by the number of top-tier condominiums, median and upper level side by side', () => {
@@ -100,7 +100,7 @@ test('the status of the records: three bars that filter, and the status filter o
   assert.deepEqual([counted.ov.summary.records, counted.ov.summary.counted, counted.ov.summary.waiting], [8060, 8060, 0]);
   const waiting = overview('en', {status: 'waiting'});
   assert.deepEqual([waiting.ov.summary.records, waiting.ov.summary.counted, waiting.ov.summary.waiting], [499, 0, 499]);
-  assert.match(textOf(waiting.html), /499 records in the appraisal list 0 pass the research register’s count rule/);
+  assert.match(textOf(waiting.html), /499 records in the appraisal list 0 are counted in their district/);
   assert.equal(waiting.ov.price.n, 487, 'a waiting status reads its prices from the records');
   // the status bars keep the whole picture under a status filter
   assert.deepEqual(waiting.ov.statuses.map(s => s.records), [8060, 286, 213]);
@@ -119,7 +119,7 @@ test('a province: its median with n, its highest and lowest districts, its top t
   const t = textOf(html);
   assert.match(t, /^ข้อค้นพบแรก ค่ากลางราคาประเมินห้องพักอาศัย กรุงเทพมหานคร 38,300 บาท\/ตร\.ม\. จาก 3,933 แห่ง สูงสุด เขตปทุมวัน 106,750 · ต่ำสุด เขตมีนบุรี 10,700 คอนโดระดับบนสุด 689 แห่ง · 38% อยู่ใน เขตวัฒนา · เขตคลองเตย · เขตจตุจักร/);
   assert.match(t, /เทียบ 35 จังหวัดที่มีราคาตั้งแต่ 5 แห่ง: ค่ากลางอันดับ 14 · ระดับบนอันดับ 2/);
-  assert.match(t, /4,010 รายการในบัญชีราคาประเมิน 3,949 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
+  assert.match(t, /4,010 รายการในบัญชีราคาประเมิน 3,949 นับเข้าเขตหรืออำเภอแล้ว/);
   assert.match(textOf(overview('en', {province: 'BKK'}).html), /^First finding Median residential appraisal price, Bangkok 38,300 baht\/sq m from 3,933 condominiums Highest Pathum Wan 106,750 · lowest Min Buri 10,700 689 top-tier condominiums · 38% in Watthana · Khlong Toei · Chatuchak/);
 });
 
@@ -155,9 +155,9 @@ test('a district: its median against the country, the upper group a low median h
   assert.deepEqual([c.p.unit.records, c.p.unit.counted, c.p.unit.waiting], [305, 297, 8]);
   assert.deepEqual(c.p.statuses.map(s => s.records), [297, 7, 1]);
   assert.deepEqual(c.p.share, {value: 305, total: 4010});
-  assert.match(c.t, /305 รายการในบัญชีราคาประเมิน 297 ผ่านเกณฑ์นับของทะเบียนวิจัย/);
+  assert.match(c.t, /305 รายการในบัญชีราคาประเมิน 297 นับเข้าเขตหรืออำเภอแล้ว/);
   assert.match(c.t, /ประกาศ 1 ม\.ค\. 2562 – 25 เม\.ย\. 2567/, 'the range of the announcement dates, Buddhist era in Thai');
-  assert.match(c.t, /อยู่บนอาคารที่จับคู่ได้ \d+ แห่ง · อยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน \d+ แห่ง · ไม่มีจุดบนแผนที่ 10 แห่ง/);
+  assert.match(c.t, /หลักฐานตรงกันว่าอยู่อาคารไหน \d+ แห่ง · อาคารที่น่าจะใช่ \d+ แห่ง · รู้แค่ที่อยู่ตามบัญชี \d+ แห่ง · ไม่มีจุดบนแผนที่ 10 แห่ง/);
   // a waiting record carries its status in every list
   const waiting = c.p.records.filter(r => !r.counted);
   assert.equal((recordList(waiting, ctxOf('th')).match(/class="status-chip is-waiting/g) || []).length, 8);
@@ -177,14 +177,14 @@ test('a record: its price and tier, its place in the country, every floor with i
   const r = load().records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e'), html = recordView(r, 'th'), t = textOf(html);
   assert.match(t, /185 ราชดำริ 297,800 บาท\/ตร\.ม\. ค่ากลางห้องพักอาศัย ต่ำสุด 257,900 – สูงสุด 319,100 · บัญชีที่มีผลปี 2563 · ไม่ใช่ราคาตลาด กลุ่มบนสุด 10% ของประเทศ · อันดับ 6 จาก 8,423 แห่ง · 2\.8 เท่าของค่ากลางเขต/);
   assert.match(t, /33 ชั้นบนสุด .*266 ห้องชุด/);
-  assert.match(t, /อาคารบนแผนที่: จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 8 ใน 10 แห่ง\)/);
+  assert.match(t, /อาคารบนแผนที่: หลักฐานตรงกันอย่างน้อยสองอย่าง เช่น ชื่อ จำนวนชั้น และหมุดของเว็บโครงการ/);
   assert.match(t, /ราคาทีละชั้น .*สูงสุด 319,100 ชั้น 33 ต่ำสุด 257,900 ชั้น 7 ชั้นสูงขึ้น 1 ชั้น แพงขึ้นราว 2,300 บาท\/ตร\.ม\. คำนวณจากบัญชี 27 ชั้น/);
   assert.equal((html.match(/class="slab is-priced/g) || []).length, 38, '27 residential floors, 9 units of two floors, an office, a parking floor');
   assert.match(t, /35 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 34 ไม่มีในบัญชีรอบนี้ รอบปี 2562: ส่วนกลาง 33 /, 'the floors the 2019 round names above the top floor of this one');
   assert.match(t, /2–6 ไม่มีในบัญชีรอบนี้ · 5 ชั้น รอบปี 2562: ส่วนกลาง · ที่จอดรถ 1 สำนักงาน 309,000 B1 ที่จอดรถ 88,380/);
   assert.match(t, /33 ชั้นบนสุด ชั้นสูงสุดที่บัญชีรอบล่าสุดระบุ/);
   assert.match(t, /กำลังซื้อรอบ 1 กม\. อ่านจากราคาห้อง อนุมาน/);
-  assert.match(t, /ความหมายต่อการตัดสินใจ อนุมาน รอบ 1 กม\. มีคอนโดระดับบนสุดอีก 22 แห่ง/);
+  assert.match(t, /ความหมายต่อการตัดสินใจ อนุมาน รอบ 1 กม\. มีคอนโดระดับบนสุดอีก 21 แห่ง/);
   assert.match(t, new RegExp(`รหัสรายการ ${r.id}`));
   assert.doesNotMatch(html, /slab[^>]*>\s*0\s*</, 'a floor without a price never reads 0');
   const e = textOf(recordView(r, 'en'));
@@ -197,8 +197,8 @@ test('a record checked one by one says so, and buildings whose lists are the sam
   const r = load().records.byId.get('1acf8936-f185-4ecd-874a-1f27aeffaeb6'), low = ['B1', 'B2', 'B3', 'B4', 'C'];
   const plan = {mode: 'floors', why: '', buildings: [{name: 'A', names: ['A'], estimated: false}, ...low.map(name => ({name, names: low, estimated: true}))]};
   const building = {plan, state: {how: 'listed'}};
-  assert.match(textOf(recordView(r, 'th', {building})), /อาคารบนแผนที่: ตรวจทีละแห่งกับที่ตั้ง จำนวนชั้น และจำนวนอาคารของโครงการ · 6 อาคาร ความสูงโดยประมาณจากจำนวนชั้น · อาคาร B1, B2, B3, B4 และ C ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด/);
-  assert.match(textOf(recordView(r, 'en', {building})), /Building on the map: Checked one by one against the project’s site, floors and number of buildings · 6 buildings Height estimated from the number of floors · B1, B2, B3, B4 and C have the same price on every floor of the list; the map does not say which is which/);
+  assert.match(textOf(recordView(r, 'th', {building})), /อาคารบนแผนที่: หลักฐานตรงกันอย่างน้อยสองอย่าง เช่น ชื่อ จำนวนชั้น และหมุดของเว็บโครงการ · 6 อาคาร ความสูงโดยประมาณจากจำนวนชั้น · อาคาร B1, B2, B3, B4 และ C ราคาเท่ากันทุกชั้นในบัญชี แผนที่ไม่บอกว่าหลังใดคืออาคารใด/);
+  assert.match(textOf(recordView(r, 'en', {building})), /Building on the map: At least two kinds of evidence agree, such as its name, its floors and the pins of project pages · 6 buildings Height estimated from the number of floors · B1, B2, B3, B4 and C have the same price on every floor of the list; the map does not say which is which/);
   // One list for every building needs no such line, and a long row of names is cut.
   assert.doesNotMatch(textOf(recordView(r, 'th', {building: {...building, plan: {...plan, same: true}}})), /แผนที่ไม่บอกว่า/);
   const many = Array.from({length: 12}, (_, i) => `${i + 1}`);
@@ -209,11 +209,19 @@ test('a record at a shared reference point, or whose building several records ma
   const {records, points} = load();
   const r = records.records.filter(x => x.link && !x.link.own && recordsAtPoint(points, x).length >= 3).sort(priceOrder)[0];
   const t = textOf(recordView(r, 'th'));
-  assert.match(t, new RegExp(`อาคารที่ตรงที่สุดตรงกับ ${r.link.shared} รายการ ยังแยกไม่ได้ว่าเป็นของรายการใด · หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน`));
+  assert.match(t, new RegExp(`รู้แค่ที่อยู่ · อาคารที่ตรงที่สุดตรงกับ ${r.link.shared} รายการ ยังแยกไม่ได้ว่าเป็นของรายการใด · หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน`));
   assert.match(t, /รายการที่ใช้จุดอ้างอิงเดียวกัน/);
-  const none = records.records.find(x => x.at && !x.link && x.res);
-  assert.match(textOf(recordView(none, 'th')), /อาคารบนแผนที่: ยังไม่พบอาคารที่ตรงพอ · หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน/);
-  assert.match(textOf(recordView(none, 'en')), /Building on the map: No building matches well enough yet · the mark stands at the list’s reference point, position not verified/);
+  const likely = records.records.find(x => x.link?.own && !x.link.agreed && x.link.how === 'size' && x.res);
+  assert.match(textOf(recordView(likely, 'th')), /อาคารบนแผนที่: น่าจะใช่ · เดาจากตำแหน่ง ขนาด และจำนวนชั้น วิธีนี้ถูก 252 จาก 350 แห่งที่ตรวจได้/);
+  assert.match(textOf(recordView(likely, 'en')), /Building on the map: Probably this one · judged by position, size and floors, a method that was right in 252 of 350 buildings/);
+  const taken = records.records.find(x => x.at && x.held && x.res);
+  assert.match(textOf(recordView(taken, 'th')), /อาคารบนแผนที่: รู้แค่ที่อยู่ · อาคารที่เคยแสดงขัดกับหลักฐาน จึงเอาออกจนกว่าจะรู้อาคารที่ถูก · หมุดอยู่ที่จุดอ้างอิงของบัญชี/);
+  const part = records.records.find(x => x.link?.agreed && x.link.own && x.link.points.length === 1 && x.buildings === 2 && x.res);
+  assert.match(textOf(recordView(part, 'th')), / · รู้ 1 จาก 2 อาคารในบัญชี/);
+  assert.match(textOf(recordView(part, 'en')), / · 1 of the list’s 2 buildings known/);
+  const none = records.records.find(x => x.at && !x.link && !x.held && x.res);
+  assert.match(textOf(recordView(none, 'th')), /อาคารบนแผนที่: รู้แค่ที่อยู่ · ยังไม่พบอาคารที่ตรงพอ · หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน/);
+  assert.match(textOf(recordView(none, 'en')), /Building on the map: Address only · no building matches well enough yet · the mark stands at the list’s reference point, position not verified/);
 });
 
 test('a counted record whose list names another district: both statements side by side, and no point for that reason, not as a hold of the register', () => {
@@ -231,13 +239,13 @@ test('a record that waits: the reason, both area statements side by side, and wh
   const c = records.records.find(x => x.cohort === 'area_conflict' && x.other && x.other.province && x.other.province !== provinceName(x.province, 'th'));
   assert.ok(c, 'an area conflict whose two statements name different provinces');
   let html = recordView(c, 'th'), t = textOf(html);
-  assert.match(t, /รอตรวจ · ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่/);
+  assert.match(t, /รอตรวจพื้นที่ · แหล่งข้อมูลบอกเขตหรืออำเภอไม่ตรงกัน/);
   assert.match(html, /class="status-chip is-waiting"/);
   assert.match(t, /เขตหรืออำเภอและจังหวัดที่บัญชีราคาประเมินระบุ/);
   assert.match(t, /แผนที่ราคาประเมินของ CityMETER แสดงใน/);
   assert.match(t, /ไม่แสดงจุด · ทะเบียนวิจัยพักจุดหรือพื้นที่ของรายการนี้/);
   assert.match(html, /data-link="none"/);
-  assert.match(textOf(recordView(c, 'en')), /No point shown · the research register holds this record’s point or area .*Waits for a check · the research register found an area conflict .* The district and province the appraisal list states CityMETER’s appraisal map shows it in/);
+  assert.match(textOf(recordView(c, 'en')), /No point shown · the research register holds this record’s point or area .*Waits for an area check · its sources name different districts .* The district and province the appraisal list states CityMETER’s appraisal map shows it in/);
   const n = records.records.find(x => x.cohort === 'no_area' && x.point === 'none');
   t = textOf(recordView(n, 'th'));
   assert.match(t, /รอตรวจ · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน/);
@@ -251,10 +259,10 @@ test('a record that waits: the reason, both area statements side by side, and wh
 
 test('a status chip tells waiting from counted without colour: the words and a dashed outline', () => {
   const meta = load().data.meta;
-  assert.match(statusChip(meta, 'counted', 'th'), /class="status-chip is-counted"[^>]*>ผ่านเกณฑ์นับ</);
-  assert.match(statusChip(meta, 'area_conflict', 'th'), /class="status-chip is-waiting"[^>]*>รอตรวจ · พื้นที่ขัดแย้ง</);
+  assert.match(statusChip(meta, 'counted', 'th'), /class="status-chip is-counted"[^>]*>นับเข้าพื้นที่แล้ว</);
+  assert.match(statusChip(meta, 'area_conflict', 'th'), /class="status-chip is-waiting"[^>]*>รอตรวจ · พื้นที่ไม่ตรงกัน</);
   assert.match(statusChip(meta, 'no_area', 'en'), /class="status-chip is-waiting"[^>]*>Waits · not in the area listings</);
-  assert.match(statusChip(meta, 'area_conflict', 'th', {short: false}), /รอตรวจ · ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่/);
+  assert.match(statusChip(meta, 'area_conflict', 'th', {short: false}), /รอตรวจพื้นที่ · แหล่งข้อมูลบอกเขตหรืออำเภอไม่ตรงกัน/);
 });
 
 test('one provenance line per view: dataset · source · date · boundary, with the method', () => {
@@ -299,8 +307,8 @@ test('English views leave no Thai but the names the sources give in Thai only', 
     for (const [, value] of html.matchAll(/\s(?:title|aria-label)="([^"]*)"/g)) assert.ok(!THAI.test(value.replace(/&[a-z#0-9]+;/g, ' ')) || /[A-Za-z]/.test(value), `${name}: attribute ${value.slice(0, 60)}`);
   }
   // and the two numbers read the same in the short form of the phone dock
-  assert.equal(textOf(bothNumbers({records: 8559, counted: 8060, waiting: 499}, ctxOf('en'), {short: true})), '8,559 appraisal records 8,060 pass the count rule 499 wait');
-  assert.equal(textOf(bothNumbers({records: 8559, counted: 8060, waiting: 499}, ctxOf('th'), {short: true})), '8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับ 499 รอตรวจ');
+  assert.equal(textOf(bothNumbers({records: 8559, counted: 8060, waiting: 499}, ctxOf('en'), {short: true})), '8,559 appraisal records 8,060 counted in a district 499 wait for an area check');
+  assert.equal(textOf(bothNumbers({records: 8559, counted: 8060, waiting: 499}, ctxOf('th'), {short: true})), '8,559 รายการในบัญชีราคาประเมิน 8,060 นับเข้าพื้นที่แล้ว 499 รอตรวจพื้นที่');
 });
 
 test('the search finds records by name without narrowing the totals', () => {
@@ -312,5 +320,5 @@ test('the search finds records by name without narrowing the totals', () => {
   const o = overview('th');
   const html = renderOverview({insight: o.insight, overview: o.ov, ctx: ctxOf('th'), search: s});
   assert.match(textOf(html), /ผลค้นหา “ลุมพินี”/);
-  assert.match(textOf(html), /8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย/, 'the totals stay those of the filters');
+  assert.match(textOf(html), /8,559 รายการในบัญชีราคาประเมิน 8,060 นับเข้าเขตหรืออำเภอแล้ว/, 'the totals stay those of the filters');
 });

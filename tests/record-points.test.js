@@ -40,8 +40,8 @@ test('the decoder attaches a point only to a record with a drawn point, groups t
 test('the marks: a disc on the building of a record tied to its own, a ring at the reference point for every other record', () => {
   const {data, records, points} = load();
   const marks = marksOf(points), tied = marks.filter(m => m.tied), loose = marks.filter(m => !m.tied);
-  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5505, 3047, 2458, 1070]);
-  assert.equal(marks.reduce((n, m) => n + m.records.length, 0), 7774, 'every record with a drawn point has one mark');
+  assert.deepEqual([marks.length, tied.length, loose.length, loose.filter(m => m.records.length > 1).length], [5584, 2850, 2734, 1017]);
+  assert.equal(marks.reduce((n, m) => n + m.records.length, 0), 7779, 'every record with a drawn point has one mark, and so do the 5 whose point is held back but whose building is known');
   assert.equal(new Set(marks.map(m => m.key)).size, marks.length);
   for (const m of tied) {
     assert.equal(m.records.length, 1, 'a building is one record’s own');
@@ -53,12 +53,12 @@ test('the marks: a disc on the building of a record tied to its own, a ring at t
     for (const r of m.records) assert.equal(ownBuildings(r), null, 'no record of a ring has a building of its own');
   }
   const all = markCollection(marks, {scale: data.scale});
-  assert.equal(all.features.length, 5505);
-  assert.equal(all.features.reduce((n, f) => n + f.properties.n, 0), 7774);
+  assert.equal(all.features.length, 5584);
+  assert.equal(all.features.reduce((n, f) => n + f.properties.n, 0), 7779);
   assert.ok(all.features.every(f => f.properties.focus === 1), 'no focus given: every mark full size');
   // Colour = the national scale at the record's own median; a mark without a residential price is neutral and has no value.
   const without = all.features.filter(f => f.properties.v == null);
-  assert.equal(without.length, 88);
+  assert.equal(without.length, 90);
   assert.ok(without.every(f => f.properties.fill === '#D5DAD6'));
   for (const f of all.features.slice(0, 400)) if (f.properties.v != null) assert.equal(f.properties.fill, data.scale.fillOf(f.properties.v));
   const one = all.features.find(f => f.properties.tied === 1), own = marks[one.id].records[0];
@@ -67,8 +67,8 @@ test('the marks: a disc on the building of a record tied to its own, a ring at t
   const shared = marks.find(m => m.records.length > 1);
   assert.deepEqual(markText(shared, {unit: 'บาท/ตร.ม.', lang: 'th', scale: data.scale}), {name: '4 รายการ', price: 16600, title: '4 รายการใช้จุดอ้างอิงเดียวกัน · ค่ากลาง 16,600 บาท/ตร.ม. จาก 4 แห่ง'});
   assert.equal(markText(shared, {unit: 'baht/sq m', lang: 'en', scale: data.scale}).title, '4 records at one reference point · median 16,600 baht/sq m from 4 condominiums');
-  assert.match(markText(tied[0], {unit: 'บาท/ตร.ม.', lang: 'th', scale: data.scale}).title, / · ค่ากลาง [\d,]+ บาท\/ตร\.ม\. · อยู่บนอาคารที่จับคู่ได้$/);
-  assert.match(markText(loose.find(m => m.records.length === 1 && m.records[0].res), {unit: 'baht/sq m', lang: 'en', scale: data.scale}).title, / · median [\d,]+ baht\/sq m · position not verified$/);
+  assert.match(markText(tied[0], {unit: 'บาท/ตร.ม.', lang: 'th', scale: data.scale}).title, / · ค่ากลาง [\d,]+ บาท\/ตร\.ม\. · (หลักฐานตรงกันว่าอยู่อาคารนี้|อาคารที่น่าจะใช่)$/);
+  assert.match(markText(loose.find(m => m.records.length === 1 && m.records[0].res), {unit: 'baht/sq m', lang: 'en', scale: data.scale}).title, / · median [\d,]+ baht\/sq m · address only$/);
   // The filters narrow the marks to the records they keep; the focus marks the records of the open area.
   const keep = new Set(records.records.filter(r => r.province === 'NBI'));
   const some = markCollection(marks, {scale: data.scale, visible: keep});
@@ -126,12 +126,13 @@ test('the layers: an ink edge and the data colour for every mark, the open centr
 test('the legend and the help say what a disc and a ring are, in Thai and in English', async () => {
   const html = readFileSync(join(ROOT, 'index.html'), 'utf8'), app = readFileSync(join(ROOT, 'js/app.js'), 'utf8');
   assert.match(html, /<div class="legend-block legend-marks" id="legend-marks"><\/div>/);
-  assert.match(app, /item\('legend-mark is-tied', t\('อยู่บนอาคารที่จับคู่ได้', 'on its matched building'\)\)/);
-  assert.match(app, /item\('legend-mark is-loose', t\('จุดอ้างอิง ตำแหน่งยังไม่ยืนยัน', 'reference point, not verified'\)/);
+  assert.match(app, /item\('legend-mark is-tied', t\('รู้อาคาร', 'building known'\), t\('หลักฐานตรงกันว่าเป็นอาคารนี้ หรือเป็นอาคารที่น่าจะใช่/);
+  assert.match(app, /item\('legend-mark is-loose', t\('รู้แค่ที่อยู่', 'address only'\)/);
   assert.match(app, /const marks = Boolean\(state\.marks\) && zoom >= \(state\.recordLayer\?\.minZoom\(\) \?\? MARK_ZOOM\)/, 'only the marks the map draws now are explained');
-  assert.match(html, /จุดทึบ = อยู่บนอาคารที่จับคู่ได้จากชื่อ หรือจากตำแหน่ง ขนาด และจำนวนชั้น \(ตรงราว 8 ใน 10 แห่ง\) · วงกลวง = จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน/);
+  assert.match(html, /จุดทึบ = รู้ว่าอยู่อาคารไหน แผงจะบอกว่าหลักฐานตรงกันอย่างน้อยสองอย่าง หรือเป็นอาคารที่น่าจะใช่ · วงกลวง = รู้แค่ที่อยู่ตามบัญชี ยังไม่รู้อาคาร · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน/);
+  assert.doesNotMatch(html, /8 ใน 10|ผ่านเกณฑ์นับ/, 'no share the check of the method does not bear out, no word of the register’s own');
   const {default: EN} = await import('../js/lang-en.js');
-  assert.match(Object.values(EN.exact).join(' · '), /A solid mark = on the building matched by name, .* an open ring = the list’s reference point, position not verified · a number in the ring = several records share the point/);
+  assert.match(Object.values(EN.exact).join(' · '), /A solid mark = the building is known; .* an open ring = the list’s address only, the building not known yet · a number in the ring = several records share the point/);
   const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
   assert.match(css, /\.legend-mark \{[^}]*border-radius: 50%/, 'the solid disc');
   assert.match(css, /\.legend-mark\.is-loose \{ background: radial-gradient\(circle, var\(--surface-card\) 0 32%/, 'the ring: an open centre');

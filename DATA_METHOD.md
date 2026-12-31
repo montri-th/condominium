@@ -1,8 +1,8 @@
 # CityMETER Condominium — data method
 
-Release 0.2.9 · 2026-12-31 · data read 2026-12-24 (buildings on the base map read 2026-12-25; 3 records checked one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
+Release 0.3.0 · 2026-12-31 · data read 2026-12-24 (buildings on the base map read 2026-12-25; the whole study read against other evidence on 2026-12-31, 3 records looked at one by one on 2026-12-30) · `data/condos.json` `meta` carries every figure below.
 
-**สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการผ่านเกณฑ์นับของทะเบียนวิจัย** และ **499 รายการรอตรวจ** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
+**สรุปภาษาไทย.** หน้านี้แสดง **รายการในบัญชีราคาประเมินห้องชุดของกรมธนารักษ์** ตามที่ CityMETER เก็บ หนึ่งรายการคือหนึ่งรหัสรายการ ไม่ใช่หนึ่งโครงการ และไม่ใช่จำนวนอาคารชุดที่สำรวจในพื้นที่จริง มี **8,559 รายการ** ในจำนวนนี้ **8,060 รายการนับเข้าเขตหรืออำเภอแล้ว** และ **499 รายการรอตรวจพื้นที่** (พื้นที่ขัดแย้ง 286 · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน 213) หน้านี้แสดงทุกรายการพร้อมสถานะ รวมรายการที่ยังตรวจไม่เสร็จและจุดอ้างอิงที่ยังไม่ยืนยันตำแหน่ง **ตามที่เจ้าของขอ** ตัวเลข 8,060 ดูได้ด้วยตัวกรองสถานะ ราคาที่แสดงคือราคาประเมินทางราชการ เป็นบาทต่อตารางเมตร พร้อมวันประกาศและวันที่มีผล ไม่ใช่ราคาตลาด
 
 **รุ่น 0.2.0 เริ่มจากราคา.** แผนที่ใช้สเกลราคาเดียวทั้งประเทศ (LDS `price` 41 ระดับ วางตามอันดับราคาของคอนโดทั้งประเทศ) ราคาเท่ากันจึงสีเดียวกันทุกที่ ทั้งจังหวัด เขต·อำเภอ แขวง·ตำบล จุด ชั้นในภาพตัดขวาง และชั้นบนอาคาร 3 มิติ ทุกตัวเลขมีจำนวนคอนโดที่ใช้คำนวณกำกับ พื้นที่ที่มีราคาน้อยกว่า 5 แห่งใช้เส้นประและเขียนว่า “จาก N แห่ง” หน้านี้อ่านให้ไกลกว่าค่ากลาง: ระดับบนของพื้นที่ การกระจายตาม 5 ระดับราคาของประเทศ และพื้นที่ที่ค่ากลางต่ำแต่มีห้องระดับบนสุด ทุกข้อสรุปติดป้าย **อนุมาน** และบอกตัวแทนที่ใช้: ราคาประเมินของรัฐ ใช้แทนระดับราคาที่อยู่อาศัย ไม่ใช่รายได้ของผู้อยู่ แต่ละรายการมีราคาทีละชั้นตามที่บัญชีเขียน และผูกกับอาคารบนแผนที่เฉพาะเมื่อจับคู่ได้ชัดพอ
 
@@ -90,24 +90,35 @@ A declared exception to the rule “join by id only”. A study on the base map 
 
 Since 0.2.7 a third way comes before both:
 
-- **by a check of one record** — somebody looked at that record: its floors and number of buildings in the list, the elements of the map round it, public pages of the project, imagery. The check names the buildings and at least two kinds of facts that agree beside the distance, each with its source, and what does not fit (`scripts/building-checks.json`; 3 records so far, at the owner's request). It is a desk check, never a survey.
+- **by a check of one record** — the record was looked at alone: its floors and number of buildings in the list, the elements of the map round it, public pages of the project, imagery. The check names the buildings and at least two kinds of facts that agree beside the distance, each with its source, and what does not fit (`scripts/building-checks.json`; 3 records so far, at the owner's request). It is a desk check, never a survey.
+
+Since 0.3.0 the whole study is read against evidence that does not depend on its score (`scripts/building-links.json`, read 2026-12-31): the project's name, the levels and the grounds in OpenStreetMap, the number of buildings of the list, and where the pins of public listing and developer pages stand (read to compare, never published). The distance from the list's point and a modelled height never count as evidence. Three outcomes:
+
+- **put in or put right** — 112 records whose building at least two kinds of facts agree on: 64 moved to it from another building, 48 had none before. Every one was read a second time against the element's own name, levels and grounds; 10 further proposals were turned down in that reading (4 stood on another building, 6 were not proven). Eight of the 112 are one building of a project of several, and the page says how many of the list's buildings are known. Five have no point of their own on the page, because the list names another district than the one their point stands in: they stand on their building;
+- **agreed** — 567 records whose building of the study is backed by two of those kinds of facts and contradicted by none;
+- **taken back** — 586 records whose building of the study those facts contradict: the public pins stand elsewhere, the levels do not fit, the building carries the name of another place, or it stands outside the project's own grounds. The page shows the list's address and says why there is no building.
+
+A building taken back is no longer claimed by that record: 77 records that had shared one with such a record now stand on it alone, as a probable building.
+
+The page starts every statement with one of three things it knows of a record's place: **the evidence agrees on the building** (601 records alone on theirs), **the probable building** (2,249: the same name or the study's score, without a second kind of evidence), **the address only** (5,709).
 
 **Why the three were wrong (0.2.7).** The list's point is where its address was found, often the entrance or the road, not the building. For one project the tower stands 105 m from the point, farther than any building the study took by size, and the record of 46 floors got two commercial rows of four floors beside the entrance instead: the floors were one part of the score and could not refuse a building. Two other records share one point; the point stands on one of their two towers, the other tower stands 107 m away, and both records were scored on the first. The same causes reach other records. Of the 889 links whose building has its floors or height stated in OpenStreetMap, 65 (7%) give a building lower than 2.2 m for each floor of the list (read 2026-12-30 from the study's own table). A modelled height cannot refuse a building: at 31 buildings of central Bangkok known by their name and without stated floors, 14 have a modelled height below that line although the building is the right one. The other links are not changed in this release.
 
-**How often a link by size is right.** The names of the national extract were read after the size links were made, so they check them from outside: of 80 records with a size link at probability 0.5 or more and a building of exactly their name, the link stood on that building (within 40 m of it) in 67 cases, 84% (95% range 74 to 90%); 76 (95%) stood within 120 m, mostly on another building of the same project. The fit's own figure on its sample of 371 records was 91.6%; it is too high, because that sample holds no record whose point lies far from its building. The page therefore says “about 8 of 10”. The 99 records are now linked by the name: 67 links confirmed, 13 moved to the named building, 19 new.
+**How often a link by size is right.** Of the 4,996 links by position, size and floors of release 0.2.6, 350 had a building known from the project's name in OpenStreetMap, on the building or on its grounds, to compare with (read 2026-12-30): 252 stood on it, 72% (95% range 67 to 76%). The earlier figure, 84%, came from 80 records whose building carries exactly their name; it was too high, and the page no longer says it. The links found wrong, and those other evidence contradicts, have been put right or taken back since, so 72% describes the method and not the buildings shown now.
 
-**Published:** a link by a check, by name, or at probability ≥ 0.5 — 5,471 records. Then two guards: a building that a check gives to a record, or that OpenStreetMap names as one record's, is taken from every other record (8 records lose their link this way, all by a name), and a building that several records match stays with all of them and says so. The rule stands in one place (`scripts/building_checks.py`, with worked cases).
+**Published:** a link by a check, by name, or at probability ≥ 0.5, unless it was taken back. Then two guards: a building that a check gives to a record, or that OpenStreetMap names as one record's, is taken from every other record, and a building that several records match stays with all of them and says so. The rule stands in one place (`scripts/building_checks.py`, with worked cases).
 
 | Link status | Records | On the page |
 |---|---|---|
-| own — a building no other record matches | 3,047 | a solid disc on the building; the 3D building is drawn (§12) |
-| shared — a building other records match too | 2,416 | the ring stays at the list's point; the panel says how many records match the building |
-| named as another record's in OpenStreetMap | 8 | ring |
-| below the threshold | 1,736 | ring; “ยังไม่พบอาคารที่ตรงพอ / no building matches well enough yet” |
-| no building near the point | 567 | ring |
-| no drawn point | 785 | no mark |
+| own — a building no other record matches | 2,850 | a solid disc on the building; the 3D building is drawn (§12) |
+| shared — a building other records match too | 2,075 | the ring stays at the list's point; the panel says how many records match the building |
+| taken back — the evidence contradicts the study's building | 586 | ring; “รู้แค่ที่อยู่ · อาคารที่เคยแสดงขัดกับหลักฐาน / address only · the building shown before is contradicted by the evidence” |
+| named as another record's in OpenStreetMap | 7 | ring |
+| below the threshold | 1,702 | ring; “รู้แค่ที่อยู่ · ยังไม่พบอาคารที่ตรงพอ / address only · no building matches well enough yet” |
+| no building near the point | 559 | ring |
+| no drawn point | 780 | no mark |
 
-The 5,463 published links (465 by name, 4,995 by size, 3 by a check) name 4,761 buildings; 674 records are linked to several buildings. The page words the method on every record: “อาคารชื่อเดียวกันใน OpenStreetMap” · “จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)” · “ตรวจทีละแห่งกับที่ตั้ง จำนวนชั้น และจำนวนอาคารของโครงการ”. A link is a match, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
+The 4,925 published links (430 by name, 4,380 by size, 115 by a check) name 4,368 buildings; 592 records are linked to several buildings. In `data/records.json`, `lk` holds the link and `lv` what backs it (1: at least two kinds of evidence agree; 2: taken back). A link is a match read at the desk, not a survey; the names of buildings in OpenStreetMap are not copied into any file (attribution: © OpenStreetMap contributors).
 
 ## 5. Use groups
 
@@ -188,7 +199,7 @@ The street address; the second, unclassified name field of the appraisal base; u
 
 - A record is an entry of an appraisal price list: it does not establish that a building is complete, occupied, on sale or still registered.
 - The count is not the number of condominium projects, buildings or units in an area, and not a market size.
-- A reference point is not a verified position, and a link to a building is a match, not a survey: one by position, size and floors is right in about 8 of 10.
+- A reference point is not a verified position, and a link to a building is a match, not a survey: a probable building, by position, size and floors, comes from a method that was right in 252 of the 350 buildings that could be checked.
 - An appraisal price is not a market price. A price level is a proxy for the price level of the homes: not the income of the people who live in them, not their spending, not demand; presence is not sales or footfall.
 - The rounds differ by record: two prices in one view may come from different effective years.
 - Coverage is what the appraisal export holds on the day it was read.
@@ -203,7 +214,7 @@ python3 -I scripts/build-data.py --master <export of the research master> --mast
   --read-on <YYYY-MM-DD> [--check] [--sheet <folder for the tables that go back to the research sheet>]
 ```
 
-When only a check was added to `scripts/building-checks.json`, `python3 -I scripts/apply-building-checks.py` brings `data/` up to date without the inputs above: it changes the links, their counts and the build report, and nothing else. It stops and asks for a full build when a check was taken away or moves a record off a building it had by name. `--check` writes nothing and says whether the files are up to date.
+When only a check was added to `scripts/building-checks.json`, or `scripts/building-links.json` changed, `python3 -I scripts/apply-building-checks.py` brings `data/` up to date without the inputs above: it changes the links, what backs them, their counts and the build report, and nothing else. It stops and asks for a full build when a check was taken away or a building is no longer held back. A building that a name had taken from other records stays theirs to regain at the next full build (35 records moved off such a building in 0.3.0). `--check` writes nothing and says whether the files are up to date.
 
 What is read from each tab and column is declared in `scripts/dataset.json`. The builder stops when a SHA-256 does not match, when an id of the register is missing from the export, or when a waiting record's district label does not resolve. `--check` builds into a temporary folder and compares it with `data/` byte for byte (70 files). `--sheet` writes four tables for the research sheet, one row per record: the building links, the price summary, the units join and the floor names that are not placed. `data/build-report.json` records the counts, the hashes and example ids for the research sheet. `python3 -I scripts/floor_labels.py` runs the worked cases of the floor-name reader.
 

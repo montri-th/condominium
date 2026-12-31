@@ -3,11 +3,10 @@
  * on the national scale (js/scales.js#createPriceScale), neutral when it has no residential price.
  *
  * Where a mark stands, told by its shape and in words (legend, the mark's label, the record's panel), never by colour alone:
- *   disc   on its own building: the study in the data tied the record to a building no other record matches (the same name
- *          in OpenStreetMap, or position, size and floors — right in about 8 of 10), or somebody checked that one record
- *          (DATA_METHOD.md §4)
- *   ring   at the reference point the appraisal list holds for the record id: a position nobody has verified, no building
- *          matched well enough, or one that several records match
+ *   disc   on a building of its own: one the evidence agrees on, or the probable one (the same name in OpenStreetMap, or
+ *          position, size and floors); the record's panel says which of the two (DATA_METHOD.md §4)
+ *   ring   at the reference point the appraisal list holds for the record id, the address alone: no building matched well
+ *          enough, one that several records match, or one the evidence contradicts
  * The builder leaves out a point the research register holds or finds in conflict and a point outside the record's province
  * (scripts/build-data.py). The records that share a reference point stay separate records: one ring with their count, in
  * the colour of the median of their medians, and the open record's panel names them all — a shared point is a shared
@@ -19,13 +18,15 @@
  */
 import {GEOJSON_MAXZOOM} from './map-layers.js';
 import {LANG} from './shell/i18n.js';
-import {priceOrder, priceSummary, ownBuildings} from './model.js';
+import {priceOrder, priceSummary, ownBuildings, placeLevel} from './model.js';
 import {num, placesText, recordsText} from './words.js';
 
 export const OPEN_ZOOM = 9.5, MARK_ZOOM = 12;
 export const RECORD_LAYERS = Object.freeze({edge: 'record-edge', ring: 'record-ring', hole: 'record-hole', count: 'record-count', selected: 'record-selected'});
 const SOURCE = 'record-points', SELECTED = 'record-selected';
 const EMPTY = Object.freeze({type: 'FeatureCollection', features: []});
+/** What a mark says of the record's place (js/model.js#placeLevel), Thai and English. */
+const PLACE_WORDS = Object.freeze({agreed: ['หลักฐานตรงกันว่าอยู่อาคารนี้', 'the evidence agrees on this building'], likely: ['อาคารที่น่าจะใช่', 'the probable building'], address: ['รู้แค่ที่อยู่', 'address only']});
 
 function cssVar(name, fallback) {
   const value = typeof getComputedStyle === 'function' && typeof document !== 'undefined' ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : '';
@@ -56,7 +57,8 @@ export function decodeRecordPoints(json, records) {
   });
   // The records at one point in reading order: the highest price first, then the name.
   for (const at of byKey.values()) at.sort(priceOrder);
-  return {meta: json.meta || {}, byKey, keys: [...byKey.keys()]};
+  // A record whose own point is held back, but whose building is known.
+  return {meta: json.meta || {}, byKey, keys: [...byKey.keys()], placed: list.filter(r => !r.at && ownBuildings(r))};
 }
 
 /** The other records at the record's reference point (reading order), [] for a record alone at its point or without one. */
@@ -76,6 +78,7 @@ export function marksOf(points) {
     for (const r of list) { const own = ownBuildings(r); if (own) marks.push({key: `b:${r.id}`, at: own[0], tied: true, records: [r]}); else loose.push(r); }
     if (loose.length) marks.push({key, at: [loose[0].lon, loose[0].lat], tied: false, records: loose});
   }
+  for (const r of points?.placed || []) marks.push({key: `b:${r.id}`, at: ownBuildings(r)[0], tied: true, records: [r]});
   return marks;
 }
 
@@ -104,7 +107,7 @@ export function markText(m, {unit = '', lang = LANG, scale} = {}) {
     return {name: recordsText(m.records.length, lang), price: p.median, title: `${e ? `${recordsText(m.records.length, lang)} at one reference point` : `${recordsText(m.records.length, lang)}ใช้จุดอ้างอิงเดียวกัน`}${p.n ? ` · ${e ? 'median' : 'ค่ากลาง'} ${num(p.median, lang)} ${unit} ${e ? `from ${placesText(p.n, lang)}` : `จาก ${placesText(p.n, lang)}`}` : ''}`};
   }
   const r = m.records[0];
-  return {name: r.name, price: r.res?.median ?? null, title: `${r.name}${r.res ? ` · ${e ? 'median' : 'ค่ากลาง'} ${num(r.res.median, lang)} ${unit}` : ` · ${e ? 'no residential price' : 'ไม่มีราคาห้องพักอาศัย'}`} · ${m.tied ? (e ? 'on its matched building' : 'อยู่บนอาคารที่จับคู่ได้') : (e ? 'position not verified' : 'ตำแหน่งยังไม่ยืนยัน')}`};
+  return {name: r.name, price: r.res?.median ?? null, title: `${r.name}${r.res ? ` · ${e ? 'median' : 'ค่ากลาง'} ${num(r.res.median, lang)} ${unit}` : ` · ${e ? 'no residential price' : 'ไม่มีราคาห้องพักอาศัย'}`} · ${PLACE_WORDS[placeLevel(r)][e ? 1 : 0]}`};
 }
 
 export function installRecordPoints(map, {beforeId} = {}) {

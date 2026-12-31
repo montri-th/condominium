@@ -1,6 +1,6 @@
 {
   "artifact": "CityMETER Condominium — 3D map of the Treasury Department's appraisal prices for condominium units, as CityMETER holds them: where prices are high and low on one national scale, what an area's condominiums hold beyond their median (the upper level, the spread over the country's price tiers, areas whose median hides an upper group), every record with its price floor by floor as a section of its building, and the same floors on the 3D building where the record is tied to one; every record keeps its status under the research register's count rule",
-  "productVersion": "0.2.9",
+  "productVersion": "0.3.0",
   "updatedOn": "2026-12-31",
   "ldsVersion": "0.9.7",
   "release": "v0.9.7-owner.1",
@@ -21,8 +21,8 @@
     "applied": "assets/theme.css — foundation pairs, semantic states, map roles, dataState (noData, zero), categorical series 1–10 (landometer-series-10-v8 soft fill + ink), count classes, basemap-only tokens",
     "analytical": "js/scales.js — price (PRICE_SCALE, the exact 41-sample LUT) placed by national percentile of the condominiums' medians (40 cuts in data/condos.json meta.price.scale, legend ticks in baht at P10, P25, P50, P75, P90, P99): the same price has the same colour on a province, a district, a subdistrict row, a mark, a slab of the section and a floor of the 3D building; identical HEX on both themes; no opacity. count stays for the two measures that are counts (records, condominiums holding top-tier units), by rank",
     "categorical": "js/cues.js — use group id → series (residential 1 circle, resort residential 2 square, residential with commercial or office 4 diamond, no residential part 5 cross, use not stated 9 dash); no star",
-    "status": "words and outline, never a colour of its own: a solid chip for a record that passes the count rule, a dashed chip for one that waits",
-    "points": "a mark carries the data colour of the record's own median and an ink edge; its shape says where it stands: a solid disc on the building the record is tied to, a ring (open centre) at the list's reference point, a position that is not verified; a number in a ring = records that share the point. A record without a residential price is a neutral mark",
+    "status": "words and outline, never a colour of its own: a solid chip for a record counted in its district, a dashed chip for one that waits for an area check",
+    "points": "a mark carries the data colour of the record's own median and an ink edge; its shape says where it stands: a solid disc on the building known for the record, a ring (open centre) at the list's reference point when only its address is known; the panel starts with one of three words: the evidence agrees on the building, the probable building, the address only; a number in a ring = records that share the point. A record without a residential price is a neutral mark",
     "dataStates": "an area with a price from fewer than 5 condominiums keeps its colour with a dashed outline and “จาก N แห่ง”; records without a residential price are hatched; an area the list holds no record in is bare; the same at every level — province, district, subdistrict; a subdistrict no record is placed in while records of its district have no subdistrict is hatched as not known; a floor the list does not price is a quiet grey slab with its word, a floor missing in the list reads “ไม่มีในบัญชี”; never 0",
     "parity": "scripts/check-lds-parity.mjs against the LDS base file and the Location Intelligence Profile (handoff/VERIFICATION.md)",
     "notDistributed": "the full LDS library, the Location Intelligence Profile, other analytical families"

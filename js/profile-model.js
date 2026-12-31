@@ -8,7 +8,7 @@
  * market price.
  */
 import {summarize, groupMixOf, statusMixOf, districtsOf, provinceRows, rankAreas, hiddenTop, unitValue, unitOrder, priceOrder, priceOf, priceSummary,
-  filterUnits, filterRecords, inStatus, tableCount, tableGroups, COHORTS, DEFAULT_METRIC} from './model.js';
+  filterUnits, filterRecords, inStatus, isDrawn, placeLevel, tableCount, tableGroups, COHORTS, DEFAULT_METRIC} from './model.js';
 import {standingOf, aroundRecord} from './reading.js';
 import {subdistrictList, subdistrictListByCode} from './sublevel.js';
 
@@ -57,12 +57,16 @@ export function buildOverview(units, {data, metric = DEFAULT_METRIC, province = 
   return overview;
 }
 
-/** How the records of a scope stand on the map: on a building of their own, at the list's reference point, or without a drawn point. */
+/**
+ * How the records of a scope stand on the map: on a building of their own the evidence agrees on, on the probable one, at
+ * the list's reference point, or without a place. `drawn` counts every record with a mark: a building found for a record
+ * whose own point is held back gives it one.
+ */
 export function pointFacts(records) {
-  const by = {verified: 0, unverified: 0, held: 0, conflict: 0, outside: 0, none: 0};
-  let tied = 0;
-  for (const r of records) { by[r.point] = (by[r.point] || 0) + 1; if (r.link?.own) tied++; }
-  return {records: records.length, drawn: by.verified + by.unverified, tied, ...by};
+  const by = {verified: 0, unverified: 0, held: 0, conflict: 0, outside: 0, none: 0}, level = {agreed: 0, likely: 0, address: 0};
+  let drawn = 0;
+  for (const r of records) { by[r.point] = (by[r.point] || 0) + 1; level[placeLevel(r)]++; if (r.link?.own || isDrawn(r.point)) drawn++; }
+  return {records: records.length, drawn, tied: level.agreed + level.likely, agreed: level.agreed, likely: level.likely, ...by};
 }
 
 /**

@@ -14,7 +14,7 @@
  * Copy (the family's rule: short, in the words of the reader, pictograms and small charts instead of sentences, one
  * provenance line per view): one “แห่ง” is one record of the appraisal list — never a project, a building counted on the
  * ground or “a condominium of Thailand”. At the owner's request every record is shown, so every view says both numbers —
- * the records it holds and how many pass the research register's count rule — and every record carries its status in
+ * the records it holds and how many are counted in their district (the research register's count rule) — and every record carries its status in
  * words (js/model.js#COHORTS; the words come with the data, meta.status). A price is the Treasury Department's official
  * appraisal in baht per square metre with the round it is effective from, never a market price and never what the
  * residents earn. A mark stands on the record's own building, or at a reference point nobody has verified: words say which.
@@ -275,8 +275,9 @@ function pointLine(p, ctx) {
   if (!p?.records) return '';
   const lang = ctx.lang, t = pick(lang), hidden = p.records - p.drawn, loose = p.drawn - p.tied;
   return `<p class="fact-line point-line">${pic('maps', 'fact-icon')}<span>${[
-    p.tied ? t(`อยู่บนอาคารที่จับคู่ได้ ${placesText(p.tied, lang)}`, `${num(p.tied, lang)} on their matched building`) : '',
-    loose ? t(`อยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน ${placesText(loose, lang)}`, `${num(loose, lang)} at the list’s reference point, position not verified`) : '',
+    p.agreed ? t(`หลักฐานตรงกันว่าอยู่อาคารไหน ${placesText(p.agreed, lang)}`, `${num(p.agreed, lang)} on a building the evidence agrees on`) : '',
+    p.likely ? t(`อาคารที่น่าจะใช่ ${placesText(p.likely, lang)}`, `${num(p.likely, lang)} on the probable building`) : '',
+    loose ? t(`รู้แค่ที่อยู่ตามบัญชี ${placesText(loose, lang)}`, `${num(loose, lang)} at the list’s address only`) : '',
     hidden ? t(`ไม่มีจุดบนแผนที่ ${placesText(hidden, lang)}`, `${num(hidden, lang)} without a point on the map`) : ''].filter(Boolean).join(' · ')}</span></p>`;
 }
 
@@ -301,14 +302,14 @@ export function searchBlock(r, ctx) {
 
 /* ---------- Aha ---------- */
 
-/** The two numbers of every view, side by side: the records of the appraisal list and those that pass the count rule.
+/** The two numbers of every view, side by side: the records of the appraisal list and those counted in their district.
  *  `short` (the phone dock) adds how many wait and uses the short words, so the first screen says all three. */
 export function bothNumbers(summary, ctx, {where = '', short = false} = {}) {
   const lang = ctx.lang, t = pick(lang), n = v => `<strong class="data-number">${num(v, lang)}</strong>`;
   if (short) {
-    return `<span class="both-numbers is-short"><span class="both-all"><strong class="aha-number data-number">${num(summary.records, lang)}</strong>&nbsp;${t('รายการในบัญชีราคาประเมิน', summary.records === 1 ? 'appraisal record' : 'appraisal records')}</span> <span class="both-pass">${n(summary.counted)}&nbsp;${t('ผ่านเกณฑ์นับ', summary.counted === 1 ? 'passes the count rule' : 'pass the count rule')}</span> <span class="both-wait">${n(summary.waiting)}&nbsp;${t('รอตรวจ', summary.waiting === 1 ? 'waits' : 'wait')}</span></span>`;
+    return `<span class="both-numbers is-short"><span class="both-all"><strong class="aha-number data-number">${num(summary.records, lang)}</strong>&nbsp;${t('รายการในบัญชีราคาประเมิน', summary.records === 1 ? 'appraisal record' : 'appraisal records')}</span> <span class="both-pass">${n(summary.counted)}&nbsp;${t('นับเข้าพื้นที่แล้ว', 'counted in a district')}</span> <span class="both-wait">${n(summary.waiting)}&nbsp;${t('รอตรวจพื้นที่', summary.waiting === 1 ? 'waits for an area check' : 'wait for an area check')}</span></span>`;
   }
-  return `<span class="both-numbers">${where ? `<span class="both-where">${esc(where)}</span> ` : ''}<span class="both-all"><strong class="aha-number data-number">${num(summary.records, lang)}</strong> ${t('รายการในบัญชีราคาประเมิน', recordsWord(summary.records, lang) + ' in the appraisal list')}</span> <span class="both-pass">${n(summary.counted)} ${t('ผ่านเกณฑ์นับของทะเบียนวิจัย', summary.counted === 1 ? 'passes the research register’s count rule' : 'pass the research register’s count rule')}</span></span>`;
+  return `<span class="both-numbers">${where ? `<span class="both-where">${esc(where)}</span> ` : ''}<span class="both-all"><strong class="aha-number data-number">${num(summary.records, lang)}</strong> ${t('รายการในบัญชีราคาประเมิน', recordsWord(summary.records, lang) + ' in the appraisal list')}</span> <span class="both-pass">${n(summary.counted)} ${t('นับเข้าเขตหรืออำเภอแล้ว', summary.counted === 1 ? 'is counted in its district' : 'are counted in their district')}</span></span>`;
 }
 
 /** The finding of the country or a province in one block: what the price says first, then what its average hides. */
@@ -352,7 +353,7 @@ export function ahaBlock({insight, overview, focusMode = 'auto', ctx}) {
 
 /* ---------- Overview ---------- */
 
-/** The list's own numbers under the reading: every record shown, how many pass the count rule, how many wait. */
+/** The list's own numbers under the reading: every record shown, how many are counted in their district, how many wait. */
 function recordsSection(summary, statuses, groups, ctx, {status = '', type = '', share = null, place = '', zero = 0} = {}) {
   const lang = ctx.lang, t = pick(lang);
   return `<section class="panel-section records-section"><div class="section-heading">${heading('dataset', t('รายการที่อยู่เบื้องหลังตัวเลข', 'The records behind the figures'))}<span class="hint">${t('รายการ', 'records')}</span></div>
@@ -556,17 +557,21 @@ function namesInRow(names, lang) {
 /** The lists of a plan that are the same for several of its buildings, each group once ([] when one list stands for all). */
 const sameLists = plan => (plan?.mode === 'floors' && !plan.same ? [...new Map(plan.buildings.filter(b => b.names?.length > 1).map(b => [b.names.join('|'), b.names])).values()] : []);
 
-/** What the page knows of the record's building on the map, in words (js/shell/venue-campus.js finds it, js/floor-stack.js draws it). */
+/**
+ * What the page knows of the record's building on the map, in words (js/shell/venue-campus.js finds it, js/floor-stack.js
+ * draws it). It starts with one of three: the evidence agrees on the building, the probable building, the address only.
+ */
 function buildingLine(r, ctx) {
   const lang = ctx.lang, t = pick(lang), words = ctx.meta?.building?.words || {}, say = k => wordOf(words[k], lang), b = ctx.building || {};
   const drawn = isDrawn(r.point), unverified = t('หมุดอยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน', 'the mark stands at the list’s reference point, position not verified');
   let text, state = 'none';
-  if (!r.link) text = `${say('none')}${drawn ? ` · ${unverified}` : ` · ${pointWords(ctx.meta, r.counted && r.other?.from === 'map' && r.point === 'held' ? 'heldListDistrict' : r.point, lang)}`}`;
-  else if (!r.link.own) { state = 'shared'; text = t(`อาคารที่ตรงที่สุดตรงกับ ${recordsText(r.link.shared, lang)} ยังแยกไม่ได้ว่าเป็นของรายการใด · ${unverified}`, `The best match answers to ${num(r.link.shared, lang)} records and cannot be told apart yet · ${unverified}`); }
+  if (!r.link) text = `${say(r.held ? 'held' : 'none')}${drawn ? ` · ${unverified}` : ` · ${pointWords(ctx.meta, r.counted && r.other?.from === 'map' && r.point === 'held' ? 'heldListDistrict' : r.point, lang)}`}`;
+  else if (!r.link.own) { state = 'shared'; text = t(`รู้แค่ที่อยู่ · อาคารที่ตรงที่สุดตรงกับ ${recordsText(r.link.shared, lang)} ยังแยกไม่ได้ว่าเป็นของรายการใด · ${unverified}`, `Address only · the best match answers to ${num(r.link.shared, lang)} records and cannot be told apart yet · ${unverified}`); }
   else {
     state = 'own';
     const n = r.link.points.length;
-    text = `${say(r.link.how)}${n > 1 ? ` · ${t(`${num(n, lang)} อาคาร`, `${num(n, lang)} buildings`)}` : ''}`;
+    const count = r.buildings > n ? t(`รู้ ${num(n, lang)} จาก ${num(r.buildings, lang)} อาคารในบัญชี`, `${num(n, lang)} of the list’s ${num(r.buildings, lang)} buildings known`) : n > 1 ? t(`${num(n, lang)} อาคาร`, `${num(n, lang)} buildings`) : '';
+    text = `${say(r.link.agreed ? 'agreed' : r.link.how)}${count ? ` · ${count}` : ''}`;
   }
   const more = [];
   if (state !== 'none' && b.plan) {
