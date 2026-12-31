@@ -3,27 +3,35 @@
 
     python3 -I scripts/building_checks.py            the worked cases, as JSON {cases, wrong}
 
-Two sources, one answer per record:
+Three sources, one answer per record:
   study   the match of every drawn record with the buildings round its point (dataset.json `building`): by the same name,
           or by position, size and floors with a probability. Published from `minProbability` up.
   checks  scripts/building-checks.json: records somebody looked at one by one, because the study tied them to a neighbour
           or could not tell two records apart. A check wins over the study. It names the buildings, at least two facts
           that agree beside the distance (a name or an address, the floors, the number of buildings, the shape on
           imagery) and where each was read. It is a desk check, never a survey of the site.
+  links   scripts/building-links.json: the whole study read against facts that do not depend on its score (the name, levels
+          and grounds in OpenStreetMap, and where public pages put their pin). Its `links` give a record the building at
+          least two kinds of facts agree on, as a check does; its `agreed` keep the study's building and say that two kinds
+          of facts back it; its `held` take the study's building back, because those facts contradict it.
 
 A building belongs to the record a check gives it to; else to the record whose name it carries; else to every record that
-matches it, and then it is nobody's own. scripts/build-data.py uses this on a full build; scripts/apply-building-checks.py
+matches it, and then it is nobody's own. A building taken back is no longer claimed by that record. scripts/build-data.py
+uses this on a full build; scripts/apply-building-checks.py
 uses it to bring the published files up to date when only a check was added.
 """
 import json, re
 from collections import defaultdict
 
 LINK_METHODS = ['name', 'size', 'checked']
-LINK_STATUS = ['own', 'shared', 'named_as_another_record', 'below_threshold', 'no_building_near', 'no_point']
+LINK_STATUS = ['own', 'shared', 'held', 'named_as_another_record', 'below_threshold', 'no_building_near', 'no_point']
+# What backs the building of a record (data/records.json `lv`): two kinds of facts agree on it, or they contradict the study's.
+LEVELS = {'agreed': 1, 'held': 2}
 UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
 ISO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 OSM = re.compile(r'^(way|relation)/\d+$')
 FACTS = ('name', 'address', 'floors', 'buildings', 'imagery', 'neighbour')
+LINK_FACTS = ('name', 'floors', 'pin', 'site', 'buildings')
 TH_BOX = (97.0, 5.3, 106.0, 20.8)
 
 
@@ -62,17 +70,53 @@ def read_checks(doc, known=None):
     return out
 
 
-def with_checks(study, checks):
-    """The study with the checked records' rows in the place of its own."""
-    return {**study, **{rid: {'how': 'checked', 'p': 1.0, 'metres': c['metres'], 'points': c['points']} for rid, c in checks.items()}}
+def read_links(doc, known=None, checks=()):
+    """
+    scripts/building-links.json as (checks to add, agreed ids, held ids). A record stands in one of the three parts, and in
+    none when a check of its own names its building. The first has the form of read_checks; `metres` is null for a record
+    whose own point the page does not show.
+    """
+    seen, out, agreed, held = set(checks), {}, set(), set()
+
+    def once(rid, where):
+        if not UUID.match(rid) or rid in seen or (known is not None and rid not in known):
+            raise ValueError(f'building links, {where}: {rid} is unknown or stands twice')
+        seen.add(rid)
+
+    if not ISO.match(doc.get('readOn', '')):
+        raise ValueError('building links: no day')
+    for row in doc['links']:
+        rid = row['record']
+        once(rid, 'links')
+        if len(set(row['facts'])) < 2 or not set(row['facts']) <= set(LINK_FACTS):
+            raise ValueError(f'building links: at least two kinds of facts have to agree on {rid}')
+        spots = [spot_of(*b['at']) for b in row['buildings']]
+        if not spots or len(set(spots)) != len(spots) or not all(OSM.match(b['osm']) and TH_BOX[0] < b['at'][0] < TH_BOX[2] and TH_BOX[1] < b['at'][1] < TH_BOX[3] for b in row['buildings']):
+            raise ValueError(f'building links: {rid} has no building, one that stands twice, or one without its map element')
+        if row['metres'] is not None and (not isinstance(row['metres'], int) or row['metres'] < 0):
+            raise ValueError(f'building links: the distance of {rid} is not in whole metres')
+        out[rid] = {'points': spots, 'metres': row['metres'], 'checkedOn': doc['readOn']}
+    for part, into in (('agreed', agreed), ('held', held)):
+        for ids in doc[part].values():
+            for rid in ids:
+                once(rid, part)
+                into.add(rid)
+    return out, agreed, held
 
 
-def resolve(order, drawn, study, min_probability):
+def with_checks(study, checks, held=()):
+    """The study with the checked records' rows in the place of its own, without the buildings taken back."""
+    return {**{rid: v for rid, v in study.items() if rid not in held},
+            **{rid: {'how': 'checked', 'p': 1.0, 'metres': c['metres'], 'points': c['points']} for rid, c in checks.items()}}
+
+
+def resolve(order, drawn, study, min_probability, held=()):
     """
     (links, status) of the records `order` (ids): links {id: {how, p, metres, points, shared} | None}, status {id: one of
-    LINK_STATUS}. drawn: the ids with a drawn point. study: {id: {how, p, metres, points: [(x, y), …]}}, checks included.
+    LINK_STATUS}. drawn: the ids with a drawn point; a check names a building without one. study: {id: {how, p, metres,
+    points: [(x, y), …]}}, checks included, the held ones left out. held: the ids whose building was taken back.
     """
-    passes = {rid: v for rid, v in study.items() if v['points'] and rid in drawn and (v['how'] in ('name', 'checked') or v['p'] >= min_probability)}
+    passes = {rid: v for rid, v in study.items() if v['points'] and (v['how'] == 'checked' or rid in drawn and (v['how'] == 'name' or v['p'] >= min_probability))}
     by = {how: defaultdict(set) for how in LINK_METHODS}
     claims = defaultdict(set)
     for rid, v in passes.items():
@@ -87,7 +131,9 @@ def resolve(order, drawn, study, min_probability):
     for rid in order:
         v = study.get(rid)
         links[rid] = None
-        if rid not in drawn:
+        if rid in held:
+            status[rid] = 'held'
+        elif rid not in drawn and rid not in passes:
             status[rid] = 'no_point'
         elif not v or not v['points']:
             status[rid] = 'no_building_near'
@@ -110,18 +156,35 @@ def row_of(link):
     return [LINK_METHODS.index(link['how']), link['metres'], int(round(link['p'] * 100)), link['shared'], *(v for spot in link['points'] for v in spot)] if link else None
 
 
-def link_counts(rows, status_counts):
-    """meta.counts.links: the records of each status, then the published links by method, the buildings they name, the records with several."""
+def level_of(rid, link, agreed, held):
+    """What data/records.json `lv` says of a record: 1 when at least two kinds of facts agree on its building, 2 when its building was taken back, else null."""
+    if rid in held:
+        return LEVELS['held']
+    return LEVELS['agreed'] if link and (link['how'] == 'checked' or rid in agreed) else None
+
+
+def link_counts(rows, status_counts, levels=()):
+    """
+    meta.counts.links: the records of each status; `agreed`, the records alone on their building with at least two kinds of
+    facts behind it; then the published links by method, the buildings they name, the records with several.
+    """
+    alone = sum(1 for r, level in zip(rows, levels) if r and not r[3] and level == LEVELS['agreed'])
     rows = [r for r in rows if r]
     spots = lambda r: list(zip(r[4::2], r[5::2]))
     return {**{k: status_counts.get(k, 0) for k in LINK_STATUS},
-            'byName': sum(1 for r in rows if r[0] == 0), 'bySize': sum(1 for r in rows if r[0] == 1), 'byCheck': sum(1 for r in rows if r[0] == 2),
+            'agreed': alone, 'byName': sum(1 for r in rows if r[0] == 0), 'bySize': sum(1 for r in rows if r[0] == 1), 'byCheck': sum(1 for r in rows if r[0] == 2),
             'buildings': len({s for r in rows for s in spots(r)}), 'severalBuildings': sum(1 for r in rows if len(r) > 6)}
 
 
 def checks_meta(checks, sha256):
     """meta.building.checks: how many records were looked at one by one, the last day, and the file they stand in."""
     return {'records': len(checks), 'checkedOn': max((c['checkedOn'] for c in checks.values()), default=''), 'file': 'scripts/building-checks.json', 'sha256': sha256}
+
+
+def links_meta(read, doc, sha256):
+    """meta.building.links: how many buildings were put in, agreed on and taken back in the reading of the whole study, its day and file."""
+    found, agreed, held = read
+    return {'found': len(found), 'agreed': len(agreed), 'held': len(held), 'readOn': doc['readOn'], 'file': 'scripts/building-links.json', 'sha256': sha256}
 
 
 def check():
@@ -138,10 +201,13 @@ def check():
         ('a check moves a record off its neighbour, all its buildings', {'r': size(.78, A)}, {'r': [B, C]}, {'r': ('own', [B, C])}),
         ('a check takes a building from a record that matched it by name', {'r': name(A)}, {'s': [A]}, {'r': ('named_as_another_record', None), 's': ('own', [A])}),
         ('a check for a record the study has no row of', {}, {'r': [A]}, {'r': ('own', [A])}),
+        ('a building taken back is no longer claimed: the other record holds it alone', {'r': size(.8, A), 's': size(.7, A)}, {}, {'r': ('held', None), 's': ('own', [A])}, {'r'}),
+        ('a check gives a building to a record without a drawn point', {}, {'r': [A]}, {'r': ('own', [A])}, (), {'r'}),
     ]
     wrong = []
-    for label, study, checks, want in cases:
-        links, status = resolve(sorted(want), set(want), with_checks(study, {k: {'points': v, 'metres': 9} for k, v in checks.items()}), .5)
+    for label, study, checks, want, *more in cases:
+        held, undrawn = [*more, (), ()][:2]
+        links, status = resolve(sorted(want), set(want) - set(undrawn), with_checks(study, {k: {'points': v, 'metres': 9} for k, v in checks.items()}, held), .5, held)
         got = {k: (status[k], links[k]['points'] if links[k] else None) for k in want}
         if got != want:
             wrong.append([label, str(got), str(want)])

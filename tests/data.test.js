@@ -52,7 +52,7 @@ test('the default view shows every record: no filter leaves none out, and each h
   }
   assert.deepEqual(by, {counted: M, area_conflict: CONFLICT, no_area: NO_AREA});
   for (const c of COHORTS) for (const k of ['th', 'en', 'short', 'shortEn']) assert.ok(raw.meta.status[c][k], `${c}.${k}`);
-  assert.match(raw.meta.status.area_conflict.th, /^รอตรวจ · /);
+  assert.match(raw.meta.status.area_conflict.th, /^รอตรวจพื้นที่ · /);
   assert.match(raw.meta.status.no_area.en, /^Waits for a check · /);
   assert.deepEqual(statusMixOf(units, data.groups).map(x => x.records), [M, CONFLICT, NO_AREA]);
 });
@@ -128,7 +128,7 @@ test('use groups are explicit lists of the appraisal list’s own use labels; ev
   assert.deepEqual(data.groups.map(g => tableCount(data.country.m, 'counted', g.index)), [5274, 584, 1652, 124, 426]);
 });
 
-test('a counted record whose list names another district stands in the list’s district, without a subdistrict, a pin or a building link, and names the map’s statement', () => {
+test('a counted record whose list names another district stands in the list’s district, without a subdistrict or a pin, on a building only when the evidence agrees on it, and names the map’s statement', () => {
   const {records, index} = load();
   const moved = records.records.filter(r => r.counted && r.basis === 'list');
   assert.equal(moved.length, 187);
@@ -138,12 +138,13 @@ test('a counted record whose list names another district stands in the list’s 
     assert.equal(r.sub, null, `${r.id}: no subdistrict`);
     assert.equal(r.point, 'held', r.id);
     assert.ok(!r.at, `${r.id}: no pin`);
-    assert.ok(!r.link, `${r.id}: no building`);
+    assert.ok(!r.link || r.link.how === 'checked', `${r.id}: a building only by a check`);
     assert.equal(r.other?.from, 'map', `${r.id}: the map’s statement is named`);
     assert.ok(r.other.district && r.other.sub && r.other.province, r.id);
     const here = index.byId.get(r.district);
     assert.ok(here.name !== r.other.district || index.provinceById.get(r.province).name !== r.other.province, `${r.id}: the two statements differ`);
   }
+  assert.equal(moved.filter(r => r.link).length, 5, 'five of them have a known building');
   // The example the rule was made for: a condominium named after Sukhumvit 52 no longer stands in Pathum Wan.
   const named = moved.find(r => r.name === 'ควินทารา อาเท่ สุขุมวิท 52');
   assert.deepEqual([named.district, named.other.district, named.other.sub], ['1009', 'ปทุมวัน', 'ปทุมวัน']);
@@ -359,24 +360,24 @@ test('floor files agree with the record: the lowest and the highest residential 
 test('buildings: a link is published by the same name, by a check, or from probability 0.5; one that several records match is nobody’s own', () => {
   const {raw, records} = load();
   const c = raw.meta.counts.links;
-  assert.deepEqual([c.own, c.shared, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [3047, 2416, 8, 1736, 567, 785]);
-  assert.deepEqual([c.byName, c.bySize, c.byCheck, c.severalBuildings], [465, 4995, 3, 674]);
-  assert.equal(c.own + c.shared + c.named_as_another_record + c.below_threshold + c.no_building_near + c.no_point, N, 'every record has one link status');
+  assert.deepEqual([c.own, c.shared, c.held, c.named_as_another_record, c.below_threshold, c.no_building_near, c.no_point], [2850, 2075, 586, 7, 1702, 559, 780]);
+  assert.deepEqual([c.agreed, c.byName, c.bySize, c.byCheck, c.severalBuildings], [601, 430, 4380, 115, 592]);
+  assert.equal(c.own + c.shared + c.held + c.named_as_another_record + c.below_threshold + c.no_building_near + c.no_point, N, 'every record has one link status');
   const owners = new Map();
   let own = 0, shared = 0;
   for (const r of records.records) {
     if (!r.link) { assert.equal(ownBuildings(r), null); continue; }
-    assert.ok(r.at, `${r.id}: a link starts from a drawn point`);
+    assert.ok(r.at || r.link.how === 'checked', `${r.id}: a link starts from a drawn point, or from a check`);
     assert.ok(['name', 'checked'].includes(r.link.how) || r.link.p >= raw.meta.building.minProbability, r.id);
     assert.ok(r.link.points.length >= 1, r.id);
     if (r.link.own) { own++; assert.deepEqual(ownBuildings(r), r.link.points); for (const p of r.link.points) { const k = p.join(); assert.ok(!owners.has(k), `${r.id}: the building at ${k} is another record's own`); owners.set(k, r.id); } }
     else { shared++; assert.ok(r.link.shared >= 2, r.id); assert.equal(ownBuildings(r), null, 'a shared building is not the record’s own'); }
   }
-  assert.deepEqual([own, shared], [3047, 2416]);
+  assert.deepEqual([own, shared], [2850, 2075]);
   const check = records.byId.get('e10b0ef7-2e88-4f75-be5b-6d750a688c3e');
   assert.deepEqual([check.link.how, check.link.own, check.link.points.length, check.topFloor, check.units, check.tier], ['size', true, 1, 33, 266, 4]);
   // The study's map names stay out of the public files: a link holds numbers only, the words of meta.building name no building.
-  for (const lk of load().recordsRaw.cols.lk) if (lk) assert.ok(lk.every(Number.isFinite), 'a link is numbers only');
+  for (const lk of load().recordsRaw.cols.lk) if (lk) assert.ok(lk.every((v, i) => Number.isFinite(v) || i === 1 && v === null), 'a link is numbers only; no distance for a record without a drawn point');
   assert.doesNotMatch(JSON.stringify(raw.meta.building), /osm_name/);
 });
 

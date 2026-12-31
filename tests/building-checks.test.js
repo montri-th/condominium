@@ -11,7 +11,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {load, readJSON, readBytes, sha256, ROOT} from './helpers.js';
-import {LINK_METHODS, ownBuildings} from '../js/model.js';
+import {LINK_METHODS, ownBuildings, placeLevel} from '../js/model.js';
 import {metresBetween} from '../js/reading.js';
 import {sectionsOf, shardOf} from '../js/section.js';
 import {stackPlan} from '../js/floor-stack.js';
@@ -39,8 +39,8 @@ test('the checks: at least two kinds of facts beside the distance, each with a s
   const {raw} = load(), {checks, words, method} = raw.meta.building;
   assert.deepEqual([checks.records, checks.checkedOn, checks.file, checks.sha256], [doc.checks.length, '2026-12-30', 'scripts/building-checks.json', sha256(readBytes('scripts/building-checks.json'))]);
   assert.deepEqual([...method], [...LINK_METHODS]);
-  assert.deepEqual(Object.keys(words), ['name', 'size', 'checked', 'none']);
-  assert.doesNotMatch(`${words.checked.th} ${words.checked.en}`, /ยืนยันแล้ว|เป็นทางการ|\b(verified|official|surveyed)\b/i, 'a desk check, never a survey');
+  assert.deepEqual(Object.keys(words), ['agreed', 'name', 'size', 'checked', 'held', 'none']);
+  assert.doesNotMatch(`${words.checked.th} ${words.checked.en} ${words.agreed.th} ${words.agreed.en}`, /ยืนยันแล้ว|เป็นทางการ|\b(verified|official|surveyed)\b/i, 'a desk check, never a survey');
   for (const c of doc.checks) {
     assert.ok(new Set(c.agrees.map(a => a.fact)).size >= 2, c.record);
     for (const a of [...c.agrees, ...c.differs]) assert.ok(a.says && a.source, c.record);
@@ -48,6 +48,29 @@ test('the checks: at least two kinds of facts beside the distance, each with a s
     const said = [...c.agrees, ...c.differs, {says: c.study.note}].map(a => a.says).join(' ');
     assert.doesNotMatch(said, /[\u0E01-\u0E3A\u0E40-\u0E4E]|\b(road|soi) \d|\bNo\. ?\d|\d+\/\d+/i, c.record);
   }
+});
+
+test('the reading of the whole study: a building two kinds of facts agree on is put in, one they contradict is taken back, and nothing else moves', () => {
+  const file = 'scripts/building-links.json', links = readJSON(file), {raw, records} = load(), {links: said, words} = raw.meta.building, c = raw.meta.counts.links;
+  const agreed = Object.values(links.agreed).flat(), held = Object.values(links.held).flat(), put = links.links.map(l => l.record), one = doc.checks.map(x => x.record);
+  assert.deepEqual([said.found, said.agreed, said.held, said.readOn, said.file, said.sha256], [put.length, agreed.length, held.length, '2026-12-31', file, sha256(readBytes(file))]);
+  assert.deepEqual([put.length, agreed.length, held.length], [112, 567, 586]);
+  assert.equal(new Set([...put, ...agreed, ...held, ...one]).size, 112 + 567 + 586 + 3, 'a record stands in one part only');
+  for (const l of links.links) {
+    const r = records.byId.get(l.record);
+    assert.ok(new Set(l.facts).size >= 2 && l.facts.every(f => ['name', 'floors', 'pin', 'site', 'buildings'].includes(f)), l.record);
+    assert.deepEqual([r.link.how, r.link.own, placeLevel(r)], ['checked', true, 'agreed'], r.name);
+    assert.deepEqual(r.link.points, l.buildings.map(b => b.at), r.name);
+    assert.equal(l.metres === null, !r.at, `${r.name}: a distance only from a point the page shows`);
+    if (l.buildingsInList) assert.ok(r.buildings === l.buildingsInList && r.link.points.length < r.buildings, `${r.name}: one of several buildings`);
+  }
+  for (const id of held) { const r = records.byId.get(id); assert.deepEqual([r.link, r.held, placeLevel(r)], [null, true, 'address'], r.name); }
+  for (const id of agreed) { const r = records.byId.get(id); assert.ok(r.link?.agreed && !r.held, r.name); }
+  assert.equal(records.records.filter(r => r.held).length, c.held);
+  assert.equal(records.records.filter(r => placeLevel(r) === 'agreed').length, c.agreed);
+  // No name of a map element, no address of a source: the file says which kinds of facts agree, never what a private page showed.
+  assert.doesNotMatch(readBytes(file).toString('utf8'), /[\u0E01-\u0E3A\u0E40-\u0E4E]|https?:|hipflat|ddproperty|propertyhub/i);
+  assert.match(words.held.th, /^รู้แค่ที่อยู่ · /); assert.match(words.none.th, /^รู้แค่ที่อยู่ · /); assert.match(words.size.th, /^น่าจะใช่ · /); assert.match(words.name.th, /^น่าจะใช่ · /);
 });
 
 test('the records the owner reported stand on their own buildings', () => {

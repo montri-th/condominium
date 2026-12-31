@@ -54,16 +54,16 @@
   },
   "status": {
     "counted": {
-      "th": "ผ่านเกณฑ์นับของทะเบียนวิจัย",
-      "en": "Passes the research register’s count rule",
-      "short": "ผ่านเกณฑ์นับ",
-      "shortEn": "Passes the count rule"
+      "th": "นับเข้าเขตหรืออำเภอแล้ว",
+      "en": "Counted in its district",
+      "short": "นับเข้าพื้นที่แล้ว",
+      "shortEn": "Counted in its district"
     },
     "area_conflict": {
-      "th": "รอตรวจ · ทะเบียนวิจัยพบข้อขัดแย้งด้านพื้นที่",
-      "en": "Waits for a check · the research register found an area conflict",
-      "short": "รอตรวจ · พื้นที่ขัดแย้ง",
-      "shortEn": "Waits · area conflict"
+      "th": "รอตรวจพื้นที่ · แหล่งข้อมูลบอกเขตหรืออำเภอไม่ตรงกัน",
+      "en": "Waits for an area check · its sources name different districts",
+      "short": "รอตรวจ · พื้นที่ไม่ตรงกัน",
+      "shortEn": "Waits · districts differ"
     },
     "no_area": {
       "th": "รอตรวจ · ยังไม่อยู่ในรายการรายพื้นที่ที่ทะเบียนวิจัยอ่าน",
@@ -216,14 +216,16 @@
     ]
   },
   "building": {
-    "about": "The building of a record: a declared exception to the rule “join by id only” (DATA_METHOD.md §4). The study compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and CityMETER Building V4: the same name in OpenStreetMap, or a score of distance, footprint against units, floors and neighbours. A link is published when the name is the same or the probability is `minProbability` or more. A building OpenStreetMap names as one record's is taken from every other record; a building several records match stays with all of them and says so. A record looked at one by one (scripts/building-checks.json) takes the buildings of its check, before the study and before a name.",
+    "about": "The building of a record: a declared exception to the rule “join by id only” (DATA_METHOD.md §4). The study compared every drawn record with the buildings round its point in OpenStreetMap (through OpenFreeMap) and CityMETER Building V4: the same name in OpenStreetMap, or a score of distance, footprint against units, floors and neighbours. A link is published when the name is the same or the probability is `minProbability` or more. A building OpenStreetMap names as one record's is taken from every other record; a building several records match stays with all of them and says so. A record looked at one by one (scripts/building-checks.json) takes the buildings of its check, before the study and before a name; so does one whose building at least two kinds of facts agree on that do not depend on the score (scripts/building-links.json: the name, the levels and the grounds in OpenStreetMap, where public pages put their pin). A building those facts contradict is taken back, and the page shows the list's address only. The page says which of three things it knows: a building the evidence agrees on, a building that is probably the one, or the address alone.",
     "minProbability": 0.5,
-    "checked": {"records": 80, "right": 0.84, "range95": [0.74, 0.90], "how": "links by position, size and floors at a probability of 0.5 or more against the building that carries exactly the record's name in the national OpenStreetMap extract, read after the links were made; the fit itself gave 0.916 on the 371 records of its own sample"},
+    "checked": {"records": 350, "right": 252, "share": 0.72, "range95": [0.67, 0.76], "readOn": "2026-12-30", "how": "the 4,996 links by position, size and floors of release 0.2.6: 350 of them had a building known from its name in OpenStreetMap or from the project's own grounds to compare with, and 252 stood on it. The links found wrong, and those that other evidence contradicts, have been put right or taken back since, so the share describes the method, not the buildings shown now"},
     "methods": {
-      "name": {"th": "อาคารชื่อเดียวกันใน OpenStreetMap", "en": "The building of the same name in OpenStreetMap"},
-      "size": {"th": "จับคู่จากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง)", "en": "Matched by position, size and number of floors (right in about 8 of 10)"},
+      "agreed": {"th": "หลักฐานตรงกันอย่างน้อยสองอย่าง เช่น ชื่อ จำนวนชั้น และหมุดของเว็บโครงการ", "en": "At least two kinds of evidence agree, such as its name, its floors and the pins of project pages"},
+      "name": {"th": "น่าจะใช่ · ชื่อเดียวกันใน OpenStreetMap แต่ยังไม่มีหลักฐานที่สอง", "en": "Probably this one · the same name in OpenStreetMap, no second evidence yet"},
+      "size": {"th": "น่าจะใช่ · เดาจากตำแหน่ง ขนาด และจำนวนชั้น วิธีนี้ถูก 252 จาก 350 แห่งที่ตรวจได้", "en": "Probably this one · judged by position, size and floors, a method that was right in 252 of 350 buildings that could be checked"},
       "checked": {"th": "ตรวจทีละแห่งกับที่ตั้ง จำนวนชั้น และจำนวนอาคารของโครงการ", "en": "Checked one by one against the project’s site, floors and number of buildings"},
-      "none": {"th": "ยังไม่พบอาคารที่ตรงพอ", "en": "No building matches well enough yet"}
+      "held": {"th": "รู้แค่ที่อยู่ · อาคารที่เคยแสดงขัดกับหลักฐาน จึงเอาออกจนกว่าจะรู้อาคารที่ถูก", "en": "Address only · the building shown before is contradicted by the evidence and was taken off until the right one is known"},
+      "none": {"th": "รู้แค่ที่อยู่ · ยังไม่พบอาคารที่ตรงพอ", "en": "Address only · no building matches well enough yet"}
     },
     "sources": {"th": "OpenStreetMap ผ่าน OpenFreeMap และ CityMETER Building V4", "en": "OpenStreetMap through OpenFreeMap, and CityMETER Building V4"}
   },

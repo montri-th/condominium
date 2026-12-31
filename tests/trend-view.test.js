@@ -157,7 +157,7 @@ test('the section: two headings that call it the area’s context, before the on
       assert.match(t, /another register and another unit than the appraisal records of this page/);
     }
     // the page's own measure is untouched by the context
-    assert.match(t, lang === 'th' ? /8,559 รายการในบัญชีราคาประเมิน 8,060 ผ่านเกณฑ์นับของทะเบียนวิจัย/ : /8,559 records in the appraisal list 8,060 pass the research register’s count rule/);
+    assert.match(t, lang === 'th' ? /8,559 รายการในบัญชีราคาประเมิน 8,060 นับเข้าเขตหรืออำเภอแล้ว/ : /8,559 records in the appraisal list 8,060 are counted in their district/);
   }
 });
 

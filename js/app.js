@@ -10,7 +10,7 @@
  * the first paint (data/records.json) for the record view, a district's list, the table and the search, their reference
  * points after them (data/record-points.json), and the prices floor by floor when a record opens (data/floors/<xx>.json).
  * At the owner's request every record is shown: the default view holds all of them, each with its status in words, and
- * every total says both numbers — the records and how many pass the research register's count rule. The สถานะ filter
+ * every total says both numbers — the records and how many are counted in their district (the register's count rule). The สถานะ filter
  * narrows the page to one status.
  * Scopes, named the same way everywhere:
  *   unitNational — district rows after the status and use-group filters, before the province filter: the province
@@ -318,8 +318,8 @@ function update({fit = false} = {}) {
   syncList();
   saveURL();
   const records = state.unitScope.reduce((n, u) => n + u.records, 0), counted = state.unitScope.reduce((n, u) => n + u.counted, 0);
-  announce(t(`${metricOf(state.metric).title} · ${num(records, LANG)} รายการในบัญชีราคาประเมิน · ${num(counted, LANG)} ผ่านเกณฑ์นับของทะเบียนวิจัย`,
-    `${metricOf(state.metric).titleEn} · ${recordsText(records, LANG)} in the appraisal list · ${num(counted, LANG)} pass the research register's count rule`));
+  announce(t(`${metricOf(state.metric).title} · ${num(records, LANG)} รายการในบัญชีราคาประเมิน · ${num(counted, LANG)} นับเข้าเขตหรืออำเภอแล้ว`,
+    `${metricOf(state.metric).titleEn} · ${recordsText(records, LANG)} in the appraisal list · ${num(counted, LANG)} counted in their district`));
 }
 
 /** Another measure for the map, the lists and the charts; the place, the filters and the camera stay. */
@@ -847,8 +847,8 @@ function renderMapStatus() {
     const at = state.places?.anchorOf(key.slice(2)), p = at && !seen.has(key) ? map.project([at[0], at[1]]) : null;
     if (p && p.x >= 0 && p.y >= 0 && p.x <= box.width && p.y <= box.height) { seen.add(key); n++; tied++; }
   }
-  const text = t(`ในจอ ${placesText(n, LANG)} · อยู่บนอาคารที่จับคู่ได้ ${num(tied, LANG)} · ที่เหลืออยู่ที่จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน`, `${placesText(n, LANG)} on screen · ${num(tied, LANG)} on their matched building · the others at the list's reference point, position not verified`);
-  el.innerHTML = `<span class="data-number">${num(n, LANG)}</span> ${t('แห่งในจอ', 'on screen')} · <i class="legend-mark is-tied" aria-hidden="true"></i><span class="data-number">${num(tied, LANG)}</span> ${t('อยู่บนอาคาร', 'on a building')}`;
+  const text = t(`ในจอ ${placesText(n, LANG)} · รู้อาคาร ${num(tied, LANG)} · ที่เหลือรู้แค่ที่อยู่ตามบัญชี`, `${placesText(n, LANG)} on screen · building known for ${num(tied, LANG)} · the others at the list's address only`);
+  el.innerHTML = `<span class="data-number">${num(n, LANG)}</span> ${t('แห่งในจอ', 'on screen')} · <i class="legend-mark is-tied" aria-hidden="true"></i><span class="data-number">${num(tied, LANG)}</span> ${t('รู้อาคาร', 'building known')}`;
   el.title = text;
   el.setAttribute('aria-label', text);
 }
@@ -896,8 +896,8 @@ function renderLegend() {
     areas && m?.noDataCount && isPrice(state.metric) ? item('legend-nodata', t('ไม่มีราคา', 'no price'), t('มีรายการ แต่ไม่มีราคาห้องพักอาศัย', 'records without a residential price')) : '',
     bare ? item('legend-bare', t('ไม่มีรายการในบัญชี', 'no record in the list')) : '',
     hidden ? item('legend-hidden', t('ค่ากลางต่ำ แต่มีห้องระดับบนสุด', 'low median, yet top-tier units')) : '',
-    marks ? item('legend-mark is-tied', t('อยู่บนอาคารที่จับคู่ได้', 'on its matched building')) : '',
-    marks ? item('legend-mark is-loose', t('จุดอ้างอิง ตำแหน่งยังไม่ยืนยัน', 'reference point, not verified'), t('จุดที่บัญชีเก็บไว้กับรหัสรายการ · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน', 'the point the list holds for the record · a number in the ring = records that share it')) : ''].filter(Boolean).join('');
+    marks ? item('legend-mark is-tied', t('รู้อาคาร', 'building known'), t('หลักฐานตรงกันว่าเป็นอาคารนี้ หรือเป็นอาคารที่น่าจะใช่ กดหมุดเพื่อดูว่าเป็นแบบไหน', 'the evidence agrees on the building, or it is the probable one; open a mark to see which')) : '',
+    marks ? item('legend-mark is-loose', t('รู้แค่ที่อยู่', 'address only'), t('จุดที่บัญชีเก็บไว้กับรหัสรายการ · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน', 'the point the list holds for the record · a number in the ring = records that share it')) : ''].filter(Boolean).join('');
   const panel = document.querySelector('.map-panel');
   panel.dataset.metric = state.metric;
   panel.classList.toggle('is-3d', state.view3d);
@@ -913,7 +913,7 @@ function drawChart() {
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === state.view));
   $('chart').setAttribute('aria-labelledby', 'tab-' + state.view);
   const f = values(), records = state.unitScope.reduce((n, x) => n + x.records, 0), counted = state.unitScope.reduce((n, x) => n + x.counted, 0);
-  $('chart-scope').textContent = t(`${num(records, LANG)} รายการ · ${num(counted, LANG)} ผ่านเกณฑ์นับ`, `${recordsText(records, LANG)} · ${num(counted, LANG)} pass the count rule`);
+  $('chart-scope').textContent = t(`${num(records, LANG)} รายการ · ${num(counted, LANG)} นับเข้าพื้นที่แล้ว`, `${recordsText(records, LANG)} · ${num(counted, LANG)} counted in their district`);
   if ($('insight-content').hidden) return;
   chartDispose = renderInsightChart({elementId: 'chart', view: state.view, metric: state.metric, units: state.unitScope, allUnits: state.unitNational, data: state.data, records: state.records, index: state.index,
     province: f.province, status: f.status, type: f.type, selectedDistrict: ['unit', 'sub'].includes(state.panel.mode) ? openDistrict() : '', lang: LANG, unit: unitText()},
@@ -1331,7 +1331,7 @@ const placeOf = r => {
 function syncPlaces() {
   if (!state.places) return;
   const map = state.map, open = openRecord(), list = [];
-  if (open?.link && Number.isFinite(open.lon)) list.push(placeOf(open));
+  if (open?.link && (ownBuildings(open) || Number.isFinite(open.lon))) list.push(placeOf(open));
   if (state.marks && state.view3d && map.getZoom() >= NEAR_ZOOM) {
     const c = map.getCenter(), bounds = map.getBounds(), shown = shownRecords();
     // A neighbour that stands between the reader and the open building steps aside (its mark and its tag stay).

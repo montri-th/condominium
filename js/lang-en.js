@@ -7,7 +7,7 @@
  * Terms: แห่ง = condominium (one record of the list) · ค่ากลาง = median · ระดับบน = upper level · ระดับบนสุด = top tier ·
  * รายการ = record (one record id of the appraisal list — never a project or a surveyed building) · บัญชีราคาประเมิน
  * = the appraisal list (the Treasury Department's official appraisal prices of condominium units) · ทะเบียนวิจัย = the
- * research register · ผ่านเกณฑ์นับ = passes the count rule · รอตรวจ = waits for a check · จุดอ้างอิง = reference point ·
+ * research register · นับเข้าเขตหรืออำเภอแล้ว = counted in its district · รอตรวจพื้นที่ = waits for an area check · จุดอ้างอิง = reference point ·
  * ตำแหน่งยังไม่ยืนยัน = position not verified · ราคาประเมิน = appraisal price (never a market price) · เขต / อำเภอ =
  * district · แขวง / ตำบล = subdistrict · จังหวัด = province.
  */
@@ -96,11 +96,11 @@ export default {
     'ราคาทีละชั้น': 'Price floor by floor',
     'เปิดคอนโดหนึ่งแห่งจะเห็นภาพตัดขวาง ชั้นบนสุดอยู่บน ราคาอยู่บนทุกชั้น · ชั้นเดียวกันขึ้นสีบนอาคาร 3 มิติ กดได้ทั้งสองทาง · แถบสีเทา = บัญชีไม่ให้ราคา': 'Open a condominium to see its section, the top floor first and the price on every floor · the same floors are coloured on the 3D building, and a press works both ways · a grey slab = the list gives no price',
     'หมุดกับอาคาร': 'Marks and buildings',
-    'จุดทึบ = อยู่บนอาคารที่จับคู่ได้จากชื่อ หรือจากตำแหน่ง ขนาด และจำนวนชั้น (ตรงราว 8 ใน 10 แห่ง) · วงกลวง = จุดอ้างอิงของบัญชี ตำแหน่งยังไม่ยืนยัน · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน': 'A solid mark = on the building matched by name, or by position, size and number of floors (right in about 8 of 10) · an open ring = the list’s reference point, position not verified · a number in the ring = several records share the point',
+    'จุดทึบ = รู้ว่าอยู่อาคารไหน แผงจะบอกว่าหลักฐานตรงกันอย่างน้อยสองอย่าง หรือเป็นอาคารที่น่าจะใช่ · วงกลวง = รู้แค่ที่อยู่ตามบัญชี ยังไม่รู้อาคาร · ตัวเลขในวง = หลายรายการใช้จุดเดียวกัน': 'A solid mark = the building is known; the panel says whether at least two kinds of evidence agree on it or it is the probable one · an open ring = the list’s address only, the building not known yet · a number in the ring = several records share the point',
     'ราคาบอกอะไร': 'What a price says',
     'ราคาประเมินของรัฐ ใช้แทนระดับราคาที่อยู่อาศัย ไม่ใช่รายได้ของผู้อยู่ และไม่ใช่ราคาตลาด · ประโยคที่มีป้าย “อนุมาน” คือข้อสรุปที่หน้านี้คำนวณเอง': 'The government’s appraisal price stands for the price level of the homes, not for what the residents earn, and it is not a market price · a sentence marked “Inference” is a conclusion this page computes itself',
     'รายการและสถานะ': 'Records and status',
-    '1 แห่ง = 1 รายการในบัญชีราคาประเมิน โครงการใหญ่อาจมีหลายรายการ · แสดงทุกรายการ รวมรายการที่รอตรวจ และบอกจำนวนที่ผ่านเกณฑ์นับของทะเบียนวิจัยคู่กันเสมอ': 'One condominium here is one record of the appraisal list; a large project may have several · every record is shown, those that wait for a check included, and the number that pass the research register’s count rule always stands beside it',
+    '1 แห่ง = 1 รายการในบัญชีราคาประเมิน โครงการใหญ่อาจมีหลายรายการ · แสดงทุกรายการ รวมรายการที่รอตรวจพื้นที่ และบอกคู่กันเสมอว่ามีกี่รายการที่นับเข้าเขตหรืออำเภอแล้ว': 'One condominium here is one record of the appraisal list; a large project may have several · every record is shown, those that wait for an area check included, and the number counted in their district always stands beside it',
     'บริบทพื้นที่': 'Area context',
     'อาคารชุดจดทะเบียนของกรมที่ดิน และคนในทะเบียนรายเดือน เป็นบริบทของพื้นที่ ไม่ใช่ตัวเลขของรายการในหน้านี้ · ปีที่ยังไม่ครบไม่นำไปเทียบกับปีเต็ม': 'Condominiums registered with the Department of Lands and people in the civil register by month are context for the area, not figures about the records of this page · a year that is not over is not compared with full years',
     'ค้นหา กราฟ ตาราง': 'Search, charts, table',

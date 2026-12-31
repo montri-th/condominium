@@ -70,8 +70,8 @@ test('the dictionary holds the page’s own promises in English: what the page a
   assert.match(description, /^Where are condominium appraisal prices high or low, and where does a low median hide an expensive group\?/);
   assert.match(description, /Treasury Department’s appraisal price list .* prices floor by floor on one price scale for the country/);
   const values = Object.values(e).join(' · ');
-  assert.match(values, /an open ring = the list’s reference point, position not verified/);
-  assert.match(values, /A solid mark = on the building matched by name, or by position, size and number of floors \(right in about 8 of 10\)/);
+  assert.match(values, /an open ring = the list’s address only, the building not known yet/);
+  assert.match(values, /A solid mark = the building is known; the panel says whether at least two kinds of evidence agree on it or it is the probable one/);
   assert.match(values, /stands for the price level of the homes, not for what the residents earn, and it is not a market price/, 'the proxy is named');
   assert.match(values, /a sentence marked “Inference” is a conclusion this page computes itself/);
   assert.match(values, /an appraisal price is an official price, not a market price/);

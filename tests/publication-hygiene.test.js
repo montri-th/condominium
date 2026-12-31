@@ -80,15 +80,17 @@ test('the data files carry the published columns only', () => {
   // One row per appraisal record id: its name, status, area, use, building and floor counts, dates, prices, the other
   // area statement and the code of its point. Nothing else.
   // Since 0.2.0 also: the number of priced floors and the top floor (pf, tf), the units of the land register where the
-  // join is sure (un, with the list of “at least”), and the link to a building of the base map (lk: numbers only).
+  // join is sure (un, with the list of “at least”), and the link to a building of the base map (lk: numbers only). Since
+  // 0.3.0 what backs that building (lv: 1 the evidence agrees, 2 it was taken back).
   assert.deepEqual(Object.keys(records).sort(), ['cols', 'dates', 'districts', 'meta', 'otherAreas', 'provinces', 'subdistricts', 'unitsAtLeast', 'uses']);
-  assert.deepEqual(Object.keys(records.cols), ['id', 'name', 'c', 'p', 'd', 's', 'u', 'g', 'b', 'f', 'an', 'ef', 'res', 'com', 'park', 'old', 'oa', 'pt', 'pf', 'tf', 'un', 'lk']);
+  assert.deepEqual(Object.keys(records.cols), ['id', 'name', 'c', 'p', 'd', 's', 'u', 'g', 'b', 'f', 'an', 'ef', 'res', 'com', 'park', 'old', 'oa', 'pt', 'pf', 'tf', 'un', 'lk', 'lv']);
   assert.deepEqual(Object.keys(points).sort(), ['meta', 'x', 'y']);
   assert.deepEqual(Object.keys(condos).sort(), ['areas', 'country', 'districts', 'meta', 'provinces']);
   // The reference point of a record stands in a file of its own, loaded when the map needs it; the records file holds
   // only the interior points of the buildings a record is linked to, as numbers.
   assert.doesNotMatch(JSON.stringify(Object.keys(records.cols)), /lat|lon|lng|coord/i);
-  for (const lk of records.cols.lk) if (lk) assert.ok(lk.every(Number.isFinite));
+  for (const lk of records.cols.lk) if (lk) assert.ok(lk.every((v, i) => Number.isFinite(v) || i === 1 && v === null));
+  assert.ok(records.cols.lv.every(v => v === null || v === 1 || v === 2));
   // The floor files: the words of the appraisal list only (building names, floor names, the classes of this page).
   const floorWords = [];
   const walk = v => { if (typeof v === 'string') floorWords.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
