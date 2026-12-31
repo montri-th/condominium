@@ -1,4 +1,6 @@
-# Verification record — release 0.3.1 (2026-12-31)
+# Verification record — release 0.3.2 (2027-01-01)
+
+**Release 0.3.2 (2027-01-01, cache tag `20270101-r1`):** citymeter-shell 0.14.0. The line under the answer that says use is counted also names the page of terms of use of the data. Otherwise shared code only: this page looks and works as before. This demo's own tests pass.
 
 **Release 0.3.1 (2026-12-31, cache tag `20261231-r7`):** citymeter-shell 0.13.0. 224 more records stand on buildings at least two kinds of evidence agree on (826 in all), 36 records know which of their buildings is which, and Park Origin Thonglor and Supalai Veranda Rattanathibet stand as their own towers, drawn from the plans their projects publish. The page shows the 334 neighbourhoods where 1,637 of its projects gather. This demo's own tests pass.
 
