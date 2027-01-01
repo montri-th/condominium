@@ -44,6 +44,7 @@ import {buildAreaIndex} from './areas.js';
 import {summarizeInsight} from './area-insight.js';
 import {renderInsightChart, VIEWS} from './charts.js';
 import {buildMeasure, figureText, areaTitle} from './measure.js';
+import {loadOffers, offersOf} from './offers.js';
 import {loadMapLibrary} from './shell/vendors.js';
 import {installAreaLabels, firstLineLayerId, PROVINCE_VIEW_MIN_ZOOM} from './map-layers.js';
 import {installProvinceLayers, buildProvinceModel, provinceLocator, PROVINCE_FILL_MAX_ZOOM, PROVINCE_LABEL_MAX_ZOOM} from './provinces.js';
@@ -104,6 +105,8 @@ const state = {
   // Optional files (LAZY): the decoded file, its promise while loading, and whether it failed.
   // points: the reference point of the records that have a drawn one (data/record-points.json, read once the records are in).
   records: null, points: null, loading: {}, failed: {},
+  // What listings ask in a condominium (js/offers.js): undefined until one opens, then the files the site holds.
+  offers: undefined,
   // The measure of the map, the lists and the charts (js/model.js#METRICS).
   metric: DEFAULT_METRIC, districtModel: null, measure: null,
   // Districts and subdistricts (js/shell/subareas.js): the store of outlines, where the records of a read province stand
@@ -641,6 +644,8 @@ function renderPanel() {
     const r = recordById(id);
     ctx.floors = r ? floorsView(r) : null;
     ctx.building = r ? {state: state.places?.stateOf(r.id), plan: state.plan} : null;
+    ctx.offers = r ? offersOf(state.offers, r.id) : [];
+    if (state.offers === undefined) { state.offers = []; loadOffers().then(files => { state.offers = files; if (files.length && state.panel.mode === 'record') renderPanel(); }); }
     html = r ? renderRecord(buildRecordProfile(r, {data, records: state.records, atPoint: recordsAtPoint(state.points, r), pointsLoaded: Boolean(state.points)}), ctx)
       : state.records ? '' : waitingView(t('กำลังโหลดรายการ', 'Loading the records'), state.failed.records);
   }
@@ -1057,11 +1062,10 @@ function fitSub(code, {instant = false} = {}) {
   return true;
 }
 
-/** The free part of the map (px in its container): clear of the toolbar, the legend, the charts tray and the phone sheet. */
-function freeBox() {
+/** The free part of the map (px in its container): clear of the toolbar, the charts tray and the phone sheet; `beside` also keeps clear of the legend at its lower left. */
+function freeBox({beside = false} = {}) {
   const pad = cameraPadding(), map = $('map'), wide = !mobilePortrait();
-  // The legend stands at the lower left of a wide map: beside it, not over it.
-  const legend = $('map-legend').getBoundingClientRect(), left = wide && legend.width ? 16 : pad.left;
+  const legend = $('map-legend').getBoundingClientRect(), left = wide && legend.width ? (beside ? Math.round(legend.right - map.getBoundingClientRect().left) + 10 : 16) : pad.left;
   return {left, right: map.clientWidth - (wide ? 56 : 12), top: pad.top, bottom: Math.max(pad.top + 160, map.clientHeight - (wide ? $('insights').getBoundingClientRect().height + 24 : pad.bottom))};
 }
 
@@ -1077,7 +1081,11 @@ function fitRecordBuilding({instant = false} = {}) {
   const obstacles = [...(state.massing?.obstaclesNear(here, 400) || []), ...othersBuilt().map(f => ({ring: f.geometry.coordinates[0], height: f.properties.display_height_m}))];
   // Several buildings of the record are seen side by side, not one behind the other.
   const own = state.plan.buildings.map(b => ({ring: b.parts.reduce((most, p) => ((p.properties.height_m || 0) > (most.properties.height_m || 0) ? p : most)).geometry.coordinates[0], height: b.heightM}));
-  fitBuilding(state.map, points, {box: freeBox(), bearing: twoPointBearing(rings, state.map.getBearing(), obstacles, own), minZoom: 14, maxZoom: Math.min(BUILDING_MAX_ZOOM, 19.5), fill: 0.86, animate: animate() && !instant});
+  const view = {bearing: twoPointBearing(rings, state.map.getBearing(), obstacles, own), minZoom: 14, maxZoom: Math.min(BUILDING_MAX_ZOOM, 19.5), fill: 0.86}, whole = freeBox(), beside = freeBox({beside: true});
+  // Beside the legend when the building stays about as large there, so that nothing covers its lower floors; a wide one takes the whole map.
+  const zoomIn = box => fitBuilding(state.map, points, {...view, box, apply: false})?.zoom ?? -Infinity;
+  const box = beside.left > whole.left && zoomIn(beside) >= zoomIn(whole) - 0.25 ? beside : whole;
+  fitBuilding(state.map, points, {...view, box, animate: animate() && !instant});
   return true;
 }
 

@@ -1,4 +1,6 @@
-# Verification record — release 0.3.3 (2027-01-01)
+# Verification record — release 0.3.4 (2027-01-01)
+
+**Release 0.3.4 (2027-01-01, cache tag `20270101-r5`):** A condominium says how many sale and rent listings it has, what they ask and when they were read, and leads to them in Condo for Sale and Condo for Rent (`js/offers.js`); no figure of the appraisal changes. citymeter-shell 0.16.0. The menu lists Condo for Sale, Condo for Rent and House for Sale, a link to a condominium or an estate of theirs opens it, and the list of what opens, grows or closes near a place names the place itself “here”. This demo's own tests pass. Where the basemap maps no building, the grey CityMETER building under the coloured one of the open place is no longer drawn: it flickered through it.
 
 **Release 0.3.3 (2027-01-01, cache tag `20270101-r4`):** citymeter-shell 0.15.0. A map that cannot start says why in plain words, a part of the page whose files a site does not hold leaves itself out, the market section says where a register does not reach, and a new block in it lists what opens, grows or closes near the place, each row with its year and the page it was read from. Otherwise this page looks and works as before. This demo's own tests pass.
 
