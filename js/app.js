@@ -60,7 +60,7 @@ import {buildMapStyle, basemapPalette, TILEJSON_URL, MASSING_BEFORE} from './she
 import {installMassing, FOCUS_MIN_ZOOM, CITY_MIN_ZOOM, CITY_LAYER} from './massing.js';
 import {squareAround, cameraSquare, SITE_CONTEXT_MIN_M} from './regions.js';
 import {presetFor, applyPreset, fitPitched, fitBuilding, framePoint, projectPoint, twoPointBearing, screenBounds, BUILDING_MAX_ZOOM} from './shell/camera.js';
-import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext} from './shell/maplibre-guard.js';
+import {guardRetainedTiles, guardElevationFreeze, mapBudget, budgetPixelRatio, watchContext, mapTrouble} from './shell/maplibre-guard.js';
 import {buildBreadcrumb, renderBreadcrumb, breadcrumbText, DATASET} from './breadcrumb.js';
 import {rampLegendHTML, priceLegendHTML, inkFor, needsPlate} from './scales.js';
 import {cueMarkup, seriesOf} from './cues.js';
@@ -1649,7 +1649,7 @@ async function startMap() {
   try { await loadMapLibrary(); el.hidden = true; initMap(); }
   catch (e) {
     el.hidden = false;
-    el.innerHTML = `<p>${t('โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้', 'The map did not load; the data, table and charts still work')}</p><p class="hint">${esc(e.message || '')}</p><button type="button" class="btn">${t('ลองโหลดแผนที่ใหม่', 'Reload the map')}</button>`;
+    el.innerHTML = `<p>${t('โหลดแผนที่ไม่สำเร็จ ข้อมูล ตาราง และกราฟยังใช้งานได้', 'The map did not load; the data, table and charts still work')}</p><p class="hint">${esc(mapTrouble(e))}</p><button type="button" class="btn">${t('ลองโหลดแผนที่ใหม่', 'Reload the map')}</button>`;
     el.querySelector('button').onclick = event => { event.target.disabled = true; startMap(); };
     console.warn(e);
   }
