@@ -637,6 +637,21 @@ function aroundSection(p, ctx) {
     + `<section class="panel-section around-section"><p class="hint">${t(`คอนโดอื่น ${placesText(a.price.n, lang)}ในระยะ ${km} เส้นตรง ตามตำแหน่งบนแผนที่นี้ ไม่รวมรายการนี้`, `${num(a.price.n, lang)} other condominiums within ${km}, straight line, by their place on this map; this record is left out`)}</p>${near.length ? `<h4>${t('คอนโดระดับบนสุดที่ใกล้ที่สุด', 'Nearest top-tier condominiums')}</h4>${recordList(near.map(x => x.record), ctx, {note: r => { const m = Math.round(near.find(x => x.record === r).metres / 10) * 10; return t(`ห่าง ${num(m, lang)} ม.`, `${num(m, lang)} m away`); }})}` : ''}</section>`;
 }
 
+/** What the listings of this condominium ask, each kind with its count, and the way to the listings themselves (js/offers.js). */
+function offersSection(r, ctx) {
+  const list = ctx.offers || [], lang = ctx.lang || 'th', t = pick(lang);
+  if (!list.length) return '';
+  const b = v => nw(`<strong class="data-number">${v}</strong>`), million = v => `${new Intl.NumberFormat(lang === 'en' ? 'en-US' : 'th-TH', {maximumFractionDigits: 2}).format(v / 1e6)} ${t('ล้านบาท', 'million baht')}`, room = v => (v >= 1e6 ? million(v) : `${num(v, lang)} ${t('บาท', 'baht')}`);
+  const line = o => (o.offer === 'sale' ? t(`${o.n > 1 ? 'ขอขายค่ากลาง' : 'ขอขาย'} ${b(num(o.sqm, lang))} บาท/ตร.ม. · ทั้งห้อง ${nw(esc(room(o.ask)))}`, `${o.n > 1 ? 'Sale listings ask a median of' : 'The sale listing asks'} ${b(num(o.sqm, lang))} baht/sq m · ${nw(esc(room(o.ask)))} for the whole room`)
+    : t(`${o.n > 1 ? 'ขอค่าเช่าค่ากลาง' : 'ขอค่าเช่า'} ${b(num(o.ask, lang))} บาท/เดือน`, `${o.n > 1 ? 'Rent listings ask a median of' : 'The rent listing asks'} ${b(num(o.ask, lang))} baht/month`));
+  const go = o => `<a class="btn offer-link" href="${esc(`${o.path}?e=record:${encodeURIComponent(r.id)}${lang === 'en' ? '&lang=en' : ''}`)}">${esc(t(`ดู ${num(o.n, lang)} ${o.th}`, `See ${num(o.n, lang)} ${o.en}${o.n === 1 ? '' : 's'}`))}</a>`;
+  const reads = [...new Set(list.map(o => o.readOn))].filter(Boolean).sort();
+  return `<section class="panel-section offers-section" id="offers"><div class="section-heading">${heading('fee', t('คอนโดนี้มีประกาศ', 'Listings in this condominium'))}<span class="hint">${esc(list.map(o => t(`${o.shortTh} ${num(o.n, lang)}`, `${num(o.n, lang)} ${o.shortEn}`)).join(' · '))}</span></div>
+    ${list.map(o => `<p class="aha-copy">${line(o)}</p>`).join('\n    ')}
+    <div class="detail-actions">${list.map(go).join('')}</div>
+    <p class="hint">${t('ราคาที่ขอในประกาศ ไม่ใช่ราคาประเมินและไม่ใช่ราคาที่ตกลงกันจริง', 'What listings ask: no appraisal, and no price agreed')} · ${esc(list.map(o => o.dataset).join(' · '))}${reads.length ? ` · ${t('อ่าน', 'read')} ${esc(dateRange(reads[0], reads.at(-1), lang))}` : ''}</p></section>`;
+}
+
 /** Where the page shows a record, and the other area statement when the two differ. */
 function areaFacts(r, ctx) {
   const lang = ctx.lang, t = pick(lang), index = ctx.index;
@@ -688,6 +703,7 @@ export function renderRecord(p, ctx = {}) {
       ${actionBar({kind: 'record', record: {name: r.name}, area: {place: districtText(area, r.province, 'th'), placeEn: area?.nameEn || '', province: provinceName(r.province, 'th'), provinceEn: provinceName(r.province, 'en')}}, lang)}
       <div class="detail-actions">${ctx.building?.plan?.buildings.length ? `<button type="button" class="btn quiet" data-action="frame-building">${t('ดูทั้งอาคาร', 'Frame the building')}</button>` : ''}${link(productionLink({province: r.province, district: r.district}), t('ดูใน CityMETER', 'Open in CityMETER'), 'btn quiet source-link')}</div>
     </section>
+    ${offersSection(r, ctx)}
     ${floorBlock(r, ctx)}
     ${classTable(r, ctx)}
     ${aroundSection(p, ctx)}
